@@ -1,0 +1,24 @@
+{
+  "name": "albino",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Gestionale per una ditta di termoidraulica",
+  "scripts": {
+    "serve": "serve src -l 1420",
+    "dev": "tauri dev",
+    "build": "tauri build",
+    "vendor": "node scripts/crea-vendor.mjs",
+    "icona": "tauri icon src-tauri/icona-origine.png"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2",
+    "esbuild": "^0.25.0",
+    "serve": "^14.2.4"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2",
+    "@tauri-apps/api": "^2",
+    "@tauri-apps/plugin-process": "^2",
+    "@tauri-apps/plugin-updater": "^2"
+  }
+}

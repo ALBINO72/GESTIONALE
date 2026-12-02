@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#0a4e4b">
+  <title>Lavori · Albino</title>
+  <link rel="icon" href="favicon.svg">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/lavori.css">
+</head>
+<body data-pagina="lavori">
+  <header class="barra">
+    <nav id="menu"></nav>
+    <div class="azioni-barra">
+      <button id="nuovo" class="nuovo" type="button" hidden>Nuovo</button>
+      <button id="esci" class="chiaro" type="button">Esci</button>
+    </div>
+  </header>
+  <main id="contenuto">
+    <div class="testata">
+      <div>
+        <p class="occhiello">Lavori</p>
+        <h1>Lavori</h1>
+        <p id="contesto" class="contesto" hidden></p>
+      </div>
+      <label>Cerca
+        <input id="cerca" type="search" placeholder="Lavoro, cantiere o unità">
+      </label>
+    </div>
+    <p id="avviso" class="avviso" hidden></p>
+    <section class="scheda elenco">
+      <div class="tabella-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Lavoro</th>
+              <th>
+                <div class="filtro-excel">
+                  <span>Cantiere</span>
+                  <span id="freccia-cantiere" class="filtro-freccia" title="Filtra per cantiere">
+                    <select id="filtro-cantiere" aria-label="Filtra per cantiere">
+                      <option value="">Tutti</option>
+                    </select>
+                  </span>
+                </div>
+              </th>
+              <th>
+                <div class="filtro-excel">
+                  <span>Unità</span>
+                  <span id="freccia-unita" class="filtro-freccia" title="Filtra per unità">
+                    <select id="filtro-unita" aria-label="Filtra per unità">
+                      <option value="">Tutti</option>
+                    </select>
+                  </span>
+                </div>
+              </th>
+              <th>
+                <div class="filtro-excel">
+                  <span>Stato</span>
+                  <span id="freccia-stato" class="filtro-freccia" title="Filtra per stato">
+                    <select id="filtro-stato" aria-label="Filtra per stato">
+                      <option value="">Tutti</option>
+                      <option value="possibile">Possibile</option>
+                      <option value="da_fare">Da fare</option>
+                      <option value="in_corso">In corso</option>
+                      <option value="ultimato">Ultimato</option>
+                    </select>
+                  </span>
+                </div>
+              </th>
+              <th>Data</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="righe"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+  <dialog id="modale">
+    <form id="modulo" class="modulo">
+      <h2 id="titolo-form">Nuovo lavoro</h2>
+      <input id="id" name="id" type="hidden">
+      <label>Unità
+        <select name="unita_id" required></select>
+      </label>
+      <label>Titolo
+        <input name="titolo" required maxlength="200" placeholder="Sostituzione caldaia">
+      </label>
+      <label>Descrizione
+        <textarea name="descrizione" maxlength="4000"></textarea>
+      </label>
+      <label>Stato
+        <select name="stato" required>
+          <option value="possibile">Possibile</option>
+          <option value="da_fare">Da fare</option>
+          <option value="in_corso">In corso</option>
+          <option value="ultimato">Ultimato</option>
+        </select>
+      </label>
+      <label>Data richiesta
+        <input name="data_richiesta" type="date" required>
+      </label>
+      <p id="avviso-modale" class="avviso" hidden></p>
+      <div class="azioni">
+        <button type="submit">Salva</button>
+        <button id="chiudi" class="secondario" type="button">Chiudi</button>
+      </div>
+    </form>
+  </dialog>
+  <script type="module" src="js/lavori.js"></script>
+</body>
+</html>

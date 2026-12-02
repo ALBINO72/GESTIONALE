@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#0a4e4b">
+  <title>Acquisti · Albino</title>
+  <link rel="icon" href="favicon.svg">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/acquisti.css">
+</head>
+<body data-pagina="acquisti">
+  <header class="barra">
+    <nav id="menu"></nav>
+    <button id="esci" class="chiaro" type="button">Esci</button>
+  </header>
+  <main id="contenuto">
+    <div class="testata">
+      <div>
+        <p class="occhiello">Scorte</p>
+        <h1>Acquisti</h1>
+        <p id="contesto" class="contesto" hidden></p>
+      </div>
+      <label>Cerca
+        <input id="cerca" type="search" placeholder="Fornitore o prodotto">
+      </label>
+    </div>
+    <p id="avviso" class="avviso" hidden></p>
+    <section class="scheda elenco">
+      <div class="tabella-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Data</th>
+              <th>Fornitore</th>
+              <th>Spesa complessiva</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="righe"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+  <dialog id="scheda">
+    <div class="corpo">
+      <div class="scheda-testata">
+        <div>
+          <p class="occhiello">Acquisto</p>
+          <h2 id="scheda-titolo">Acquisto</h2>
+          <p id="scheda-sommario"></p>
+        </div>
+        <div class="azioni">
+          <button id="elimina-movimento" class="pericolo" type="button">Elimina</button>
+          <button id="chiudi-scheda" class="secondario" type="button">Chiudi</button>
+        </div>
+      </div>
+      <section class="scheda elenco-prodotti">
+        <div class="tabella-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Prodotto</th>
+                <th>Quantità</th>
+                <th>Prezzo</th>
+                <th>Importo</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="scheda-righe"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </dialog>
+  <dialog id="modale">
+    <form id="modulo" class="modulo">
+      <h2>Modifica prodotto</h2>
+      <p id="prodotto-nome" class="muted"></p>
+      <div class="gruppo-stretto">
+        <label>Data
+          <input name="data" type="date" required>
+        </label>
+        <label>Quantità
+          <input name="quantita" type="number" min="1" step="1" required>
+        </label>
+      </div>
+      <label>Prezzo di acquisto €
+        <input name="prezzo_acquisto" type="number" min="0" step="0.01" required>
+      </label>
+      <label>Note
+        <textarea name="note" maxlength="2000" placeholder="Numero bolla..."></textarea>
+      </label>
+      <p id="avviso-modale" class="avviso" hidden></p>
+      <div class="azioni">
+        <button type="submit">Salva</button>
+        <button id="chiudi-modale" class="secondario" type="button">Annulla</button>
+      </div>
+    </form>
+  </dialog>
+  <script type="module" src="js/acquisti.js"></script>
+</body>
+</html>

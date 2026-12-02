@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#0a4e4b">
+  <title>Magazzino · Albino</title>
+  <link rel="icon" href="favicon.svg">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/magazzino.css">
+</head>
+<body data-pagina="magazzino">
+  <header class="barra">
+    <nav id="menu"></nav>
+    <div class="azioni-barra">
+      <button id="nuovo" class="nuovo" type="button" hidden>Nuovo</button>
+      <button id="esci" class="chiaro" type="button">Esci</button>
+    </div>
+  </header>
+  <main id="contenuto">
+    <div class="testata">
+      <div>
+        <p class="occhiello">Scorte</p>
+        <h1>Magazzino</h1>
+        <p id="contesto" class="contesto" hidden></p>
+      </div>
+      <label>Cerca
+        <input id="cerca" type="search" placeholder="Prodotto o fornitore">
+      </label>
+    </div>
+    <p id="avviso" class="avviso" hidden></p>
+    <section class="scheda giacenze">
+      <h2>Giacenze</h2>
+      <div class="tabella-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Prodotto</th>
+              <th>Fornitore</th>
+              <th>Giacenza</th>
+              <th>Ultimo prezzo di acquisto</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="giacenze"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+  <dialog id="modale">
+    <form id="modulo" class="modulo">
+      <h2 id="titolo-modale">Nuovo movimento</h2>
+      <label id="campo-tipo">Tipo
+        <select name="tipo">
+          <option value="carico">Carico (acquisto)</option>
+          <option value="scarico">Scarico (uso in cantiere)</option>
+        </select>
+      </label>
+      <label>Fornitore
+        <select name="fornitore_id" required></select>
+      </label>
+      <div id="anagrafica-fornitore" class="anagrafica" hidden>
+        <h3 id="titolo-fornitore">Anagrafica fornitore</h3>
+        <p id="testo-fornitore" class="muted"></p>
+        <label>Nome
+          <input name="fornitore_nome" maxlength="200">
+        </label>
+        <label>Partita IVA
+          <input name="fornitore_partita_iva" maxlength="20">
+        </label>
+        <div class="gruppo-stretto">
+          <label>Telefono
+            <input name="fornitore_telefono" type="tel" maxlength="40">
+          </label>
+          <label>Email
+            <input name="fornitore_email" type="email" maxlength="200">
+          </label>
+        </div>
+        <label>Indirizzo
+          <input name="fornitore_indirizzo" maxlength="200">
+        </label>
+        <label>Città
+          <input name="fornitore_citta" maxlength="80">
+        </label>
+        <label>Note fornitore
+          <textarea name="fornitore_note" maxlength="2000"></textarea>
+        </label>
+      </div>
+      <label>Prodotto
+        <select name="prodotto_id" required></select>
+      </label>
+      <p id="disponibile" class="muted"></p>
+      <div id="anagrafica-prodotto" class="anagrafica" hidden>
+        <h3 id="titolo-prodotto">Anagrafica prodotto</h3>
+        <p id="testo-prodotto" class="muted"></p>
+        <label>Codice
+          <input name="prodotto_codice" maxlength="80">
+        </label>
+        <label>Descrizione
+          <input name="prodotto_descrizione" maxlength="300">
+        </label>
+        <div class="gruppo-stretto">
+          <label>Unità di misura
+            <select name="prodotto_unita">
+              <option value="pz">pz</option>
+              <option value="m">m</option>
+              <option value="m2">m²</option>
+              <option value="kg">kg</option>
+              <option value="ora">ora</option>
+              <option value="corpo">corpo</option>
+            </select>
+          </label>
+          <label>Prezzo di listino €
+            <input name="prodotto_prezzo" type="number" min="0" step="0.01" value="0">
+          </label>
+        </div>
+        <div class="gruppo-stretto">
+          <label>Maggiorazione %
+            <input name="prodotto_maggiorazione" type="number" min="0" step="0.01" value="0">
+          </label>
+          <label>Giacenza minima
+            <input name="prodotto_giacenza_minima" type="number" min="0" step="1" value="5">
+          </label>
+        </div>
+        <label>Note prodotto
+          <textarea name="prodotto_note" maxlength="2000"></textarea>
+        </label>
+        <label class="casella">
+          <input name="prodotto_attivo" type="checkbox" checked>
+          In uso nel listino
+        </label>
+      </div>
+      <div class="gruppo-stretto">
+        <label>Data
+          <input name="data" type="date" required>
+        </label>
+        <label>Quantità
+          <input name="quantita" type="number" min="0.001" step="0.001" value="1" required>
+        </label>
+      </div>
+      <label id="campo-prezzo">Prezzo di acquisto €
+        <input name="prezzo_acquisto" type="number" min="0" step="0.01" required>
+      </label>
+      <label id="campo-cantiere" hidden>Cantiere
+        <select name="cantiere_id"></select>
+      </label>
+      <label id="campo-lavoro" hidden>Lavoro
+        <select name="lavoro_id"></select>
+      </label>
+      <label>Note
+        <textarea name="note" maxlength="2000" placeholder="Numero bolla, dove è stato posato..."></textarea>
+      </label>
+      <p id="avviso-modale" class="avviso" hidden></p>
+      <div class="azioni">
+        <button id="salva-movimento" type="submit">Salva</button>
+        <button id="chiudi" class="secondario" type="button">Annulla</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="modale-uso">
+    <div class="corpo">
+      <div class="scheda-testata">
+        <div>
+          <p class="occhiello">Utilizzi</p>
+          <h2 id="uso-titolo">Uso del prodotto</h2>
+        </div>
+        <div class="azioni">
+          <button id="chiudi-uso" class="secondario" type="button">Chiudi</button>
+        </div>
+      </div>
+      <section class="scheda elenco-uso">
+        <div class="tabella-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Data</th>
+                <th>Cantiere</th>
+                <th>Lavoro</th>
+              </tr>
+            </thead>
+            <tbody id="uso-righe"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </dialog>
+  <dialog id="modale-prezzi">
+    <div class="corpo">
+      <div class="scheda-testata">
+        <div>
+          <p class="occhiello">Storico acquisti</p>
+          <h2 id="prezzi-titolo">Prezzi di acquisto</h2>
+        </div>
+        <div class="azioni">
+          <button id="chiudi-prezzi" class="secondario" type="button">Chiudi</button>
+        </div>
+      </div>
+      <section class="scheda elenco-prezzi">
+        <div class="tabella-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Data</th>
+                <th>Prodotto</th>
+                <th>Fornitore</th>
+                <th>Prezzo di acquisto</th>
+              </tr>
+            </thead>
+            <tbody id="prezzi-righe"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </dialog>
+  <script type="module" src="js/magazzino.js"></script>
+</body>
+</html>

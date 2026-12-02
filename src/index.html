@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#0a4e4b">
+  <title>Home · Albino</title>
+  <link rel="icon" href="favicon.svg">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/home.css">
+  <link rel="stylesheet" href="css/aggiornamenti.css">
+</head>
+<body data-pagina="home">
+  <header class="barra">
+    <nav id="menu"></nav>
+    <button id="esci" class="chiaro" type="button">Esci</button>
+  </header>
+  <main id="contenuto">
+    <div class="testata">
+      <p class="occhiello">Riepilogo gestione</p>
+      <label>Anno
+        <select id="anno">
+          <option value="">Tutti</option>
+        </select>
+      </label>
+    </div>
+    <p id="avviso" class="avviso" hidden></p>
+    <section id="conteggi"></section>
+    <p class="muted">Versione <span id="versione"></span></p>
+  </main>
+  <script type="module" src="js/home.js"></script>
+</body>
+</html>

@@ -1,0 +1,79 @@
+/* Elenco computazioni di un lavoro. Il modulo nuovo sta nel modale. */
+
+body[data-elenco="computazioni"] {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+body[data-elenco="computazioni"] main {
+  width: min(1400px, calc(100% - 32px));
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  margin-bottom: 16px;
+}
+
+.azioni-barra {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+button.nuovo {
+  background: white;
+  color: var(--acqua-scura);
+}
+
+.testata {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  align-items: end;
+  justify-content: space-between;
+}
+
+.testata label {
+  width: min(360px, 100%);
+}
+
+.elenco {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.elenco .tabella-wrap {
+  flex: 1;
+  min-height: 240px;
+}
+
+#modale {
+  width: min(560px, calc(100% - 24px));
+  border: 0;
+  border-radius: 16px;
+  padding: 0;
+  background: var(--bianco);
+  color: var(--inchiostro);
+  box-shadow: var(--ombra);
+}
+
+#modale::backdrop {
+  background: rgba(27, 40, 48, 0.45);
+}
+
+#modale form {
+  padding: 20px;
+  max-height: calc(100vh - 48px);
+  overflow: auto;
+}
+
+@media (max-width: 860px) {
+  .azioni-barra {
+    grid-column: 2;
+    grid-row: 1;
+  }
+}

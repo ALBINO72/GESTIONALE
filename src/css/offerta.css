@@ -1,0 +1,99 @@
+/* I pulsanti stanno sopra il foglio. Lo stato resta a destra sulla stessa riga. */
+.azioni {
+  margin-bottom: 16px;
+  gap: 10px 12px;
+}
+
+#blocco-fattura { max-width: 220px; }
+
+.azioni #stato {
+  margin: 0 0 0 auto;
+}
+
+.azioni #stato .pill {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 8px 16px;
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  box-shadow: 0 1px 0 rgba(27, 40, 48, 0.06);
+}
+
+/* Tre riquadri in cima al preventivo: ditta, cliente, cantiere. */
+.testata-documento {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin-bottom: 28px;
+  align-items: stretch;
+}
+
+.riquadro {
+  display: grid;
+  gap: 6px;
+  align-content: start;
+  min-width: 0;
+  padding: 16px 18px;
+  border: 1px solid var(--linea);
+  border-radius: 14px;
+  background:
+    linear-gradient(180deg, rgba(14, 107, 103, 0.04), transparent 48%),
+    var(--bianco);
+  box-shadow: 0 1px 0 rgba(27, 40, 48, 0.03);
+}
+
+.riquadro-titolo {
+  margin: 0 0 6px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--acqua-scura);
+}
+
+.riquadro #ditta h2 {
+  margin: 0 0 2px;
+  font-size: 1.05rem;
+  line-height: 1.25;
+}
+
+.riquadro p {
+  margin: 0;
+  color: var(--inchiostro);
+  word-wrap: break-word;
+}
+
+.riquadro-nome {
+  display: block;
+  font-size: 1.02rem;
+  color: var(--inchiostro);
+}
+
+.riquadro #ditta p,
+.riquadro #cliente p,
+.riquadro #contesto p {
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+
+@media (max-width: 860px) {
+  .testata-documento {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media print {
+  .testata-documento {
+    gap: 10px;
+    margin-bottom: 18px;
+  }
+
+  .riquadro {
+    box-shadow: none;
+    background: white;
+    padding: 10px 12px;
+  }
+}

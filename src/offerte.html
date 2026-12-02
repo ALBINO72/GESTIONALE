@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#0a4e4b">
+  <title>Preventivi · Albino</title>
+  <link rel="icon" href="favicon.svg">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/offerte.css">
+</head>
+<body data-pagina="offerte">
+  <header class="barra">
+    <nav id="menu"></nav>
+    <button id="esci" class="chiaro" type="button">Esci</button>
+  </header>
+  <main id="contenuto">
+    <p class="occhiello">Documenti</p>
+    <h1>Preventivi</h1>
+    <p id="contesto" class="contesto" hidden></p>
+    <p class="intro">Il numero è progressivo: OFF-0001, OFF-0002. Una revisione tiene lo stesso numero: OFF-0002/Rev 1, poi OFF-0002/Rev 2.</p>
+    <p id="avviso" class="avviso" hidden></p>
+    <section class="scheda stack">
+      <label>Stato
+        <select id="filtro">
+          <option value="">Tutte</option>
+          <option value="emessa">Emessa</option>
+          <option value="accettata">Accettata</option>
+          <option value="accettate">Accettate, anche le revisioni</option>
+          <option value="revisionata">Revisionata</option>
+          <option value="rifiutata">Rifiutata</option>
+          <option value="accettata_revisione">Accettata revisione</option>
+        </select>
+      </label>
+      <div class="tabella-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Numero</th>
+              <th>Data</th>
+              <th>Cantiere</th>
+              <th>Cliente</th>
+              <th>Lavoro</th>
+              <th>Stato</th>
+              <th>Totale</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="righe"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+  <script type="module" src="js/offerte.js"></script>
+</body>
+</html>

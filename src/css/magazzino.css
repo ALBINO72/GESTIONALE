@@ -1,0 +1,134 @@
+/* Solo le giacenze. I movimenti stanno nella pagina Acquisti. */
+
+body[data-pagina="magazzino"] {
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+body[data-pagina="magazzino"] main {
+  width: min(1400px, calc(100% - 32px));
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  margin-bottom: 16px;
+}
+
+.azioni-barra {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+button.nuovo {
+  background: white;
+  color: var(--acqua-scura);
+}
+
+.testata {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  align-items: end;
+  justify-content: space-between;
+}
+
+.testata label {
+  width: min(360px, 100%);
+}
+
+.giacenze {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.giacenze .tabella-wrap {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+.pill.carico { background: #e5f4ea; color: var(--ok); }
+.pill.scarico { background: #fff1e6; color: #8a4b12; }
+
+.anagrafica {
+  margin: 4px 0 8px;
+  padding: 12px;
+  border: 1px solid var(--linea);
+  border-radius: 12px;
+  background: #f7f3ea;
+}
+
+.anagrafica h3 {
+  margin: 0 0 4px;
+  font-size: 1rem;
+}
+
+.anagrafica .muted { margin: 0 0 10px; }
+
+#modale,
+#modale-uso,
+#modale-prezzi {
+  width: min(640px, calc(100% - 24px));
+  border: 0;
+  border-radius: 16px;
+  padding: 0;
+  background: var(--bianco);
+  color: var(--inchiostro);
+  box-shadow: var(--ombra);
+}
+
+#modale-uso {
+  width: min(760px, calc(100% - 24px));
+}
+
+#modale-prezzi {
+  width: min(1040px, calc(100% - 24px));
+}
+
+#modale::backdrop,
+#modale-uso::backdrop,
+#modale-prezzi::backdrop {
+  background: rgba(27, 40, 48, 0.45);
+}
+
+#modale form,
+#modale-uso .corpo,
+#modale-prezzi .corpo {
+  padding: 20px;
+  max-height: calc(100vh - 48px);
+  overflow: auto;
+}
+
+#modale-uso .scheda-testata,
+#modale-prezzi .scheda-testata {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: start;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+#modale-uso .scheda-testata h2,
+#modale-prezzi .scheda-testata h2 {
+  margin: 0;
+}
+
+#modale-uso .elenco-uso .tabella-wrap,
+#modale-prezzi .elenco-prezzi .tabella-wrap {
+  max-height: min(50vh, 420px);
+  overflow: auto;
+}
+
+@media (max-width: 860px) {
+  .azioni-barra {
+    grid-column: 2;
+    grid-row: 1;
+  }
+}

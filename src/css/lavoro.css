@@ -1,0 +1,10 @@
+/* Schede delle computazioni, una sotto l'altra. */
+.voce-computazione {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: space-between;
+  align-items: center;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--linea);
+}

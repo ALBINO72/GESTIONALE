@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#0a4e4b">
+  <title>Fornitori · Albino</title>
+  <link rel="icon" href="favicon.svg">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/fornitori.css">
+</head>
+<body data-pagina="fornitori">
+  <header class="barra">
+    <nav id="menu"></nav>
+    <div class="azioni-barra">
+      <button id="nuovo" class="nuovo" type="button" hidden>Nuovo</button>
+      <button id="esci" class="chiaro" type="button">Esci</button>
+    </div>
+  </header>
+  <main id="contenuto">
+    <div class="testata">
+      <div>
+        <p class="occhiello">Listino</p>
+        <h1>Fornitori</h1>
+      </div>
+      <label>Cerca
+        <input id="cerca" type="search" placeholder="Nome o città">
+      </label>
+    </div>
+    <p id="avviso" class="avviso" hidden></p>
+    <section class="scheda elenco">
+      <div class="tabella-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Nome</th>
+              <th>Telefono</th>
+              <th>Email</th>
+              <th>Città</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="righe"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+  <dialog id="modale">
+    <form id="modulo" class="modulo">
+      <h2 id="titolo-form">Nuovo fornitore</h2>
+      <input id="id" name="id" type="hidden">
+      <label>Nome
+        <input name="nome" required maxlength="200">
+      </label>
+      <label>Partita IVA
+        <input name="partita_iva" maxlength="20">
+      </label>
+      <label>Telefono
+        <input name="telefono" type="tel" maxlength="40">
+      </label>
+      <label>Email
+        <input name="email" type="email" maxlength="200">
+      </label>
+      <label>Indirizzo
+        <input name="indirizzo" maxlength="200">
+      </label>
+      <label>Città
+        <input name="citta" maxlength="80">
+      </label>
+      <label>Note
+        <textarea name="note" maxlength="2000"></textarea>
+      </label>
+      <p id="avviso-modale" class="avviso" hidden></p>
+      <div class="azioni">
+        <button type="submit">Salva</button>
+        <button id="chiudi" class="secondario" type="button">Chiudi</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="scheda">
+    <div class="corpo">
+      <h2 id="scheda-titolo">Fornitore</h2>
+      <dl id="scheda-dati"></dl>
+      <div class="azioni">
+        <button id="chiudi-scheda" class="secondario" type="button">Chiudi</button>
+      </div>
+    </div>
+  </dialog>
+  <script type="module" src="js/fornitori.js"></script>
+</body>
+</html>

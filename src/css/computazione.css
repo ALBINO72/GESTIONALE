@@ -1,0 +1,125 @@
+/* Le caselle fornitore, prodotto e quantità stanno sopra l'elenco. */
+
+body[data-elenco="computazione"] {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+body[data-elenco="computazione"] main {
+  width: min(1400px, calc(100% - 32px));
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  margin-bottom: 16px;
+}
+
+.azioni-barra {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.testata {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  align-items: end;
+  justify-content: space-between;
+}
+
+#stato { margin: 0; }
+
+.composizione { margin-bottom: 12px; }
+
+.scelta {
+  display: grid;
+  grid-template-columns: minmax(140px, 1.2fr) minmax(180px, 1.8fr) 110px 120px auto;
+  gap: 12px;
+  align-items: end;
+}
+
+.scelta button { white-space: nowrap; }
+
+#listino { margin: 0; }
+
+.con-aiuto,
+#prezzo {
+  cursor: help;
+}
+
+.elenco {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.elenco .tabella-wrap {
+  flex: 1;
+  min-height: 180px;
+}
+
+.piedi {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  justify-content: space-between;
+  align-items: end;
+  margin-top: 12px;
+}
+
+#totali {
+  display: grid;
+  gap: 6px;
+  min-width: 200px;
+}
+
+#totali .riga-totale span { text-align: left; }
+
+dialog {
+  width: min(560px, calc(100% - 24px));
+  border: 0;
+  border-radius: 16px;
+  padding: 0;
+  background: var(--bianco);
+  color: var(--inchiostro);
+  box-shadow: var(--ombra);
+}
+
+dialog::backdrop {
+  background: rgba(27, 40, 48, 0.45);
+}
+
+dialog .modulo {
+  padding: 20px;
+  max-height: calc(100vh - 48px);
+  overflow: auto;
+}
+
+#modulo-maggiorazione {
+  display: grid;
+  gap: 12px;
+}
+
+#modulo-maggiorazione h2,
+#modulo-maggiorazione .muted,
+#maggiorazione-prezzo {
+  margin: 0;
+}
+
+#maggiorazione-prezzo {
+  font-size: 1.15rem;
+  font-weight: 650;
+}
+
+@media (max-width: 860px) {
+  .azioni-barra {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .scelta { grid-template-columns: 1fr 1fr; }
+}

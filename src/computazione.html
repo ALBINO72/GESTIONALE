@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#0a4e4b">
+  <title>Computazione · Albino</title>
+  <link rel="icon" href="favicon.svg">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/computazione.css">
+</head>
+<body data-pagina="lavori" data-elenco="computazione">
+  <header class="barra">
+    <nav id="menu"></nav>
+    <div class="azioni-barra">
+      <button id="intestazione" class="chiaro" type="button" hidden>Intestazione</button>
+      <button id="esci" class="chiaro" type="button">Esci</button>
+    </div>
+  </header>
+  <main id="contenuto">
+    <div class="testata">
+      <div>
+        <p id="percorso" class="percorso"></p>
+        <p class="occhiello">Computazione</p>
+        <h1 id="titolo">Computazione</h1>
+        <p id="stato"></p>
+      </div>
+    </div>
+    <p id="avviso" class="avviso" hidden></p>
+    <section id="blocco-riga" class="scheda composizione">
+      <form id="modulo-riga" class="modulo">
+        <h2 id="titolo-riga">Aggiungi un prodotto</h2>
+        <div class="scelta">
+          <label>Fornitore
+            <select id="fornitore" required></select>
+          </label>
+          <label>Prodotto
+            <select id="prodotto" required></select>
+          </label>
+          <label>Quantità
+            <input id="quantita" type="number" min="0.001" step="0.001" value="1" required>
+          </label>
+          <label>Prezzo €
+            <input id="prezzo" type="number" min="0" step="0.01" required>
+          </label>
+          <button id="salva-riga" type="submit">Aggiungi</button>
+        </div>
+        <p id="listino" class="muted"></p>
+        <label>Descrizione in preventivo
+          <input id="descrizione" required maxlength="300">
+        </label>
+        <input id="riga-id" type="hidden">
+        <p id="avviso-riga" class="avviso" hidden></p>
+        <button id="annulla-riga" class="secondario" type="button" hidden>Annulla modifica</button>
+      </form>
+    </section>
+    <section class="scheda elenco">
+      <div class="tabella-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Fornitore</th>
+              <th>Prodotto</th>
+              <th>Qtà</th>
+              <th>Prezzo</th>
+              <th>Importo</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="righe"></tbody>
+        </table>
+      </div>
+      <div class="piedi">
+        <div class="azioni">
+          <button id="salva-bozza" class="secondario" type="button">Salva bozza</button>
+          <button id="emetti" type="button">Emetti preventivo</button>
+          <button id="elimina-bozza" class="pericolo" type="button">Annulla bozza</button>
+          <a id="vai-offerta" class="bottone" hidden href="#">Apri preventivo</a>
+        </div>
+        <div id="totali"></div>
+      </div>
+    </section>
+  </main>
+  <dialog id="modale-maggiorazione">
+    <form id="modulo-maggiorazione" class="modulo">
+      <h2>Maggiorazione</h2>
+      <p id="maggiorazione-prodotto" class="muted"></p>
+      <p id="maggiorazione-acquisto" class="muted"></p>
+      <label>Maggiorazione %
+        <input id="maggiorazione" type="number" min="0" step="0.01" value="0" required>
+      </label>
+      <p id="maggiorazione-prezzo"></p>
+      <div class="azioni">
+        <button id="conferma-maggiorazione" type="submit">Ok</button>
+        <button id="annulla-maggiorazione" class="secondario" type="button">Annulla</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="modale-emetti">
+    <div class="modulo">
+      <h2>Emettere il preventivo?</h2>
+      <p>Da questo momento i prezzi restano quelli di adesso. In questa computazione non potrai più cambiarli. Salva lo registra nell'archivio preventivi.</p>
+      <div class="azioni">
+        <button id="conferma-emetti" type="button">Emetti preventivo</button>
+        <button id="salva-emetti" class="secondario" type="button">Salva</button>
+        <button id="annulla-emetti" class="secondario" type="button">Annulla</button>
+      </div>
+    </div>
+  </dialog>
+  <dialog id="modale-testa">
+    <form id="modulo-testa" class="modulo">
+      <h2>Intestazione</h2>
+      <label>Titolo
+        <input id="titolo-input" maxlength="200">
+      </label>
+      <label>Note
+        <textarea id="note" maxlength="2000"></textarea>
+      </label>
+      <label>IVA %
+        <input id="iva" type="number" min="0" max="100" step="0.01">
+      </label>
+      <p id="avviso-testa" class="avviso" hidden></p>
+      <div class="azioni">
+        <button id="salva-testa" type="submit">Salva</button>
+        <button id="chiudi-testa" class="secondario" type="button">Chiudi</button>
+      </div>
+    </form>
+  </dialog>
+  <script type="module" src="js/computazione.js"></script>
+</body>
+</html>

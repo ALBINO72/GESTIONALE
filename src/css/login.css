@@ -1,0 +1,10 @@
+/* La pagina di accesso sta al centro dello schermo, anche sul telefono. */
+body {
+  min-height: 100vh;
+  display: grid;
+  align-items: center;
+}
+
+main { margin: 24px auto; }
+
+.login-scheda { max-width: 420px; margin: 0 auto; }

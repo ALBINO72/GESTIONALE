@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#0a4e4b">
+  <title>Clienti · Albino</title>
+  <link rel="icon" href="favicon.svg">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/clienti.css">
+</head>
+<body data-pagina="clienti">
+  <header class="barra">
+    <nav id="menu"></nav>
+    <div class="azioni-barra">
+      <button id="nuovo" class="nuovo" type="button" hidden>Nuovo</button>
+      <button id="esci" class="chiaro" type="button">Esci</button>
+    </div>
+  </header>
+  <main id="contenuto">
+    <div class="testata">
+      <div>
+        <p class="occhiello">Anagrafiche</p>
+        <h1>Clienti</h1>
+        <p id="contesto" class="contesto" hidden></p>
+      </div>
+      <label>Cerca
+        <input id="cerca" type="search" placeholder="Nome, città, telefono">
+      </label>
+    </div>
+    <p id="avviso" class="avviso" hidden></p>
+    <section class="scheda elenco">
+      <div class="tabella-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Nome</th>
+              <th>Tipo</th>
+              <th>Telefono</th>
+              <th>Città</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="righe"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+  <dialog id="modale">
+    <form id="modulo" class="modulo">
+      <h2 id="titolo-form">Nuovo cliente</h2>
+      <input id="id" name="id" type="hidden">
+      <label>Nome
+        <input name="nome" required maxlength="200" autocomplete="organization">
+      </label>
+      <label>Tipo
+        <select name="tipo">
+          <option value="privato">Privato</option>
+          <option value="azienda">Azienda</option>
+        </select>
+      </label>
+      <div class="gruppo-stretto">
+        <label>Codice fiscale
+          <input name="codice_fiscale" maxlength="16" autocomplete="off">
+        </label>
+        <label>Partita IVA
+          <input name="partita_iva" maxlength="20" autocomplete="off">
+        </label>
+      </div>
+      <label>Telefono
+        <input name="telefono" type="tel" maxlength="40" autocomplete="tel">
+      </label>
+      <label>Email
+        <input name="email" type="email" maxlength="200" autocomplete="email">
+      </label>
+      <label>Indirizzo
+        <input name="indirizzo" maxlength="200" autocomplete="street-address">
+      </label>
+      <div class="gruppo-stretto">
+        <label>CAP
+          <input name="cap" maxlength="10" autocomplete="postal-code">
+        </label>
+        <label>Città
+          <input name="citta" maxlength="80" autocomplete="address-level2">
+        </label>
+      </div>
+      <label>Note
+        <textarea name="note" maxlength="2000"></textarea>
+      </label>
+      <p id="avviso-modale" class="avviso" hidden></p>
+      <div class="azioni">
+        <button type="submit">Salva</button>
+        <button id="chiudi" class="secondario" type="button">Chiudi</button>
+      </div>
+    </form>
+  </dialog>
+  <script type="module" src="js/clienti.js"></script>
+</body>
+</html>

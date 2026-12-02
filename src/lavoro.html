@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#0a4e4b">
+  <title>Lavoro · Albino</title>
+  <link rel="icon" href="favicon.svg">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/lavoro.css">
+</head>
+<body data-pagina="lavori">
+  <header class="barra">
+    <nav id="menu"></nav>
+    <button id="esci" class="chiaro" type="button">Esci</button>
+  </header>
+  <main id="contenuto">
+    <p id="percorso" class="percorso"></p>
+    <p class="occhiello">Lavoro</p>
+    <h1 id="titolo">Lavoro</h1>
+    <p id="stato"></p>
+    <p id="avviso" class="avviso" hidden></p>
+    <div class="due-colonne">
+      <section class="scheda">
+        <h2>Dati</h2>
+        <form id="modulo" class="modulo">
+          <label>Titolo
+            <input name="titolo" required maxlength="200">
+          </label>
+          <label>Descrizione
+            <textarea name="descrizione" maxlength="4000"></textarea>
+          </label>
+          <label>Data richiesta
+            <input name="data_richiesta" type="date" required>
+          </label>
+          <label>Stato
+            <select name="stato" required>
+              <option value="possibile">Possibile</option>
+              <option value="da_fare">Da fare</option>
+              <option value="in_corso">In corso</option>
+              <option value="ultimato">Ultimato</option>
+            </select>
+          </label>
+          <div class="azioni">
+            <button type="submit">Aggiorna</button>
+            <button id="elimina" class="pericolo" type="button" hidden>Elimina</button>
+          </div>
+        </form>
+      </section>
+      <section class="scheda stack">
+        <h2>Computazioni</h2>
+        <p class="muted">La prima è la computazione iniziale. Le successive sono revisioni del preventivo.</p>
+        <div id="computazioni" class="stack"></div>
+        <button id="nuova" type="button">Prepara la computazione</button>
+      </section>
+    </div>
+  </main>
+  <script type="module" src="js/lavoro.js"></script>
+</body>
+</html>

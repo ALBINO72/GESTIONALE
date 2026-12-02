@@ -1,0 +1,32 @@
+/* Riquadro che compare solo nel programma Windows, se c'è una versione nuova. */
+#modale-aggiornamento {
+  width: min(520px, calc(100% - 24px));
+  border: 0;
+  border-radius: 16px;
+  padding: 0;
+  background: var(--bianco);
+  color: var(--inchiostro);
+  box-shadow: var(--ombra);
+}
+
+#modale-aggiornamento::backdrop {
+  background: rgba(27, 40, 48, 0.45);
+}
+
+#modale-aggiornamento .corpo {
+  display: grid;
+  gap: 12px;
+  padding: 20px;
+  max-height: calc(100vh - 48px);
+  overflow: auto;
+}
+
+#modale-aggiornamento .riepilogo {
+  margin: 0;
+  white-space: pre-wrap;
+  max-height: 240px;
+  overflow: auto;
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--carta);
+}

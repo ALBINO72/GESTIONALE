@@ -1,0 +1,7 @@
+/* Elenco preventivi largo come Magazzino e le altre liste. */
+
+body[data-pagina="offerte"] main {
+  width: min(1400px, calc(100% - 32px));
+}
+
+#filtro { max-width: 280px; }

@@ -1,0 +1,90 @@
+/* Sei sezioni di riquadri. L'anno sta in alto a destra. Le scorte non dipendono dall'anno. */
+#contenuto { display: grid; gap: 16px; }
+
+.testata {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  align-items: end;
+  justify-content: space-between;
+}
+
+.testata .occhiello { font-size: 1.25rem; }
+.testata label { width: 140px; }
+
+#conteggi {
+  display: grid;
+  gap: 22px;
+  margin: 0;
+}
+
+.blocco {
+  display: grid;
+  gap: 10px;
+}
+
+.blocco-testa {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+.blocco-testa h2 {
+  margin: 0;
+  flex: 0 0 auto;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--acqua-scura);
+  position: relative;
+  padding-left: 12px;
+}
+
+.blocco-testa h2::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 4px;
+  height: 14px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, var(--acqua), var(--rame));
+  transform: translateY(-50%);
+}
+
+.blocco-linea {
+  flex: 1 1 auto;
+  height: 1px;
+  min-width: 24px;
+  background: linear-gradient(90deg, var(--linea), transparent);
+}
+
+.riga {
+  display: grid;
+  gap: 12px;
+}
+
+.riga.due { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.riga.quattro { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.riga.tre { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+.carta em {
+  display: block;
+  margin-top: 6px;
+  font-style: normal;
+  font-weight: 650;
+  color: var(--acqua-scura);
+}
+
+@media (max-width: 1100px) {
+  .riga.quattro,
+  .riga.tre { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 700px) {
+  .riga.due,
+  .riga.quattro,
+  .riga.tre { grid-template-columns: 1fr; }
+}

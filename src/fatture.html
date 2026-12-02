@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#0a4e4b">
+  <title>Fatture · Albino</title>
+  <link rel="icon" href="favicon.svg">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/fatture.css">
+</head>
+<body data-pagina="fatture">
+  <header class="barra">
+    <nav id="menu"></nav>
+    <button id="esci" class="chiaro" type="button">Esci</button>
+  </header>
+  <main id="contenuto">
+    <p class="occhiello">Documenti</p>
+    <h1>Fatture</h1>
+    <p class="intro">La numerazione è annuale: 1/2026, 2/2026. Un numero annullato non si riusa.</p>
+    <p id="avviso" class="avviso" hidden></p>
+    <section class="scheda stack">
+      <div class="gruppo-stretto">
+        <label>Anno
+          <select id="anno"></select>
+        </label>
+        <label>Situazione
+          <select id="situazione">
+            <option value="">Tutte</option>
+            <option value="emesse">Emesse</option>
+            <option value="aperte">Da pagare</option>
+            <option value="pagata">Pagate</option>
+            <option value="annullata">Annullate</option>
+          </select>
+        </label>
+      </div>
+      <div class="tabella-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Numero</th>
+              <th>Data</th>
+              <th>Cliente</th>
+              <th>Lavoro</th>
+              <th>Totale</th>
+              <th>Pagato</th>
+              <th>Stato</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="righe"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+  <script type="module" src="js/fatture.js"></script>
+</body>
+</html>

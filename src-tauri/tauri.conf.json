@@ -1,0 +1,53 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Albino",
+  "version": "0.1.0",
+  "identifier": "com.albino.gestionale",
+  "build": {
+    "frontendDist": "../src",
+    "devUrl": "http://localhost:1420/index.html",
+    "beforeDevCommand": "npm run serve"
+  },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [
+      {
+        "label": "main",
+        "title": "Albino - Termoidraulica",
+        "width": 1280,
+        "height": 800,
+        "minWidth": 900,
+        "minHeight": 640,
+        "resizable": true
+      }
+    ],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": [
+      "nsis"
+    ],
+    "createUpdaterArtifacts": true,
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ]
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDZCQzFBNTIyMjMyQkVERjkKUldUNTdTc2pJcVhCYTlxOFhmY2pXdWhFRHFVb08xVXk3M2JJd2tCbTBwWnhtV2U1S1o1OE9hWDIK",
+      "endpoints": [
+        "https://github.com/ALBINO72/GESTIONALE/releases/latest/download/latest.json"
+      ],
+      "windows": {
+        "installMode": "passive"
+      }
+    }
+  }
+}

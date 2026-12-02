@@ -1,0 +1,7 @@
+/* Elenco fatture largo come Magazzino e le altre liste. */
+
+body[data-pagina="fatture"] main {
+  width: min(1400px, calc(100% - 32px));
+}
+
+/* Filtri affiancati su schermo largo, uno sotto l'altro sul telefono. */

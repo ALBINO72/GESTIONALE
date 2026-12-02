@@ -1,0 +1,133 @@
+/* L'elenco occupa lo spazio sotto la barra. Il modulo sta nel modale. */
+
+body[data-pagina="lavori"] {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+body[data-pagina="lavori"] main {
+  width: min(1400px, calc(100% - 32px));
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  margin-bottom: 16px;
+}
+
+.azioni-barra {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+button.nuovo {
+  background: white;
+  color: var(--acqua-scura);
+}
+
+.testata {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  align-items: end;
+  justify-content: space-between;
+}
+
+.testata label {
+  width: min(360px, 100%);
+}
+
+.filtro-excel {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.filtro-freccia {
+  position: relative;
+  box-sizing: border-box;
+  width: 18px;
+  height: 18px;
+  border: 1px solid #9aa3a8;
+  border-radius: 2px;
+  background: linear-gradient(#ffffff, #e6eaec);
+  box-shadow: inset 0 1px 0 #fff;
+  flex: 0 0 auto;
+}
+
+.filtro-freccia::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 55%;
+  width: 0;
+  height: 0;
+  border-left: 4px solid transparent;
+  border-right: 4px solid transparent;
+  border-top: 5px solid #3d4a52;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.filtro-freccia.attivo {
+  border-color: var(--acqua);
+  background: linear-gradient(#e7f4f3, #cfe7e5);
+}
+
+.filtro-freccia.attivo::after {
+  border-top-color: var(--acqua-scura);
+}
+
+.filtro-freccia select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  opacity: 0;
+  cursor: pointer;
+  border: 0;
+  font-size: 1rem;
+}
+
+.elenco {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.elenco .tabella-wrap {
+  flex: 1;
+  min-height: 240px;
+}
+
+#modale {
+  width: min(560px, calc(100% - 24px));
+  border: 0;
+  border-radius: 16px;
+  padding: 0;
+  background: var(--bianco);
+  color: var(--inchiostro);
+  box-shadow: var(--ombra);
+}
+
+#modale::backdrop {
+  background: rgba(27, 40, 48, 0.45);
+}
+
+#modale form {
+  padding: 20px;
+  max-height: calc(100vh - 48px);
+  overflow: auto;
+}
+
+@media (max-width: 860px) {
+  .azioni-barra {
+    grid-column: 2;
+    grid-row: 1;
+  }
+}

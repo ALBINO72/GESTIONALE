@@ -1,0 +1,140 @@
+/* Elenco acquisti, dal più recente. Apri mostra i prodotti di quell'acquisto. */
+
+body[data-pagina="acquisti"] {
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+body[data-pagina="acquisti"] main {
+  width: min(1400px, calc(100% - 32px));
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  margin-bottom: 16px;
+}
+
+.testata {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  align-items: end;
+  justify-content: space-between;
+}
+
+.testata label {
+  width: min(360px, 100%);
+}
+
+.elenco {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.elenco .tabella-wrap {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+#scheda {
+  width: 100vw;
+  max-width: none;
+  height: 100vh;
+  max-height: none;
+  margin: 0;
+  border: 0;
+  padding: 0;
+  background: var(--carta);
+  color: var(--inchiostro);
+}
+
+#scheda::backdrop {
+  background: var(--carta);
+}
+
+#scheda .corpo {
+  box-sizing: border-box;
+  width: min(1400px, calc(100% - 32px));
+  height: 100%;
+  margin: 0 auto;
+  padding: 16px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-height: 0;
+}
+
+.scheda-testata {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  align-items: end;
+  justify-content: space-between;
+}
+
+.scheda-testata .azioni {
+  margin: 0;
+}
+
+#scheda h2 { margin: 0; }
+
+#scheda-sommario {
+  margin: 0;
+  color: var(--muted);
+}
+
+.elenco-prodotti {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.elenco-prodotti .tabella-wrap {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+#modale {
+  width: min(520px, calc(100% - 24px));
+  border: 0;
+  border-radius: 16px;
+  padding: 0;
+  background: var(--bianco);
+  color: var(--inchiostro);
+  box-shadow: var(--ombra);
+}
+
+#modale::backdrop {
+  background: rgba(27, 40, 48, 0.45);
+}
+
+#modale form {
+  display: grid;
+  gap: 12px;
+  padding: 20px;
+  max-height: calc(100vh - 48px);
+  overflow: auto;
+}
+
+#modale h2 { margin: 0; }
+
+#modale .muted { margin: 0; }
+
+#modale .gruppo-stretto {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+#modale .azioni { margin: 0; }
+
+@media (max-width: 560px) {
+  #modale .gruppo-stretto { grid-template-columns: 1fr; }
+}

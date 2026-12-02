@@ -1,0 +1,23 @@
+// Conti in centesimi. Ogni riga viene arrotondata, poi si somma.
+
+export function arrotonda(numero) {
+  return Math.round((Number(numero) + Number.EPSILON) * 100) / 100
+}
+
+export function importoRiga(riga) {
+  const prezzo = Number(riga.prezzo_unitario) || 0
+  if (riga.quantita == null || riga.quantita === "") return arrotonda(prezzo)
+  return arrotonda(Number(riga.quantita) * prezzo)
+}
+
+export function totali(righe, ivaPercentuale) {
+  const imponibile = arrotonda(
+    (righe || []).reduce((somma, riga) => somma + importoRiga(riga), 0)
+  )
+  const iva = arrotonda((imponibile * (Number(ivaPercentuale) || 0)) / 100)
+  return {
+    imponibile,
+    iva,
+    totale: arrotonda(imponibile + iva)
+  }
+}

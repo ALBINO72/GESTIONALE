@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#0a4e4b">
+  <title>Fattura · Albino</title>
+  <link rel="icon" href="favicon.svg">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/stampa.css">
+  <link rel="stylesheet" href="css/fattura.css">
+</head>
+<body data-pagina="fatture">
+  <header class="barra">
+    <nav id="menu"></nav>
+    <button id="esci" class="chiaro" type="button">Esci</button>
+  </header>
+  <main id="contenuto">
+    <p id="percorso" class="percorso no-stampa"></p>
+    <p id="avviso" class="avviso no-stampa" hidden></p>
+    <div class="azioni no-stampa">
+      <button id="annulla" class="pericolo" type="button">Annulla fattura</button>
+      <button id="stampa" class="secondario" type="button">Stampa o salva PDF</button>
+      <p id="stato"></p>
+    </div>
+    <article class="foglio">
+      <div class="testata-documento">
+        <section class="riquadro">
+          <p class="riquadro-titolo">Fattura</p>
+          <header id="ditta"></header>
+          <p>Fattura n. <strong id="numero"></strong></p>
+          <p>Data <span id="data"></span></p>
+          <p>Da preventivo <span id="da-offerta"></span></p>
+        </section>
+        <section class="riquadro">
+          <p class="riquadro-titolo">Cliente</p>
+          <div id="cliente"></div>
+        </section>
+        <section class="riquadro">
+          <p class="riquadro-titolo">Cantiere</p>
+          <div id="contesto"></div>
+        </section>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>Descrizione</th>
+            <th>U.M.</th>
+            <th>Qtà</th>
+            <th>Prezzo</th>
+            <th>Importo</th>
+          </tr>
+        </thead>
+        <tbody id="righe"></tbody>
+      </table>
+      <div class="blocco-totali">
+        <div id="totali" class="riquadro-totali"></div>
+      </div>
+      <p id="resta" class="totale"></p>
+    </article>
+    <section id="blocco-extra" class="scheda stack no-stampa">
+      <h2>Extra rispetto al preventivo</h2>
+      <p class="muted">Le righe del preventivo accettato restano. Qui aggiungi solo quello che è venuto fuori a fine lavoro.</p>
+      <div>
+        <button id="apri-extra" type="button">Aggiungi extra</button>
+      </div>
+    </section>
+    <section id="blocco-pagamenti" class="scheda stack no-stampa">
+      <h2>Pagamenti</h2>
+      <div id="elenco-pagamenti" class="stack"></div>
+      <form id="modulo-pagamento" class="modulo">
+        <div class="gruppo-stretto">
+          <label>Data
+            <input id="data-pagamento" type="date" required>
+          </label>
+          <label>Importo €
+            <input id="importo" type="number" min="0.01" step="0.01" required>
+          </label>
+        </div>
+        <label>Metodo
+          <select id="metodo">
+            <option value="bonifico">Bonifico</option>
+            <option value="contanti">Contanti</option>
+            <option value="assegno">Assegno</option>
+            <option value="carta">Carta</option>
+            <option value="altro">Altro</option>
+          </select>
+        </label>
+        <label>Note
+          <input id="note-pagamento" maxlength="300">
+        </label>
+        <button type="submit">Registra pagamento</button>
+      </form>
+    </section>
+  </main>
+  <dialog id="modale-extra" class="no-stampa">
+    <form id="modulo-extra" class="modulo">
+      <h2>Aggiungi extra</h2>
+      <p class="muted">Basta la descrizione. La quantità può essere un numero, una frase oppure vuota. Se non è un numero, il prezzo è già l'importo della riga.</p>
+      <label>Fornitore
+        <select id="fornitore"></select>
+      </label>
+      <label>Prodotto
+        <select id="prodotto"></select>
+      </label>
+      <label>Descrizione
+        <input id="descrizione" required maxlength="300">
+      </label>
+      <div class="gruppo-stretto">
+        <label>Quantità
+          <input id="quantita" maxlength="80" placeholder="Numero, frase oppure vuoto">
+        </label>
+        <label>Prezzo €
+          <input id="prezzo" type="number" min="0" step="0.01" required>
+        </label>
+      </div>
+      <p id="avviso-extra" class="avviso" hidden></p>
+      <div class="azioni">
+        <button type="submit">Aggiungi extra</button>
+        <button id="chiudi-extra" class="secondario" type="button">Chiudi</button>
+      </div>
+    </form>
+  </dialog>
+  <script type="module" src="js/fattura.js"></script>
+</body>
+</html>

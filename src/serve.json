@@ -1,0 +1,24 @@
+{
+  "cleanUrls": false,
+  "directoryListing": false,
+  "rewrites": [
+    { "source": "/", "destination": "/index.html" },
+    { "source": "/index", "destination": "/index.html" },
+    { "source": "/login", "destination": "/login.html" },
+    { "source": "/clienti", "destination": "/clienti.html" },
+    { "source": "/cantieri", "destination": "/cantieri.html" },
+    { "source": "/unita", "destination": "/unita.html" },
+    { "source": "/lavori", "destination": "/lavori.html" },
+    { "source": "/lavoro", "destination": "/lavoro.html" },
+    { "source": "/computazione", "destination": "/computazione.html" },
+    { "source": "/computazioni", "destination": "/computazioni.html" },
+    { "source": "/offerte", "destination": "/offerte.html" },
+    { "source": "/offerta", "destination": "/offerta.html" },
+    { "source": "/fornitori", "destination": "/fornitori.html" },
+    { "source": "/prodotti", "destination": "/prodotti.html" },
+    { "source": "/magazzino", "destination": "/magazzino.html" },
+    { "source": "/acquisti", "destination": "/acquisti.html" },
+    { "source": "/fatture", "destination": "/fatture.html" },
+    { "source": "/fattura", "destination": "/fattura.html" }
+  ]
+}
