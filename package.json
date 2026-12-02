@@ -5,6 +5,7 @@
   "description": "Gestionale per una ditta di termoidraulica",
   "scripts": {
     "serve": "serve src -l 1420",
+    "tauri": "tauri",
     "dev": "tauri dev",
     "build": "tauri build",
     "vendor": "node scripts/crea-vendor.mjs",
