@@ -328,14 +328,37 @@ function preparaBarra(utenteDentro) {
     if (id === pagina) link.className = "attivo"
     menu.append(link)
   }
+  aggiornaTitoloFinestra()
   const esci = document.querySelector("#esci")
   if (esci) {
     esci.hidden = !utenteDentro
     esci.onclick = async () => {
-      if (supabase) await supabase.auth.signOut()
+      if (supabase) {
+        try { await supabase.auth.signOut() } catch { /* chiudi comunque */ }
+      }
+      const tauri = window.__TAURI__
+      if (tauri?.core?.invoke) {
+        try {
+          await tauri.core.invoke("plugin:process|exit", { code: 0 })
+          return
+        } catch { /* se non chiude, torna al login */ }
+      }
       location.href = "login.html"
     }
   }
+}
+
+function aggiornaTitoloFinestra() {
+  const titolo = `Albino - Termoidraulica · ${VERSIONE}`
+  const tauri = window.__TAURI__
+  if (!tauri?.core?.invoke) return
+  const applica = () => tauri.core.invoke("plugin:window|set_title", {
+    label: "main",
+    value: titolo
+  }).catch(() => {})
+  applica()
+  // Alcune pagine cambiano document.title dopo: ripristina la barra del programma.
+  setTimeout(applica, 300)
 }
 
 export async function entra() {

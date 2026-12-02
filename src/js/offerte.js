@@ -8,10 +8,12 @@ import { totali } from "./totali.js"
 const sessione = await entra()
 if (sessione) {
   const filtro = document.querySelector("#filtro")
+  const cerca = document.querySelector("#cerca")
   const corpo = document.querySelector("#righe")
   const filtroCliente = parametro("cliente")
   let elenco = []
   filtro.addEventListener("change", () => disegna())
+  cerca.addEventListener("input", () => disegna())
   if (parametro("stato")) filtro.value = parametro("stato")
   if (parametro("salvata") === "1") avviso("Preventivo salvato in archivio.")
   await prepara()
@@ -58,42 +60,62 @@ if (sessione) {
   }
 
   function disegna() {
+    const testoCerca = cerca.value.trim().toLowerCase()
     const righe = elenco.filter((offerta) => {
-      if (!filtro.value) return true
-      if (filtro.value === "accettate") return offertaAccettata(offerta.stato)
-      return offerta.stato === filtro.value
+      if (filtro.value === "accettate") {
+        if (!offertaAccettata(offerta.stato)) return false
+      } else if (filtro.value && offerta.stato !== filtro.value) {
+        return false
+      }
+      if (!testoCerca) return true
+      const pezzi = pezziOfferta(offerta)
+      const insieme = [pezzi.cantiere, pezzi.cliente, pezzi.lavoro].join(" ").toLowerCase()
+      return insieme.includes(testoCerca)
     })
     if (!righe.length) {
-      const testo = filtroCliente && !filtro.value
-        ? "Nessun preventivo per questo cliente."
-        : "Nessun preventivo in questo elenco."
+      const testo = testoCerca
+        ? "Nessun preventivo corrisponde alla ricerca."
+        : (filtroCliente && !filtro.value
+          ? "Nessun preventivo per questo cliente."
+          : "Nessun preventivo in questo elenco.")
       rigaVuota(corpo, 8, testo)
       return
     }
     corpo.replaceChildren()
     for (const offerta of righe) {
+      const pezzi = pezziOfferta(offerta)
       const computazione = uno(offerta.computazioni)
-      const lavoro = uno(computazione?.lavori)
-      const unita = uno(lavoro?.unita)
-      const cantiere = uno(unita?.cantieri)
-      const cliente = uno(cantiere?.clienti)
       const conto = totali(computazione?.computazione_righe || [], offerta.iva_percentuale)
       const tr = document.createElement("tr")
       const stato = document.createElement("td")
       stato.append(pillola(offerta.stato, STATI_OFFERTA))
       const azioni = document.createElement("td")
+      azioni.className = "azioni-riga"
       azioni.append(collegamento("Apri", indirizzo("offerta.html", { id: offerta.id }), ""))
       tr.append(
         cella(numeroOfferta(offerta.numero, offerta.revisione)),
         cella(dataIt(offerta.data)),
-        cella(cantiere?.nome),
-        cella(cliente?.nome),
-        cella(lavoro?.titolo),
+        cella(pezzi.cantiere),
+        cella(pezzi.cliente),
+        cella(pezzi.lavoro),
         stato,
         cella(euro(conto.totale)),
         azioni
       )
       corpo.append(tr)
+    }
+  }
+
+  function pezziOfferta(offerta) {
+    const computazione = uno(offerta.computazioni)
+    const lavoro = uno(computazione?.lavori)
+    const unita = uno(lavoro?.unita)
+    const cantiere = uno(unita?.cantieri)
+    const cliente = uno(cantiere?.clienti)
+    return {
+      cantiere: cantiere?.nome || "",
+      cliente: cliente?.nome || "",
+      lavoro: lavoro?.titolo || ""
     }
   }
 }

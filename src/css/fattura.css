@@ -4,8 +4,96 @@
   gap: 10px 12px;
 }
 
-.azioni #stato {
+.azioni .torna {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 10px;
+  background: var(--bianco);
+  border: 1px solid var(--linea);
+  color: var(--acqua-scura);
+  text-decoration: none;
+  font-size: 1.35rem;
+  line-height: 1;
+  font-weight: 700;
+}
+
+.azioni .torna:hover {
+  background: #e7f3f1;
+}
+
+.azioni-destra {
+  margin-left: auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 12px;
+  align-items: center;
+}
+
+/* Raccoglitore a schede: Fattura e Pagamenti. */
+.raccoglitore {
+  display: flex;
+  gap: 0;
+  align-items: center;
+  margin-bottom: 0;
+  border-bottom: 1px solid var(--linea);
+}
+
+.raccoglitore .riepilogo-pagamenti {
   margin: 0 0 0 auto;
+  padding: 0 4px 8px;
+  text-align: right;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--acqua-scura);
+  white-space: nowrap;
+}
+
+.scheda-tab {
+  appearance: none;
+  border: 1px solid transparent;
+  border-bottom: 0;
+  background: transparent;
+  color: var(--muted);
+  border-radius: 12px 12px 0 0;
+  padding: 10px 18px;
+  min-height: 42px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.scheda-tab:hover {
+  color: var(--acqua-scura);
+  background: rgba(14, 107, 103, 0.06);
+}
+
+.scheda-tab.attivo {
+  color: var(--acqua-scura);
+  background: var(--bianco);
+  border-color: var(--linea);
+  box-shadow: 0 1px 0 var(--bianco);
+  position: relative;
+  bottom: -1px;
+}
+
+.scheda-pannello {
+  margin-top: 0;
+}
+
+#scheda-fattura .foglio {
+  border-top-left-radius: 0;
+}
+
+#scheda-pagamenti .scheda {
+  margin-top: 0;
+  border-top-left-radius: 0;
+}
+
+.azioni #stato {
+  margin: 0;
 }
 
 .azioni #stato .pill {
@@ -51,12 +139,6 @@
   color: var(--acqua-scura);
 }
 
-.riquadro #ditta h2 {
-  margin: 0 0 2px;
-  font-size: 1.05rem;
-  line-height: 1.25;
-}
-
 .riquadro p {
   margin: 0;
   color: var(--inchiostro);
@@ -69,16 +151,10 @@
   color: var(--inchiostro);
 }
 
-.riquadro #ditta p,
 .riquadro #cliente p,
 .riquadro #contesto p {
   color: var(--muted);
   font-size: 0.95rem;
-}
-
-#resta {
-  margin-top: 16px;
-  text-align: right;
 }
 
 /* I riquadri sotto il foglio servono solo a schermo, non in stampa. */
@@ -113,21 +189,34 @@
   margin: 0;
 }
 
-@media (max-width: 860px) {
+@media screen and (max-width: 860px) {
   .testata-documento {
     grid-template-columns: 1fr;
   }
 }
 
 @media print {
+  .raccoglitore,
+  #scheda-pagamenti {
+    display: none !important;
+  }
+
+  #scheda-fattura {
+    display: block !important;
+  }
+
   .testata-documento {
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
     gap: 10px;
     margin-bottom: 18px;
+    align-items: stretch;
   }
 
   .riquadro {
     box-shadow: none;
     background: white;
     padding: 10px 12px;
+    break-inside: avoid;
   }
 }

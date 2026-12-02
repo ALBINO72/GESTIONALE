@@ -1,4 +1,3 @@
-import { VERSIONE } from "./config.js"
 import { avviso, entra, euro, indirizzo, offertaAccettata, spiegaErrore, supabase, uno } from "./comune.js"
 import { preparaAggiornamenti } from "./aggiornamenti.js"
 import { arrotonda, totali } from "./totali.js"
@@ -8,7 +7,6 @@ const selettoreAnno = document.querySelector("#anno")
 let archivio = null
 
 if (sessione) {
-  document.querySelector("#versione").textContent = VERSIONE
   preparaAggiornamenti()
   selettoreAnno.addEventListener("change", disegna)
   await carica()

@@ -1,10 +1,10 @@
 // Fattura nata dall'offerta accettata. Gli extra e i pagamenti si aggiungono qui.
 import {
   avviso, bottone, chiedi, controlla, dataIt, entra, euro, indirizzo, METODI, numeroFattura,
-  numeroOfferta, oggi, parametro, percorso, pillola, riempiSelect, spiegaErrore,
+  numeroOfferta, oggi, parametro, pillola, riempiSelect, spiegaErrore,
   STATI_FATTURA, supabase, uno, vuoto
 } from "./comune.js"
-import { disegnaRigheDocumento, scriviCliente, scriviContesto, scriviDitta, scriviTotali } from "./documenti.js"
+import { disegnaRigheDocumento, scriviCliente, scriviContesto, scriviTotali } from "./documenti.js"
 import { annullaFattura } from "./flusso.js"
 import { arrotonda } from "./totali.js"
 
@@ -27,11 +27,24 @@ if (sessione && fatturaId) {
   document.querySelector("#stampa").addEventListener("click", () => window.print())
   document.querySelector("#fornitore").addEventListener("change", caricaProdotti)
   document.querySelector("#prodotto").addEventListener("change", compilaProdotto)
+  for (const tab of document.querySelectorAll(".scheda-tab")) {
+    tab.addEventListener("click", () => apriScheda(tab.dataset.scheda))
+  }
   let fattura = null
   let prodotti = []
   let conto = null
 
   await prepara()
+
+  function apriScheda(nome) {
+    for (const tab of document.querySelectorAll(".scheda-tab")) {
+      const attiva = tab.dataset.scheda === nome
+      tab.classList.toggle("attivo", attiva)
+      tab.setAttribute("aria-selected", attiva ? "true" : "false")
+    }
+    document.querySelector("#scheda-fattura").hidden = nome !== "fattura"
+    document.querySelector("#scheda-pagamenti").hidden = nome !== "pagamenti"
+  }
 
   async function prepara() {
     try {
@@ -76,7 +89,6 @@ if (sessione && fatturaId) {
     const pagamenti = [...(fattura.pagamenti || [])].sort((a, b) => String(a.data).localeCompare(String(b.data)))
     const chiusa = fattura.stato === "annullata"
 
-    scriviDitta(document.querySelector("#ditta"))
     document.querySelector("#numero").textContent = numeroFattura(fattura.numero, fattura.anno)
     document.querySelector("#data").textContent = dataIt(fattura.data)
     document.querySelector("#da-offerta").textContent = offerta ? numeroOfferta(offerta.numero, offerta.revisione) : "—"
@@ -92,11 +104,6 @@ if (sessione && fatturaId) {
       ? "Fattura annullata"
       : `Pagato ${euro(pagato)} · Resta ${euro(Math.max(resta, 0))}`
     document.title = `Fattura ${numeroFattura(fattura.numero, fattura.anno)} · Albino`
-    percorso([
-      { testo: "Fatture", href: "fatture.html" },
-      { testo: lavoro?.titolo, href: lavoro ? indirizzo("lavoro.html", { id: lavoro.id }) : "" },
-      { testo: numeroFattura(fattura.numero, fattura.anno) }
-    ])
 
     // La fattura nasce già numerata: non si aggiungono più extra, solo i pagamenti.
     document.querySelector("#blocco-extra").hidden = true

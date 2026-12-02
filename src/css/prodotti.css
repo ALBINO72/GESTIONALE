@@ -16,28 +16,70 @@ body[data-pagina="prodotti"] main {
   margin-bottom: 16px;
 }
 
-.azioni-barra {
+.filtri {
   display: flex;
-  gap: 8px;
+  flex-wrap: wrap;
+  gap: 10px 12px;
   align-items: center;
-  justify-content: flex-end;
 }
 
-button.nuovo {
-  background: white;
-  color: var(--acqua-scura);
+.filtri .nuovo {
+  background: var(--acqua);
+  color: white;
 }
 
 .testata {
   display: flex;
   flex-wrap: wrap;
   gap: 12px 24px;
-  align-items: end;
+  align-items: center;
   justify-content: space-between;
 }
 
+.testata-sinistra {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.testata-sinistra h1 {
+  margin: 0;
+}
+
+.testata .torna {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 10px;
+  background: var(--bianco);
+  border: 1px solid var(--linea);
+  color: var(--acqua-scura);
+  text-decoration: none;
+  font-size: 1.35rem;
+  line-height: 1;
+  font-weight: 700;
+  flex: 0 0 auto;
+}
+
+.testata .torna:hover {
+  background: #e7f3f1;
+}
+
 .testata label {
-  width: min(360px, 100%);
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  width: auto;
+  white-space: nowrap;
+}
+
+.testata label input {
+  width: min(280px, 100%);
 }
 
 .elenco {
@@ -73,9 +115,3 @@ button.nuovo {
   overflow: auto;
 }
 
-@media (max-width: 860px) {
-  .azioni-barra {
-    grid-column: 2;
-    grid-row: 1;
-  }
-}

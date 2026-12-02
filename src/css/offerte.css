@@ -4,4 +4,38 @@ body[data-pagina="offerte"] main {
   width: min(1400px, calc(100% - 32px));
 }
 
-#filtro { max-width: 280px; }
+.testata {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.testata h1 {
+  margin: 0;
+}
+
+.filtri {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  align-items: center;
+}
+
+.filtri label {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  width: auto;
+  white-space: nowrap;
+}
+
+.filtri select {
+  width: 220px;
+}
+
+.filtri input {
+  width: min(280px, 100%);
+}

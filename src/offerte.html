@@ -16,23 +16,30 @@
     <button id="esci" class="chiaro" type="button">Esci</button>
   </header>
   <main id="contenuto">
-    <p class="occhiello">Documenti</p>
-    <h1>Preventivi</h1>
+    <div class="testata">
+      <div>
+        <h1>Preventivi</h1>
+      </div>
+      <div class="filtri">
+        <label>Stato
+          <select id="filtro">
+            <option value="">Tutte</option>
+            <option value="emessa">Emessa</option>
+            <option value="accettata">Accettata</option>
+            <option value="accettate">Accettate, anche le revisioni</option>
+            <option value="revisionata">Revisionata</option>
+            <option value="rifiutata">Rifiutata</option>
+            <option value="accettata_revisione">Accettata revisione</option>
+          </select>
+        </label>
+        <label>Cerca
+          <input id="cerca" type="search" placeholder="Cantiere, cliente o lavoro">
+        </label>
+      </div>
+    </div>
     <p id="contesto" class="contesto" hidden></p>
-    <p class="intro">Il numero è progressivo: OFF-0001, OFF-0002. Una revisione tiene lo stesso numero: OFF-0002/Rev 1, poi OFF-0002/Rev 2.</p>
     <p id="avviso" class="avviso" hidden></p>
     <section class="scheda stack">
-      <label>Stato
-        <select id="filtro">
-          <option value="">Tutte</option>
-          <option value="emessa">Emessa</option>
-          <option value="accettata">Accettata</option>
-          <option value="accettate">Accettate, anche le revisioni</option>
-          <option value="revisionata">Revisionata</option>
-          <option value="rifiutata">Rifiutata</option>
-          <option value="accettata_revisione">Accettata revisione</option>
-        </select>
-      </label>
       <div class="tabella-wrap">
         <table>
           <thead>

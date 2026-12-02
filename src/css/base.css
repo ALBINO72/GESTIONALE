@@ -30,39 +30,55 @@ body {
   outline-offset: 2px;
 }
 
+/* Menu a destra: le pagine con header usano la sidebar. */
+body:has(> .barra) {
+  padding-right: 196px;
+}
+
 .barra {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 8px 12px;
-  align-items: center;
-  padding: 12px 16px;
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 10;
+  width: 196px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px 12px;
   background: var(--acqua-scura);
   color: white;
-  position: sticky;
-  top: 0;
-  z-index: 10;
+  overflow: auto;
 }
 
 #menu {
   display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1 1 auto;
+  min-height: 0;
   min-width: 0;
 }
 
 #menu a {
   text-decoration: none;
   color: #e7f4f3;
-  padding: 8px 10px;
-  border-radius: 999px;
+  padding: 9px 12px;
+  border-radius: 10px;
   min-height: 40px;
-  display: inline-flex;
+  display: flex;
   align-items: center;
 }
 
 #menu a.attivo {
   background: white;
   color: var(--acqua-scura);
+}
+
+#esci {
+  margin-top: auto;
+  width: 100%;
+  justify-content: center;
 }
 
 main {
@@ -176,6 +192,11 @@ fieldset {
   flex-wrap: wrap;
   gap: 8px;
   align-items: center;
+}
+
+td.azioni-riga {
+  justify-content: flex-end;
+  text-align: right;
 }
 
 button, .bottone {
@@ -362,7 +383,36 @@ th {
   .due-colonne, .gruppo-stretto { grid-template-columns: 1fr; }
   main { width: min(1100px, calc(100% - 20px)); }
   .foglio { padding: 16px; }
-  .barra { grid-template-columns: 1fr auto; }
-  #menu { grid-column: 1 / -1; }
-  #esci { grid-column: 2; grid-row: 1; }
+
+  body:has(> .barra) {
+    padding-right: 0;
+  }
+
+  .barra {
+    position: sticky;
+    top: 0;
+    right: auto;
+    bottom: auto;
+    width: auto;
+    height: auto;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    padding: 12px 16px;
+  }
+
+  #menu {
+    flex-direction: row;
+    flex-wrap: wrap;
+    flex: 1 1 auto;
+  }
+
+  #menu a {
+    border-radius: 999px;
+  }
+
+  #esci {
+    margin-top: 0;
+    width: auto;
+  }
 }

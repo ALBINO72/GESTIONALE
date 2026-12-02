@@ -1,6 +1,6 @@
 [package]
 name = "albino"
-version = "0.1.0"
+version = "0.1.1"
 description = "Gestionale per una ditta di termoidraulica"
 authors = ["Albino"]
 edition = "2021"

@@ -44,10 +44,14 @@ if (sessione) {
         avviso("Prima inserisci un fornitore.", "info")
       }
       const fornitore = fornitori.find((voce) => voce.id === filtroFornitore)
+      const torna = document.querySelector("#torna-fornitori")
       if (filtroFornitore) {
         titoloPagina.textContent = fornitore ? `Prodotti di ${fornitore.nome}` : "Prodotti del fornitore"
         document.title = `${titoloPagina.textContent} · Albino`
         contesto("Solo i prodotti di questo fornitore", "prodotti.html")
+        if (torna) torna.hidden = false
+      } else if (torna) {
+        torna.hidden = true
       }
       await carica()
     } catch (errore) {

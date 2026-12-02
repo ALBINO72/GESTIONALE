@@ -13,21 +13,20 @@
 <body data-pagina="magazzino">
   <header class="barra">
     <nav id="menu"></nav>
-    <div class="azioni-barra">
-      <button id="nuovo" class="nuovo" type="button" hidden>Nuovo</button>
-      <button id="esci" class="chiaro" type="button">Esci</button>
-    </div>
+    <button id="esci" class="chiaro" type="button">Esci</button>
   </header>
   <main id="contenuto">
     <div class="testata">
       <div>
-        <p class="occhiello">Scorte</p>
         <h1>Magazzino</h1>
         <p id="contesto" class="contesto" hidden></p>
       </div>
-      <label>Cerca
-        <input id="cerca" type="search" placeholder="Prodotto o fornitore">
-      </label>
+      <div class="filtri">
+        <button id="nuovo" class="nuovo" type="button" hidden>Nuovo</button>
+        <label>Cerca
+          <input id="cerca" type="search" placeholder="Prodotto o fornitore">
+        </label>
+      </div>
     </div>
     <p id="avviso" class="avviso" hidden></p>
     <section class="scheda giacenze">

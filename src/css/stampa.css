@@ -1,5 +1,5 @@
 @media print {
-  body { background: white; }
+  body { background: white; padding-right: 0 !important; }
   .barra, .no-stampa, .avviso, .percorso { display: none !important; }
   main { width: auto; margin: 0; }
   .foglio { border: 0; border-radius: 0; }

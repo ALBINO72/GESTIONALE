@@ -211,11 +211,11 @@ if (sessione) {
         collegamento("Preventivi", `computazioni.html?lavoro=${lavoro.id}#lavoro=${lavoro.id}`, "")
       )
       tr.append(
+        cella(dataIt(lavoro.data_richiesta)),
         cella(lavoro.titolo),
         cella(uno(voce?.cantieri)?.nome),
         cella(voce?.nome),
         stato,
-        cella(dataIt(lavoro.data_richiesta)),
         azioni
       )
       corpo.append(tr)

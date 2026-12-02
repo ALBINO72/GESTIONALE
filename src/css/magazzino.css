@@ -16,28 +16,37 @@ body[data-pagina="magazzino"] main {
   margin-bottom: 16px;
 }
 
-.azioni-barra {
+.filtri {
   display: flex;
-  gap: 8px;
+  flex-wrap: wrap;
+  gap: 10px 12px;
   align-items: center;
-  justify-content: flex-end;
 }
 
-button.nuovo {
-  background: white;
-  color: var(--acqua-scura);
+.filtri .nuovo {
+  background: var(--acqua);
+  color: white;
 }
 
 .testata {
   display: flex;
   flex-wrap: wrap;
   gap: 12px 24px;
-  align-items: end;
+  align-items: center;
   justify-content: space-between;
 }
 
 .testata label {
-  width: min(360px, 100%);
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  width: auto;
+  white-space: nowrap;
+}
+
+.testata label input {
+  width: min(280px, 100%);
 }
 
 .giacenze {
@@ -126,9 +135,3 @@ button.nuovo {
   overflow: auto;
 }
 
-@media (max-width: 860px) {
-  .azioni-barra {
-    grid-column: 2;
-    grid-row: 1;
-  }
-}

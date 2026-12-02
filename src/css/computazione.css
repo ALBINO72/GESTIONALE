@@ -1,4 +1,4 @@
-/* Le caselle fornitore, prodotto e quantità stanno sopra l'elenco. */
+/* Computazione: elenco a tutta pagina e modale per aggiungere/modificare. */
 
 body[data-elenco="computazione"] {
   min-height: 100vh;
@@ -26,27 +26,18 @@ body[data-elenco="computazione"] main {
   display: flex;
   flex-wrap: wrap;
   gap: 12px 24px;
-  align-items: end;
+  align-items: center;
   justify-content: space-between;
 }
 
 #stato { margin: 0; }
 
-.composizione { margin-bottom: 12px; }
-
-.scelta {
-  display: grid;
-  grid-template-columns: minmax(140px, 1.2fr) minmax(180px, 1.8fr) 110px 120px auto;
-  gap: 12px;
-  align-items: end;
+.testata .nuovo {
+  background: var(--acqua);
+  color: white;
 }
 
-.scelta button { white-space: nowrap; }
-
-#listino { margin: 0; }
-
-.con-aiuto,
-#prezzo {
+.con-aiuto {
   cursor: help;
 }
 
@@ -60,6 +51,28 @@ body[data-elenco="computazione"] main {
 .elenco .tabella-wrap {
   flex: 1;
   min-height: 180px;
+}
+
+.tabella-computazione {
+  table-layout: fixed;
+}
+
+.tabella-computazione .col-fornitore { width: 16%; }
+.tabella-computazione .col-prodotto { width: 28%; }
+.tabella-computazione .col-qta { width: 8%; }
+.tabella-computazione .col-magg { width: 8%; }
+.tabella-computazione .col-prezzo { width: 11%; }
+.tabella-computazione .col-importo { width: 11%; }
+.tabella-computazione .col-azioni { width: 18%; }
+
+.tabella-computazione th:nth-child(n+3):nth-child(-n+6),
+.tabella-computazione td:nth-child(n+3):nth-child(-n+6) {
+  text-align: right;
+}
+
+.tabella-computazione td.azioni-riga {
+  text-align: right;
+  white-space: nowrap;
 }
 
 .piedi {
@@ -80,7 +93,7 @@ body[data-elenco="computazione"] main {
 #totali .riga-totale span { text-align: left; }
 
 dialog {
-  width: min(560px, calc(100% - 24px));
+  width: min(640px, calc(100% - 24px));
   border: 0;
   border-radius: 16px;
   padding: 0;
@@ -99,20 +112,48 @@ dialog .modulo {
   overflow: auto;
 }
 
-#modulo-maggiorazione {
+#modulo-riga {
   display: grid;
   gap: 12px;
 }
 
-#modulo-maggiorazione h2,
-#modulo-maggiorazione .muted,
-#maggiorazione-prezzo {
+#modulo-riga h2,
+#modulo-riga .muted {
   margin: 0;
 }
 
-#maggiorazione-prezzo {
-  font-size: 1.15rem;
-  font-weight: 650;
+#modulo-riga .gruppo-stretto {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+#modulo-riga .gruppo-numeri {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+#modulo-riga .scelta-corpo {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+#modulo-riga .etichetta-corpo {
+  font-size: 0.9rem;
+}
+
+#modulo-riga .check-corpo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 42px;
+  margin: 0;
+  width: auto;
+}
+
+#modulo-riga .check-corpo input {
+  width: auto;
+  margin: 0;
 }
 
 @media (max-width: 860px) {
@@ -121,5 +162,8 @@ dialog .modulo {
     grid-row: 1;
   }
 
-  .scelta { grid-template-columns: 1fr 1fr; }
+  #modulo-riga .gruppo-stretto,
+  #modulo-riga .gruppo-numeri {
+    grid-template-columns: 1fr;
+  }
 }

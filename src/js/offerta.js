@@ -1,7 +1,7 @@
 // Il foglio dell'offerta. I pulsanti chiamano le funzioni di Supabase.
 import {
   avviso, chiedi, dataIt, entra, indirizzo, numeroFattura, numeroOfferta, offertaAccettata, oggi, parametro,
-  percorso, pillola, spiegaErrore, STATI_OFFERTA, supabase, uno
+  pillola, spiegaErrore, STATI_OFFERTA, supabase, uno
 } from "./comune.js"
 import { disegnaRigheDocumento, scriviCliente, scriviContesto, scriviDitta, scriviTotali } from "./documenti.js"
 import {
@@ -50,11 +50,6 @@ if (sessione && offertaId) {
       disegnaRigheDocumento(document.querySelector("#righe"), righe)
       scriviTotali(document.querySelector("#totali"), righe, offerta.iva_percentuale)
       document.querySelector("#note").textContent = offerta.note || ""
-      percorso([
-        { testo: "Preventivi", href: "offerte.html" },
-        { testo: lavoro?.titolo, href: lavoro ? indirizzo("lavoro.html", { id: lavoro.id }) : "" },
-        { testo: numeroOfferta(offerta.numero, offerta.revisione) }
-      ])
       document.title = `${numeroOfferta(offerta.numero, offerta.revisione)} · Albino`
 
       const aperta = offerta.stato === "emessa"

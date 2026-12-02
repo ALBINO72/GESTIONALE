@@ -21,48 +21,30 @@
   <main id="contenuto">
     <div class="testata">
       <div>
-        <p id="percorso" class="percorso"></p>
-        <p class="occhiello">Computazione</p>
         <h1 id="titolo">Computazione</h1>
         <p id="stato"></p>
       </div>
+      <button id="aggiungi" class="nuovo" type="button" hidden>Aggiungi</button>
     </div>
     <p id="avviso" class="avviso" hidden></p>
-    <section id="blocco-riga" class="scheda composizione">
-      <form id="modulo-riga" class="modulo">
-        <h2 id="titolo-riga">Aggiungi un prodotto</h2>
-        <div class="scelta">
-          <label>Fornitore
-            <select id="fornitore" required></select>
-          </label>
-          <label>Prodotto
-            <select id="prodotto" required></select>
-          </label>
-          <label>Quantità
-            <input id="quantita" type="number" min="0.001" step="0.001" value="1" required>
-          </label>
-          <label>Prezzo €
-            <input id="prezzo" type="number" min="0" step="0.01" required>
-          </label>
-          <button id="salva-riga" type="submit">Aggiungi</button>
-        </div>
-        <p id="listino" class="muted"></p>
-        <label>Descrizione in preventivo
-          <input id="descrizione" required maxlength="300">
-        </label>
-        <input id="riga-id" type="hidden">
-        <p id="avviso-riga" class="avviso" hidden></p>
-        <button id="annulla-riga" class="secondario" type="button" hidden>Annulla modifica</button>
-      </form>
-    </section>
     <section class="scheda elenco">
       <div class="tabella-wrap">
-        <table>
+        <table class="tabella-computazione">
+          <colgroup>
+            <col class="col-fornitore">
+            <col class="col-prodotto">
+            <col class="col-qta">
+            <col class="col-magg">
+            <col class="col-prezzo">
+            <col class="col-importo">
+            <col class="col-azioni">
+          </colgroup>
           <thead>
             <tr>
               <th>Fornitore</th>
               <th>Prodotto</th>
               <th>Qtà</th>
+              <th>Magg.%</th>
               <th>Prezzo</th>
               <th>Importo</th>
               <th></th>
@@ -82,18 +64,47 @@
       </div>
     </section>
   </main>
-  <dialog id="modale-maggiorazione">
-    <form id="modulo-maggiorazione" class="modulo">
-      <h2>Maggiorazione</h2>
-      <p id="maggiorazione-prodotto" class="muted"></p>
-      <p id="maggiorazione-acquisto" class="muted"></p>
-      <label>Maggiorazione %
-        <input id="maggiorazione" type="number" min="0" step="0.01" value="0" required>
+  <dialog id="modale-riga">
+    <form id="modulo-riga" class="modulo">
+      <h2 id="titolo-modale-riga">Aggiungi riga</h2>
+      <div class="gruppo-stretto">
+        <label>Fornitore
+          <select id="riga-fornitore">
+            <option value="">Descrizione libera</option>
+          </select>
+        </label>
+        <label>Prodotto
+          <select id="riga-prodotto" disabled>
+            <option value="">—</option>
+          </select>
+        </label>
+      </div>
+      <label>Descrizione
+        <input id="riga-descrizione" required maxlength="300" placeholder="Testo libero">
       </label>
-      <p id="maggiorazione-prezzo"></p>
+      <div class="gruppo-stretto gruppo-numeri">
+        <label>Quantità
+          <input id="riga-quantita" type="number" min="0.001" step="0.001" required>
+        </label>
+        <div class="scelta-corpo">
+          <span class="etichetta-corpo">Tipo quantità</span>
+          <label class="check-corpo">
+            <input id="riga-a-corpo" type="checkbox">
+            A corpo
+          </label>
+        </div>
+        <label>Prezzo €
+          <input id="riga-prezzo" type="number" min="0" step="0.01" required>
+        </label>
+        <label>Maggiorazione %
+          <input id="riga-maggiorazione" type="number" min="0" step="0.01" placeholder="Opzionale">
+        </label>
+      </div>
+      <p class="muted">Puoi scegliere fornitore e prodotto, oppure scrivere solo una descrizione libera. Con descrizione libera la quantità può essere «a corpo».</p>
+      <p id="avviso-riga" class="avviso" hidden></p>
       <div class="azioni">
-        <button id="conferma-maggiorazione" type="submit">Ok</button>
-        <button id="annulla-maggiorazione" class="secondario" type="button">Annulla</button>
+        <button id="salva-riga" type="submit">Salva</button>
+        <button id="chiudi-riga" class="secondario" type="button">Annulla</button>
       </div>
     </form>
   </dialog>

@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#0a4e4b">
+  <title>Usato · Albino</title>
+  <link rel="icon" href="favicon.svg">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/usato.css">
+</head>
+<body data-pagina="usato">
+  <header class="barra">
+    <nav id="menu"></nav>
+    <button id="esci" class="chiaro" type="button">Esci</button>
+  </header>
+  <main id="contenuto">
+    <div class="testata">
+      <div class="testata-sinistra">
+        <a id="torna-cantieri" class="torna" href="cantieri.html" aria-label="Torna a Cantieri">←</a>
+        <div>
+          <h1 id="titolo">Usato</h1>
+        </div>
+      </div>
+    </div>
+    <p id="avviso" class="avviso" hidden></p>
+    <section class="scheda elenco">
+      <div class="tabella-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Data</th>
+              <th>Unità</th>
+              <th>Fornitore</th>
+              <th>Prodotto</th>
+              <th>Quantità</th>
+              <th>Note</th>
+            </tr>
+          </thead>
+          <tbody id="righe"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+  <script type="module" src="js/usato.js"></script>
+</body>
+</html>

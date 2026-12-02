@@ -5,12 +5,24 @@
   display: flex;
   flex-wrap: wrap;
   gap: 12px 24px;
-  align-items: end;
+  align-items: center;
   justify-content: space-between;
 }
 
 .testata .occhiello { font-size: 1.25rem; }
-.testata label { width: 140px; }
+
+.testata label {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  width: auto;
+  white-space: nowrap;
+}
+
+.testata label select {
+  width: 110px;
+}
 
 #conteggi {
   display: grid;
@@ -69,6 +81,30 @@
 .riga.due { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .riga.quattro { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .riga.tre { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+#conteggi .carta {
+  background: #cfe8e4;
+  border: 1px solid #9ecfc8;
+  padding: 10px 14px;
+}
+
+#conteggi .carta strong {
+  font-size: 1.45rem;
+  line-height: 1.15;
+}
+
+#conteggi .carta span {
+  font-size: 0.9rem;
+}
+
+#conteggi .carta em {
+  display: block;
+  margin-top: 3px;
+  font-size: 0.92rem;
+  font-style: normal;
+  font-weight: 650;
+  color: var(--acqua-scura);
+}
 
 .carta em {
   display: block;

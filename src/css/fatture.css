@@ -4,4 +4,47 @@ body[data-pagina="fatture"] main {
   width: min(1400px, calc(100% - 32px));
 }
 
-/* Filtri affiancati su schermo largo, uno sotto l'altro sul telefono. */
+.testata {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.testata h1 {
+  margin: 0 0 4px;
+}
+
+.testata .intro {
+  margin: 0;
+  max-width: 65ch;
+}
+
+.filtri {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  align-items: center;
+}
+
+.filtri label {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  width: auto;
+  white-space: nowrap;
+}
+
+.filtri #anno {
+  width: 120px;
+}
+
+.filtri #situazione {
+  width: 160px;
+}
+
+.filtri input {
+  width: min(240px, 100%);
+}

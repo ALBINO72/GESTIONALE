@@ -16,16 +16,16 @@
     <button id="esci" class="chiaro" type="button">Esci</button>
   </header>
   <main id="contenuto">
-    <p class="occhiello">Documenti</p>
-    <h1>Fatture</h1>
-    <p class="intro">La numerazione è annuale: 1/2026, 2/2026. Un numero annullato non si riusa.</p>
-    <p id="avviso" class="avviso" hidden></p>
-    <section class="scheda stack">
-      <div class="gruppo-stretto">
+    <div class="testata">
+      <div>
+        <h1>Fatture</h1>
+        <p class="intro">La numerazione è annuale: 1/2026, 2/2026. Un numero annullato non si riusa.</p>
+      </div>
+      <div class="filtri">
         <label>Anno
           <select id="anno"></select>
         </label>
-        <label>Situazione
+        <label>Stato
           <select id="situazione">
             <option value="">Tutte</option>
             <option value="emesse">Emesse</option>
@@ -34,7 +34,13 @@
             <option value="annullata">Annullate</option>
           </select>
         </label>
+        <label>Cerca
+          <input id="cerca" type="search" placeholder="Cliente o lavoro">
+        </label>
       </div>
+    </div>
+    <p id="avviso" class="avviso" hidden></p>
+    <section class="scheda stack">
       <div class="tabella-wrap">
         <table>
           <thead>

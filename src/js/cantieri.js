@@ -134,6 +134,7 @@ if (sessione) {
       azioni.append(
         bottone("Modifica", () => compila(cantiere)),
         collegamento("Unità", `unita.html?cantiere=${cantiere.id}#cantiere=${cantiere.id}`),
+        collegamento("Usato", `usato.html?cantiere=${cantiere.id}`),
         bottone("Elimina", () => elimina(cantiere), "pericolo")
       )
       tr.append(

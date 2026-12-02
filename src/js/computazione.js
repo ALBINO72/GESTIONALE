@@ -1,8 +1,8 @@
-// Composizione a tutta pagina. Fornitore, prodotto e quantità sono sopra l'elenco.
+// Computazione: elenco a tutta pagina. Aggiungi e modifica aprono lo stesso modale.
 import { DITTA } from "./config.js"
 import {
   avviso, bottone, cella, chiedi, controlla, entra, euro, indirizzo, numeroOfferta, parametro,
-  percorso, pillola, quantita, riempiSelect, rigaVuota, spiegaErrore,
+  pillola, quantita, riempiSelect, rigaVuota, spiegaErrore,
   STATI_COMPUTAZIONE, supabase, uno
 } from "./comune.js"
 import { scriviTotali } from "./documenti.js"
@@ -13,42 +13,58 @@ const sessione = await entra()
 const computazioneId = parametro("id")
 
 if (sessione && !computazioneId) {
-  document.querySelector("#blocco-riga").hidden = true
   avviso("Riapri la computazione dall'elenco: premi Modifica sulla riga.", "errore")
 }
 
 if (sessione && computazioneId) {
   const formTesta = document.querySelector("#modulo-testa")
-  const formRiga = document.querySelector("#modulo-riga")
-  const bloccoRiga = document.querySelector("#blocco-riga")
   const modaleTesta = document.querySelector("#modale-testa")
   const bottoneTesta = document.querySelector("#intestazione")
+  const bottoneAggiungi = document.querySelector("#aggiungi")
+  const modaleRiga = document.querySelector("#modale-riga")
+  const formRiga = document.querySelector("#modulo-riga")
+  const titoloModale = document.querySelector("#titolo-modale-riga")
   const salvaRiga = document.querySelector("#salva-riga")
-  const annullaRiga = document.querySelector("#annulla-riga")
-  const campoRiga = document.querySelector("#riga-id")
+  const campoFornitore = document.querySelector("#riga-fornitore")
+  const campoProdotto = document.querySelector("#riga-prodotto")
+  const campoDescrizione = document.querySelector("#riga-descrizione")
+  const campoQuantita = document.querySelector("#riga-quantita")
+  const campoACorpo = document.querySelector("#riga-a-corpo")
+  const campoPrezzo = document.querySelector("#riga-prezzo")
+  const campoMaggiorazione = document.querySelector("#riga-maggiorazione")
   let computazione = null
   let righe = []
-  let prodotti = []
+  let fornitori = []
+  let prodottiRiga = []
   let rigaAperta = null
-  let ultimaMaggiorazione = null
-  let acquistoAperto = 0
+  let acquistoRiga = null
 
   bottoneTesta.addEventListener("click", () => {
     avvisoTesta("")
     modaleTesta.showModal()
     document.querySelector("#titolo-input").focus()
   })
-  annullaRiga.addEventListener("click", pulisciRiga)
   document.querySelector("#chiudi-testa").addEventListener("click", () => modaleTesta.close())
   modaleTesta.addEventListener("click", (evento) => {
     if (evento.target === modaleTesta) modaleTesta.close()
   })
   modaleTesta.addEventListener("close", carica)
   formTesta.addEventListener("submit", salvaTesta)
-  formRiga.addEventListener("submit", salvaRigaProdotto)
-  document.querySelector("#fornitore").addEventListener("change", caricaProdotti)
-  document.querySelector("#prodotto").addEventListener("change", compilaProdotto)
-  document.querySelector("#maggiorazione").addEventListener("input", aggiornaPrezzoMaggiorazione)
+  bottoneAggiungi.addEventListener("click", apriNuovo)
+  formRiga.addEventListener("submit", salvaRigaModale)
+  document.querySelector("#chiudi-riga").addEventListener("click", () => modaleRiga.close())
+  modaleRiga.addEventListener("click", (evento) => {
+    if (evento.target === modaleRiga) modaleRiga.close()
+  })
+  modaleRiga.addEventListener("close", () => {
+    rigaAperta = null
+    prodottiRiga = []
+    acquistoRiga = null
+    avvisoRiga("")
+  })
+  campoFornitore.addEventListener("change", () => caricaProdottiRiga(true, ""))
+  campoProdotto.addEventListener("change", () => applicaProdottoRiga(true))
+  campoACorpo.addEventListener("change", aggiornaCampoACorpo)
   document.querySelector("#salva-bozza").addEventListener("click", salvaBozza)
   document.querySelector("#emetti").addEventListener("click", emetti)
   document.querySelector("#elimina-bozza").addEventListener("click", annullaBozza)
@@ -56,15 +72,11 @@ if (sessione && computazioneId) {
 
   async function prepara() {
     try {
-      const fornitori = controlla(await supabase.from("fornitori").select("id, nome").order("nome")) || []
-      riempiSelect(document.querySelector("#fornitore"), fornitori, (voce) => voce.nome)
+      fornitori = controlla(await supabase.from("fornitori").select("id, nome").order("nome")) || []
+      riempiSelect(campoFornitore, fornitori, (voce) => voce.nome)
+      const libera = campoFornitore.querySelector('option[value=""]')
+      if (libera) libera.textContent = "Descrizione libera"
       await carica()
-      if (fornitori[0]) {
-        document.querySelector("#fornitore").value = fornitori[0].id
-        await caricaProdotti()
-      } else {
-        salvaRiga.disabled = true
-      }
     } catch (errore) {
       avviso(spiegaErrore(errore), "errore")
     }
@@ -76,40 +88,27 @@ if (sessione && computazioneId) {
         *,
         computazione_righe (*, prodotti (codice, fornitore_id, fornitori (nome))),
         offerte (id, numero, revisione, stato),
-        lavori (
-          id, titolo,
-          unita (id, nome, cantieri (id, nome, clienti (id, nome)))
-        )
+        lavori (id)
       `).eq("id", computazioneId).maybeSingle())
 
       if (!computazione) {
         avviso("Computazione non trovata.", "errore")
-        bloccoRiga.hidden = true
         bottoneTesta.hidden = true
+        bottoneAggiungi.hidden = true
         return
       }
 
-      const lavoro = uno(computazione.lavori)
-      const unita = uno(lavoro?.unita)
-      const cantiere = uno(unita?.cantieri)
-      const cliente = uno(cantiere?.clienti)
       document.querySelector("#titolo").textContent = computazione.titolo
       document.title = `${computazione.titolo} · Albino`
       document.querySelector("#stato").replaceChildren(pillola(computazione.stato, STATI_COMPUTAZIONE))
-      percorso([
-        { testo: cliente?.nome, href: cliente ? `cantieri.html?cliente=${cliente.id}#cliente=${cliente.id}` : "" },
-        { testo: cantiere?.nome, href: cantiere ? `unita.html?cantiere=${cantiere.id}#cantiere=${cantiere.id}` : "" },
-        { testo: lavoro?.titolo, href: lavoro ? `computazioni.html?lavoro=${lavoro.id}#lavoro=${lavoro.id}` : "" },
-        { testo: computazione.titolo }
-      ])
       document.querySelector("#titolo-input").value = computazione.titolo || ""
       document.querySelector("#note").value = computazione.note || ""
       document.querySelector("#iva").value = Number(computazione.iva_percentuale ?? DITTA.iva)
 
       righe = [...(computazione.computazione_righe || [])].sort((a, b) => a.ordine - b.ordine)
       const bozza = computazione.stato === "bozza"
-      bloccoRiga.hidden = !bozza
       bottoneTesta.hidden = !bozza
+      bottoneAggiungi.hidden = !bozza
       document.querySelector("#salva-bozza").hidden = !bozza
       document.querySelector("#emetti").hidden = !bozza
       document.querySelector("#elimina-bozza").hidden = !bozza
@@ -132,86 +131,244 @@ if (sessione && computazioneId) {
     const corpo = document.querySelector("#righe")
     const bozza = computazione?.stato === "bozza"
     if (!righe.length) {
-      rigaVuota(corpo, 6, bozza
-        ? "Nessun prodotto. Sceglilo nelle caselle qui sopra."
+      rigaVuota(corpo, 7, bozza
+        ? "Nessun prodotto. Premi Aggiungi per inserirne uno."
         : "Nessun prodotto.")
-    } else {
-      corpo.replaceChildren()
-      for (const riga of righe) {
-        const tr = document.createElement("tr")
-        const nome = document.createElement("td")
-        const fornitore = uno(uno(riga.prodotti)?.fornitori)
-        nome.textContent = riga.descrizione
-        if (uno(riga.prodotti)?.codice) {
-          const piccolo = document.createElement("div")
-          piccolo.className = "muted"
-          piccolo.textContent = uno(riga.prodotti).codice
-          nome.append(piccolo)
-        }
-        const azioni = document.createElement("td")
-        azioni.className = "azioni-riga"
-        if (bozza) {
-          azioni.append(
-            bottone("Modifica", () => apriModifica(riga)),
-            bottone("Togli", () => togli(riga), "pericolo")
-          )
-        }
-        const prezzo = cella(euro(riga.prezzo_unitario))
-        prezzo.title = testoTooltip(riga.prezzo_acquisto, riga.maggiorazione, riga.prezzo_unitario)
-        prezzo.classList.add("con-aiuto")
-        tr.append(
-          cella(fornitore?.nome),
-          nome,
-          cella(quantita(riga.quantita)),
-          prezzo,
-          cella(euro(arrotonda(Number(riga.quantita) * Number(riga.prezzo_unitario)))),
-          azioni
-        )
-        corpo.append(tr)
+      scriviTotali(document.querySelector("#totali"), righe, document.querySelector("#iva").value)
+      return
+    }
+    corpo.replaceChildren()
+    for (const riga of righe) {
+      const tr = document.createElement("tr")
+      const nome = document.createElement("td")
+      const fornitore = uno(uno(riga.prodotti)?.fornitori)
+      nome.textContent = riga.descrizione
+      if (uno(riga.prodotti)?.codice) {
+        const piccolo = document.createElement("div")
+        piccolo.className = "muted"
+        piccolo.textContent = uno(riga.prodotti).codice
+        nome.append(piccolo)
       }
+      const azioni = document.createElement("td")
+      azioni.className = "azioni-riga"
+      if (bozza) {
+        azioni.append(
+          bottone("Modifica", () => apriModifica(riga)),
+          bottone("Togli", () => togli(riga), "pericolo")
+        )
+      }
+      const prezzo = cella(euro(riga.prezzo_unitario))
+      prezzo.title = testoTooltip(riga.prezzo_acquisto, riga.maggiorazione, riga.prezzo_unitario)
+      prezzo.classList.add("con-aiuto")
+      const magg = riga.maggiorazione == null || riga.maggiorazione === ""
+        ? "—"
+        : String(Number(riga.maggiorazione))
+      tr.append(
+        cella(fornitore?.nome),
+        nome,
+        cella(eACorpo(riga) ? "a corpo" : quantita(riga.quantita)),
+        cella(magg),
+        prezzo,
+        cella(euro(arrotonda(Number(riga.quantita) * Number(riga.prezzo_unitario)))),
+        azioni
+      )
+      corpo.append(tr)
     }
     scriviTotali(document.querySelector("#totali"), righe, document.querySelector("#iva").value)
   }
 
-  async function apriModifica(riga) {
-    rigaAperta = riga
-    campoRiga.value = riga.id
-    document.querySelector("#titolo-riga").textContent = "Modifica prodotto"
-    salvaRiga.textContent = "Aggiorna"
-    annullaRiga.hidden = false
-    avvisoRiga("")
-    const fornitoreId = uno(riga.prodotti)?.fornitore_id || ""
-    if (fornitoreId) {
-      document.querySelector("#fornitore").value = fornitoreId
-      await caricaProdotti()
-    }
-    if (riga.prodotto_id) document.querySelector("#prodotto").value = riga.prodotto_id
-    document.querySelector("#descrizione").value = riga.descrizione || ""
-    document.querySelector("#quantita").value = riga.quantita
-    document.querySelector("#prezzo").value = riga.prezzo_unitario
-    ultimaMaggiorazione = riga.prezzo_acquisto == null || riga.maggiorazione == null
-      ? null
-      : { prezzo_acquisto: Number(riga.prezzo_acquisto), maggiorazione: Number(riga.maggiorazione) }
-    impostaTooltipPrezzo(riga.prezzo_acquisto, riga.maggiorazione, riga.prezzo_unitario)
-    bloccoRiga.scrollIntoView({ block: "nearest" })
-    document.querySelector("#quantita").focus()
+  function eACorpo(riga) {
+    return String(riga?.unita_misura || "").trim().toLowerCase() === "a corpo"
   }
 
-  function pulisciRiga() {
-    rigaAperta = null
-    ultimaMaggiorazione = null
-    campoRiga.value = ""
-    document.querySelector("#quantita").value = "1"
-    document.querySelector("#titolo-riga").textContent = "Aggiungi un prodotto"
-    salvaRiga.textContent = "Aggiungi"
-    annullaRiga.hidden = true
-    avvisoRiga("")
-    if (prodotti[0]) {
-      document.querySelector("#prodotto").value = prodotti[0].id
-      compilaProdotto()
+  function aggiornaCampoACorpo() {
+    const libera = !campoFornitore.value
+    if (!libera) {
+      campoACorpo.checked = false
+      campoACorpo.disabled = true
     } else {
-      impostaTooltipPrezzo("", "", "")
+      campoACorpo.disabled = false
     }
+    const aCorpo = campoACorpo.checked
+    campoQuantita.disabled = aCorpo
+    campoQuantita.required = !aCorpo
+    if (aCorpo) campoQuantita.value = "1"
+  }
+
+  async function caricaProdottiRiga(forzaListino, prodottoScelto = "") {
+    const fornitoreId = campoFornitore.value
+    prodottiRiga = []
+    if (!fornitoreId) {
+      campoProdotto.disabled = true
+      riempiSelect(campoProdotto, [], () => "")
+      campoProdotto.value = ""
+      aggiornaCampoACorpo()
+      return
+    }
+    campoProdotto.disabled = false
+    campoACorpo.checked = false
+    aggiornaCampoACorpo()
+    prodottiRiga = controlla(await supabase
+      .from("prodotti")
+      .select("*")
+      .eq("fornitore_id", fornitoreId)
+      .order("descrizione")) || []
+    riempiSelect(campoProdotto, prodottiRiga, (prodotto) => {
+      const nome = prodotto.codice ? `${prodotto.codice} — ${prodotto.descrizione}` : prodotto.descrizione
+      return prodotto.attivo === false ? `${nome} (non in uso)` : nome
+    }, prodottoScelto)
+    if (!prodottiRiga.length) return
+    if (!campoProdotto.value) campoProdotto.value = prodottiRiga[0].id
+    await applicaProdottoRiga(forzaListino)
+  }
+
+  async function applicaProdottoRiga(forzaListino) {
+    const prodotto = prodottiRiga.find((voce) => voce.id === campoProdotto.value)
+    if (!prodotto) return
+    const stesso = rigaAperta && prodotto.id === rigaAperta.prodotto_id
+    if (forzaListino || !stesso) {
+      campoDescrizione.value = prodotto.descrizione || ""
+      acquistoRiga = await prezzoAcquistoDi(prodotto)
+      campoMaggiorazione.value = Number(prodotto.maggiorazione || 0)
+      campoPrezzo.value = prezzoConMaggiorazione(acquistoRiga, campoMaggiorazione.value).toFixed(2)
+      campoQuantita.value = "1"
+    } else {
+      campoDescrizione.value = rigaAperta.descrizione || prodotto.descrizione || ""
+      acquistoRiga = rigaAperta.prezzo_acquisto == null
+        ? await prezzoAcquistoDi(prodotto)
+        : Number(rigaAperta.prezzo_acquisto)
+      campoMaggiorazione.value = rigaAperta.maggiorazione == null || rigaAperta.maggiorazione === ""
+        ? ""
+        : Number(rigaAperta.maggiorazione)
+      campoPrezzo.value = rigaAperta.prezzo_unitario
+      campoQuantita.value = rigaAperta.quantita
+    }
+    aggiornaCampoACorpo()
+  }
+
+  async function apriNuovo() {
+    rigaAperta = null
+    acquistoRiga = null
+    avvisoRiga("")
+    titoloModale.textContent = "Aggiungi riga"
+    salvaRiga.textContent = "Aggiungi"
+    campoFornitore.value = ""
+    prodottiRiga = []
+    campoProdotto.disabled = true
+    riempiSelect(campoProdotto, [], () => "")
+    campoDescrizione.value = ""
+    campoQuantita.value = "1"
+    campoACorpo.checked = false
+    campoPrezzo.value = ""
+    campoMaggiorazione.value = ""
+    aggiornaCampoACorpo()
+    modaleRiga.showModal()
+    campoFornitore.focus()
+  }
+
+  async function apriModifica(riga) {
+    rigaAperta = riga
+    avvisoRiga("")
+    titoloModale.textContent = "Modifica riga"
+    salvaRiga.textContent = "Salva"
+    acquistoRiga = riga.prezzo_acquisto == null ? null : Number(riga.prezzo_acquisto)
+    const fornitoreId = uno(riga.prodotti)?.fornitore_id || ""
+    campoFornitore.value = fornitoreId
+    campoDescrizione.value = riga.descrizione || ""
+    campoPrezzo.value = riga.prezzo_unitario
+    campoMaggiorazione.value =
+      riga.maggiorazione == null || riga.maggiorazione === "" ? "" : Number(riga.maggiorazione)
+    campoACorpo.checked = eACorpo(riga)
+    campoQuantita.value = eACorpo(riga) ? "1" : riga.quantita
+    if (fornitoreId) {
+      await caricaProdottiRiga(false, riga.prodotto_id || "")
+    } else {
+      prodottiRiga = []
+      campoProdotto.disabled = true
+      riempiSelect(campoProdotto, [], () => "")
+    }
+    aggiornaCampoACorpo()
+    modaleRiga.showModal()
+    campoDescrizione.focus()
+  }
+
+  async function salvaRigaModale(evento) {
+    evento.preventDefault()
+    const descrizione = campoDescrizione.value.trim()
+    const prodottoId = campoProdotto.value || null
+    const aCorpo = Boolean(campoACorpo.checked && !campoFornitore.value)
+    const pezzi = aCorpo ? 1 : Number(campoQuantita.value)
+    const prezzo = Number(campoPrezzo.value)
+    const maggTesto = campoMaggiorazione.value.trim()
+    const prodotto = prodottiRiga.find((voce) => voce.id === prodottoId)
+    if (!descrizione) {
+      avvisoRiga("Scrivi una descrizione.")
+      return
+    }
+    if (campoFornitore.value && !prodottoId) {
+      avvisoRiga("Scegli un prodotto oppure passa a descrizione libera.")
+      return
+    }
+    if (!(pezzi > 0) || !(prezzo >= 0) || Number.isNaN(prezzo)) {
+      avvisoRiga("Controlla quantità e prezzo.")
+      return
+    }
+    const maggiorazione = maggTesto === "" ? null : Number(maggTesto)
+    if (maggiorazione != null && (!(maggiorazione >= 0) || Number.isNaN(maggiorazione))) {
+      avvisoRiga("La maggiorazione non è valida.")
+      return
+    }
+    const dati = {
+      prodotto_id: prodottoId,
+      descrizione,
+      quantita: pezzi,
+      prezzo_unitario: prezzo,
+      unita_misura: aCorpo
+        ? "a corpo"
+        : (prodotto?.unita_misura || rigaAperta?.unita_misura || "pz"),
+      maggiorazione
+    }
+    if (maggiorazione == null) {
+      dati.prezzo_acquisto = null
+    } else if (acquistoRiga != null) {
+      dati.prezzo_acquisto = Number(acquistoRiga)
+    } else if (rigaAperta?.prezzo_acquisto != null) {
+      dati.prezzo_acquisto = Number(rigaAperta.prezzo_acquisto)
+    } else {
+      dati.prezzo_acquisto = null
+    }
+    salvaRiga.disabled = true
+    try {
+      if (rigaAperta) {
+        controlla(await supabase.from("computazione_righe").update(dati).eq("id", rigaAperta.id))
+        avviso("Riga aggiornata.")
+      } else {
+        controlla(await supabase.from("computazione_righe").insert({
+          ...dati,
+          computazione_id: computazioneId,
+          ordine: righe.length
+        }))
+        avviso("Prodotto aggiunto.")
+      }
+      modaleRiga.close()
+      await carica()
+    } catch (errore) {
+      avvisoRiga(spiegaErrore(errore))
+    } finally {
+      salvaRiga.disabled = false
+    }
+  }
+
+  function avvisoRiga(testo) {
+    const elemento = document.querySelector("#avviso-riga")
+    if (!testo) {
+      elemento.hidden = true
+      elemento.textContent = ""
+      return
+    }
+    elemento.hidden = false
+    elemento.className = "avviso errore"
+    elemento.textContent = testo
   }
 
   function testoTooltip(acquisto, percentuale, prezzo) {
@@ -219,42 +376,6 @@ if (sessione && computazioneId) {
       return prezzo === "" || prezzo == null ? "" : `Prezzo: ${euro(prezzo)}`
     }
     return `Prezzo di acquisto: ${euro(acquisto)} · Maggiorazione: ${Number(percentuale)}% · Prezzo: ${euro(prezzo)}`
-  }
-
-  function impostaTooltipPrezzo(acquisto, percentuale, prezzo) {
-    const campo = document.querySelector("#prezzo")
-    campo.title = testoTooltip(acquisto, percentuale, prezzo)
-  }
-
-  async function caricaProdotti() {
-    const fornitoreId = document.querySelector("#fornitore").value
-    prodotti = []
-    if (!fornitoreId) return
-    prodotti = controlla(await supabase.from("prodotti").select("*").eq("fornitore_id", fornitoreId).order("descrizione")) || []
-    riempiSelect(document.querySelector("#prodotto"), prodotti, (prodotto) => {
-      const nome = prodotto.codice ? `${prodotto.codice} — ${prodotto.descrizione}` : prodotto.descrizione
-      return prodotto.attivo ? nome : `${nome} (non in uso)`
-    })
-    salvaRiga.disabled = prodotti.length === 0 && !campoRiga.value
-    if (!prodotti.length) {
-      document.querySelector("#listino").textContent = "Questo fornitore non ha prodotti."
-      document.querySelector("#descrizione").value = ""
-      document.querySelector("#prezzo").value = ""
-      return
-    }
-    document.querySelector("#prodotto").value = prodotti[0].id
-    compilaProdotto()
-  }
-
-  function compilaProdotto() {
-    const prodotto = prodotti.find((voce) => voce.id === document.querySelector("#prodotto").value)
-    if (!prodotto) return
-    document.querySelector("#descrizione").value = prodotto.descrizione
-    document.querySelector("#prezzo").value = Number(prodotto.prezzo || 0)
-    document.querySelector("#listino").textContent =
-      `Listino: ${euro(prodotto.prezzo)} / ${prodotto.unita_misura}. All'aggiunta puoi applicare la maggiorazione.`
-    impostaTooltipPrezzo(prodotto.prezzo, prodotto.maggiorazione || 0,
-      prezzoConMaggiorazione(prodotto.prezzo, prodotto.maggiorazione || 0))
   }
 
   async function prezzoAcquistoDi(prodotto) {
@@ -274,60 +395,6 @@ if (sessione && computazioneId) {
     return arrotonda(Number(acquisto || 0) * (1 + Number(percentuale || 0) / 100))
   }
 
-  function aggiornaPrezzoMaggiorazione() {
-    const prezzo = prezzoConMaggiorazione(acquistoAperto, document.querySelector("#maggiorazione").value)
-    document.querySelector("#maggiorazione-prezzo").textContent = `Prezzo in preventivo: ${euro(prezzo)}`
-  }
-
-  function chiediMaggiorazione(prodotto, acquisto) {
-    const modale = document.querySelector("#modale-maggiorazione")
-    const form = document.querySelector("#modulo-maggiorazione")
-    const annulla = document.querySelector("#annulla-maggiorazione")
-    acquistoAperto = Number(acquisto || 0)
-    document.querySelector("#maggiorazione-prodotto").textContent = prodotto.descrizione
-    document.querySelector("#maggiorazione-acquisto").textContent = `Prezzo di acquisto: ${euro(acquistoAperto)}`
-    document.querySelector("#maggiorazione").value = Number(prodotto.maggiorazione || 0)
-    aggiornaPrezzoMaggiorazione()
-    return new Promise((resolve) => {
-      let scelto = false
-      function fine(valore) {
-        if (scelto) return
-        scelto = true
-        form.removeEventListener("submit", conferma)
-        annulla.removeEventListener("click", rifiuta)
-        modale.removeEventListener("close", rifiuta)
-        modale.removeEventListener("click", sfondo)
-        resolve(valore)
-      }
-      function conferma(evento) {
-        evento.preventDefault()
-        const percentuale = Number(document.querySelector("#maggiorazione").value || 0)
-        const prezzo = prezzoConMaggiorazione(acquistoAperto, percentuale)
-        document.querySelector("#prezzo").value = prezzo.toFixed(2)
-        ultimaMaggiorazione = {
-          prezzo_acquisto: acquistoAperto,
-          maggiorazione: percentuale
-        }
-        impostaTooltipPrezzo(acquistoAperto, percentuale, prezzo)
-        fine(true)
-        modale.close()
-      }
-      function rifiuta() {
-        fine(false)
-        if (modale.open) modale.close()
-      }
-      function sfondo(evento) {
-        if (evento.target === modale) rifiuta()
-      }
-      form.addEventListener("submit", conferma)
-      annulla.addEventListener("click", rifiuta)
-      modale.addEventListener("close", rifiuta)
-      modale.addEventListener("click", sfondo)
-      modale.showModal()
-      document.querySelector("#maggiorazione").focus()
-    })
-  }
-
   async function salvaTesta(evento) {
     evento.preventDefault()
     const salva = document.querySelector("#salva-testa")
@@ -341,66 +408,6 @@ if (sessione && computazioneId) {
     } finally {
       salva.disabled = false
     }
-  }
-
-  async function salvaRigaProdotto(evento) {
-    evento.preventDefault()
-    const prodotto = prodotti.find((voce) => voce.id === document.querySelector("#prodotto").value)
-    if (!prodotto && !campoRiga.value) {
-      avvisoRiga("Scegli un prodotto.")
-      return
-    }
-    if (!campoRiga.value && prodotto) {
-      const acquisto = await prezzoAcquistoDi(prodotto)
-      const ok = await chiediMaggiorazione(prodotto, acquisto)
-      if (!ok) return
-    }
-    const dati = {
-      descrizione: document.querySelector("#descrizione").value.trim(),
-      quantita: Number(document.querySelector("#quantita").value),
-      prezzo_unitario: Number(document.querySelector("#prezzo").value)
-    }
-    if (prodotto) {
-      dati.prodotto_id = prodotto.id
-      dati.unita_misura = prodotto.unita_misura
-    }
-    if (ultimaMaggiorazione) {
-      dati.prezzo_acquisto = ultimaMaggiorazione.prezzo_acquisto
-      dati.maggiorazione = ultimaMaggiorazione.maggiorazione
-    }
-    salvaRiga.disabled = true
-    try {
-      if (campoRiga.value) {
-        if (!dati.unita_misura) dati.unita_misura = rigaAperta?.unita_misura || "pz"
-        controlla(await supabase.from("computazione_righe").update(dati).eq("id", campoRiga.value))
-        avviso("Prodotto aggiornato.")
-      } else {
-        controlla(await supabase.from("computazione_righe").insert({
-          ...dati,
-          computazione_id: computazioneId,
-          ordine: righe.length
-        }))
-        avviso("Prodotto aggiunto.")
-      }
-      pulisciRiga()
-      await carica()
-    } catch (errore) {
-      avvisoRiga(spiegaErrore(errore))
-    } finally {
-      salvaRiga.disabled = prodotti.length === 0 && !campoRiga.value
-    }
-  }
-
-  function avvisoRiga(testo, tipo = "errore") {
-    const elemento = document.querySelector("#avviso-riga")
-    if (!testo) {
-      elemento.hidden = true
-      elemento.textContent = ""
-      return
-    }
-    elemento.hidden = false
-    elemento.className = `avviso ${tipo}`
-    elemento.textContent = testo
   }
 
   function avvisoTesta(testo) {

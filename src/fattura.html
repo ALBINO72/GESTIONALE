@@ -17,82 +17,91 @@
     <button id="esci" class="chiaro" type="button">Esci</button>
   </header>
   <main id="contenuto">
-    <p id="percorso" class="percorso no-stampa"></p>
     <p id="avviso" class="avviso no-stampa" hidden></p>
     <div class="azioni no-stampa">
+      <a id="torna-fatture" class="torna" href="fatture.html" aria-label="Torna a fatture">←</a>
       <button id="annulla" class="pericolo" type="button">Annulla fattura</button>
-      <button id="stampa" class="secondario" type="button">Stampa o salva PDF</button>
-      <p id="stato"></p>
+      <div class="azioni-destra">
+        <button id="stampa" class="secondario" type="button">Stampa o salva PDF</button>
+        <p id="stato"></p>
+      </div>
     </div>
-    <article class="foglio">
-      <div class="testata-documento">
-        <section class="riquadro">
-          <p class="riquadro-titolo">Fattura</p>
-          <header id="ditta"></header>
-          <p>Fattura n. <strong id="numero"></strong></p>
-          <p>Data <span id="data"></span></p>
-          <p>Da preventivo <span id="da-offerta"></span></p>
-        </section>
-        <section class="riquadro">
-          <p class="riquadro-titolo">Cliente</p>
-          <div id="cliente"></div>
-        </section>
-        <section class="riquadro">
-          <p class="riquadro-titolo">Cantiere</p>
-          <div id="contesto"></div>
-        </section>
-      </div>
-      <table>
-        <thead>
-          <tr>
-            <th>Descrizione</th>
-            <th>U.M.</th>
-            <th>Qtà</th>
-            <th>Prezzo</th>
-            <th>Importo</th>
-          </tr>
-        </thead>
-        <tbody id="righe"></tbody>
-      </table>
-      <div class="blocco-totali">
-        <div id="totali" class="riquadro-totali"></div>
-      </div>
-      <p id="resta" class="totale"></p>
-    </article>
-    <section id="blocco-extra" class="scheda stack no-stampa">
-      <h2>Extra rispetto al preventivo</h2>
-      <p class="muted">Le righe del preventivo accettato restano. Qui aggiungi solo quello che è venuto fuori a fine lavoro.</p>
-      <div>
-        <button id="apri-extra" type="button">Aggiungi extra</button>
-      </div>
-    </section>
-    <section id="blocco-pagamenti" class="scheda stack no-stampa">
-      <h2>Pagamenti</h2>
-      <div id="elenco-pagamenti" class="stack"></div>
-      <form id="modulo-pagamento" class="modulo">
-        <div class="gruppo-stretto">
-          <label>Data
-            <input id="data-pagamento" type="date" required>
-          </label>
-          <label>Importo €
-            <input id="importo" type="number" min="0.01" step="0.01" required>
-          </label>
+    <div class="raccoglitore no-stampa" role="tablist" aria-label="Sezioni fattura">
+      <button type="button" class="scheda-tab attivo" role="tab" aria-selected="true" data-scheda="fattura">Fattura</button>
+      <button type="button" class="scheda-tab" role="tab" aria-selected="false" data-scheda="pagamenti">Pagamenti</button>
+      <p id="resta" class="riepilogo-pagamenti"></p>
+    </div>
+    <div id="scheda-fattura" class="scheda-pannello" role="tabpanel">
+      <article class="foglio">
+        <div class="testata-documento">
+          <section class="riquadro">
+            <p class="riquadro-titolo">Fattura</p>
+            <p>Fattura n. <strong id="numero"></strong></p>
+            <p>Data <span id="data"></span></p>
+            <p>Da preventivo <span id="da-offerta"></span></p>
+          </section>
+          <section class="riquadro">
+            <p class="riquadro-titolo">Cliente</p>
+            <div id="cliente"></div>
+          </section>
+          <section class="riquadro">
+            <p class="riquadro-titolo">Cantiere</p>
+            <div id="contesto"></div>
+          </section>
         </div>
-        <label>Metodo
-          <select id="metodo">
-            <option value="bonifico">Bonifico</option>
-            <option value="contanti">Contanti</option>
-            <option value="assegno">Assegno</option>
-            <option value="carta">Carta</option>
-            <option value="altro">Altro</option>
-          </select>
-        </label>
-        <label>Note
-          <input id="note-pagamento" maxlength="300">
-        </label>
-        <button type="submit">Registra pagamento</button>
-      </form>
-    </section>
+        <table>
+          <thead>
+            <tr>
+              <th>Descrizione</th>
+              <th>U.M.</th>
+              <th>Qtà</th>
+              <th>Prezzo</th>
+              <th>Importo</th>
+            </tr>
+          </thead>
+          <tbody id="righe"></tbody>
+        </table>
+        <div class="blocco-totali">
+          <div id="totali" class="riquadro-totali"></div>
+        </div>
+      </article>
+      <section id="blocco-extra" class="scheda stack no-stampa">
+        <h2>Extra rispetto al preventivo</h2>
+        <p class="muted">Le righe del preventivo accettato restano. Qui aggiungi solo quello che è venuto fuori a fine lavoro.</p>
+        <div>
+          <button id="apri-extra" type="button">Aggiungi extra</button>
+        </div>
+      </section>
+    </div>
+    <div id="scheda-pagamenti" class="scheda-pannello no-stampa" role="tabpanel" hidden>
+      <section id="blocco-pagamenti" class="scheda stack">
+        <h2>Pagamenti</h2>
+        <div id="elenco-pagamenti" class="stack"></div>
+        <form id="modulo-pagamento" class="modulo">
+          <div class="gruppo-stretto">
+            <label>Data
+              <input id="data-pagamento" type="date" required>
+            </label>
+            <label>Importo €
+              <input id="importo" type="number" min="0.01" step="0.01" required>
+            </label>
+          </div>
+          <label>Metodo
+            <select id="metodo">
+              <option value="bonifico">Bonifico</option>
+              <option value="contanti">Contanti</option>
+              <option value="assegno">Assegno</option>
+              <option value="carta">Carta</option>
+              <option value="altro">Altro</option>
+            </select>
+          </label>
+          <label>Note
+            <input id="note-pagamento" maxlength="300">
+          </label>
+          <button type="submit">Registra pagamento</button>
+        </form>
+      </section>
+    </div>
   </main>
   <dialog id="modale-extra" class="no-stampa">
     <form id="modulo-extra" class="modulo">
