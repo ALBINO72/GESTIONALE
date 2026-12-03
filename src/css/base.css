@@ -10,7 +10,14 @@
   --muted: #5c6b73;
   --ok: #1f7a45;
   --errore: #8e2f2f;
-  --ombra: 0 10px 30px rgba(27, 40, 48, 0.06);
+  --ombra: 0 12px 32px rgba(10, 78, 75, 0.08);
+  --ombra-forte: 0 16px 36px rgba(10, 78, 75, 0.14);
+  --fondo-vivo:
+    radial-gradient(ellipse 900px 420px at 10% -10%, rgba(14, 107, 103, 0.16), transparent 60%),
+    radial-gradient(ellipse 720px 360px at 92% 8%, rgba(184, 90, 42, 0.1), transparent 55%),
+    linear-gradient(165deg, #e8f3f1 0%, var(--carta) 40%, #f7f1e6 100%);
+  --scheda-viva: linear-gradient(180deg, rgba(255, 252, 247, 0.98), rgba(247, 251, 250, 0.96));
+  --testata-viva: linear-gradient(135deg, rgba(14, 107, 103, 0.14), rgba(184, 90, 42, 0.08));
 }
 
 * { box-sizing: border-box; }
@@ -33,6 +40,46 @@ body {
 /* Menu a destra: le pagine con header usano la sidebar. */
 body:has(> .barra) {
   padding-right: 196px;
+  background: var(--fondo-vivo);
+}
+
+body:has(> .barra) main > .testata {
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: var(--testata-viva);
+  border: 1px solid rgba(14, 107, 103, 0.12);
+  box-shadow: 0 8px 20px rgba(10, 78, 75, 0.05);
+}
+
+body:has(> .barra) main > .testata h1 {
+  margin: 0;
+  color: var(--acqua-scura);
+  letter-spacing: -0.03em;
+}
+
+body:has(> .barra) .scheda {
+  background: var(--scheda-viva);
+  border: 1px solid rgba(14, 107, 103, 0.12);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.75) inset,
+    var(--ombra);
+}
+
+body:has(> .barra) .filtri-stato {
+  padding: 3px;
+  border-radius: 12px;
+  background: rgba(14, 107, 103, 0.1);
+}
+
+body:has(> .barra) .filtri-stato button {
+  background: transparent;
+  color: var(--acqua-scura);
+}
+
+body:has(> .barra) .filtri-stato button.attivo {
+  background: var(--acqua);
+  color: white;
+  box-shadow: 0 4px 12px rgba(14, 107, 103, 0.25);
 }
 
 .barra {
@@ -46,9 +93,11 @@ body:has(> .barra) {
   flex-direction: column;
   gap: 8px;
   padding: 16px 12px;
-  background: var(--acqua-scura);
+  background:
+    linear-gradient(180deg, #0c5a56 0%, var(--acqua-scura) 45%, #083936 100%);
   color: white;
   overflow: auto;
+  box-shadow: -8px 0 24px rgba(10, 78, 75, 0.18);
 }
 
 #menu {
@@ -70,9 +119,15 @@ body:has(> .barra) {
   align-items: center;
 }
 
+#menu a:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+
 #menu a.attivo {
   background: white;
   color: var(--acqua-scura);
+  font-weight: 700;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
 }
 
 #menu .badge-agenda {
@@ -251,6 +306,11 @@ a { color: var(--acqua-scura); }
   box-shadow: var(--ombra);
 }
 
+.scheda.elenco h2,
+.scheda.giacenze h2 {
+  color: var(--acqua-scura);
+}
+
 .due-colonne {
   display: grid;
   grid-template-columns: minmax(260px, 340px) minmax(0, 1fr);
@@ -340,7 +400,7 @@ button, .bottone {
   font: inherit;
   cursor: pointer;
   border: 0;
-  background: var(--acqua);
+  background: linear-gradient(180deg, #12837e, var(--acqua));
   color: white;
   border-radius: 10px;
   padding: 10px 14px;
@@ -349,16 +409,34 @@ button, .bottone {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  box-shadow: 0 6px 14px rgba(14, 107, 103, 0.22);
+  transition: filter 0.15s ease, transform 0.15s ease;
+}
+
+button:hover, .bottone:hover {
+  filter: brightness(1.05);
+}
+
+button.nuovo, .bottone.nuovo,
+button.secondario.nuovo {
+  background: linear-gradient(180deg, #12837e, var(--acqua));
+  color: white;
 }
 
 button.secondario, .bottone.secondario {
   background: #e7eeed;
   color: var(--inchiostro);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    0 1px 2px rgba(0, 0, 0, 0.08);
+  border: 1px solid rgba(14, 107, 103, 0.12);
 }
 
 button.pericolo, .bottone.pericolo {
   background: #f8e8e4;
   color: var(--errore);
+  border: 1px solid rgba(142, 47, 47, 0.18);
+  box-shadow: none;
 }
 
 button.chiaro, .bottone.chiaro {
@@ -380,8 +458,16 @@ table {
 th, td {
   padding: 10px 8px;
   text-align: left;
-  border-bottom: 1px solid var(--linea);
+  border-bottom: 1px solid rgba(14, 107, 103, 0.1);
   vertical-align: top;
+}
+
+tbody tr {
+  transition: background 0.12s ease;
+}
+
+tbody tr:hover td {
+  background: rgba(14, 107, 103, 0.04);
 }
 
 td.cella-filtro {
@@ -401,7 +487,21 @@ th {
   font-size: 0.78rem;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: var(--muted);
+  color: var(--acqua-scura);
+  background: rgba(14, 107, 103, 0.06);
+}
+
+dialog {
+  border: 0;
+  border-radius: 16px;
+  padding: 0;
+  background: var(--bianco);
+  color: var(--inchiostro);
+  box-shadow: var(--ombra-forte);
+}
+
+dialog::backdrop {
+  background: rgba(10, 78, 75, 0.42);
 }
 
 .avviso {
@@ -418,6 +518,7 @@ th {
   display: inline-block;
   padding: 2px 8px;
   border-radius: 999px;
+  border: 1px solid #111;
   font-size: 0.85rem;
   background: #eef2f4;
   color: #3d4f59;
@@ -442,10 +543,13 @@ th {
 .passi li { margin: 6px 0; }
 
 .foglio {
-  background: white;
-  border: 1px solid var(--linea);
+  background: var(--scheda-viva);
+  border: 1px solid rgba(14, 107, 103, 0.12);
   border-radius: 16px;
   padding: 28px;
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.75) inset,
+    var(--ombra);
 }
 
 .foglio h2 { margin-bottom: 4px; }

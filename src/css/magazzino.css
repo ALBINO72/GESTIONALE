@@ -24,8 +24,6 @@ body[data-pagina="magazzino"] main {
 }
 
 .filtri .nuovo {
-  background: var(--acqua);
-  color: white;
   white-space: nowrap;
 }
 

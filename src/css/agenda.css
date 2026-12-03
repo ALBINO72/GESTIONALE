@@ -1,10 +1,40 @@
-/* Pagina Agenda: giorno, calendario, elenco appunti e finestre. */
+/* Pagina Agenda: giorno, calendario, elenco appunti e finestre.
+   Colori più vivi, ma sempre nella famiglia teal/acqua di Albino. */
+
+@keyframes agenda-entra {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes agenda-invito {
+  0%, 100% { border-color: rgba(14, 107, 103, 0.35); }
+  50% { border-color: rgba(14, 107, 103, 0.75); }
+}
+
+body[data-pagina="agenda"] {
+  background: var(--fondo-vivo);
+}
 
 body[data-pagina="agenda"] main {
   width: calc(100% - 32px);
   max-width: none;
   margin-left: 16px;
   margin-right: 16px;
+}
+
+body[data-pagina="agenda"] .scheda.elenco {
+  border: 1px solid rgba(14, 107, 103, 0.12);
+  background:
+    linear-gradient(180deg, rgba(255, 252, 247, 0.98), rgba(247, 251, 250, 0.96));
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.8) inset,
+    0 18px 40px rgba(10, 78, 75, 0.08);
 }
 
 .testata {
@@ -22,9 +52,29 @@ body[data-pagina="agenda"] main {
   gap: 4px 14px;
 }
 
-.titolo-agenda h1,
+.occhiello-agenda {
+  margin: 0 0 2px;
+  color: var(--rame);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.titolo-agenda h1 {
+  margin: 0;
+  color: var(--acqua-scura);
+  font-size: clamp(1.9rem, 3vw, 2.45rem);
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+}
+
 .titolo-agenda .intro {
   margin: 0;
+  max-width: 42ch;
+  color: var(--acqua-scura);
+  font-size: 0.95rem;
+  opacity: 0.82;
 }
 
 .viste-riga {
@@ -34,14 +84,26 @@ body[data-pagina="agenda"] main {
   gap: 8px;
 }
 
+.viste-riga > #nuovo-apri {
+  background: linear-gradient(180deg, #12837e, var(--acqua));
+  box-shadow: 0 8px 18px rgba(14, 107, 103, 0.28);
+}
+
+.viste-riga > #nuovo-apri:hover {
+  filter: brightness(1.05);
+}
+
 .viste {
   display: flex;
+  padding: 3px;
+  border-radius: 12px;
+  background: rgba(14, 107, 103, 0.1);
 }
 
 .viste button {
   min-height: 40px;
-  background: #e7eeed;
-  color: var(--inchiostro);
+  background: transparent;
+  color: var(--acqua-scura);
   border-radius: 0;
 }
 
@@ -56,6 +118,7 @@ body[data-pagina="agenda"] main {
 .viste button.attivo {
   background: var(--acqua);
   color: white;
+  box-shadow: 0 4px 12px rgba(14, 107, 103, 0.25);
 }
 
 .data-gruppo {
@@ -72,12 +135,20 @@ body[data-pagina="agenda"] main {
 
 .data-gruppo .freccia,
 .nav-settimana .freccia {
-  background: transparent;
-  color: #111;
+  background: rgba(14, 107, 103, 0.08);
+  color: var(--acqua-scura);
   font-size: 1.35rem;
   line-height: 1;
   min-height: 40px;
   padding: 4px 8px;
+  border-radius: 10px;
+  transition: background 0.15s ease, transform 0.15s ease;
+}
+
+.data-gruppo .freccia:hover,
+.nav-settimana .freccia:hover {
+  background: rgba(14, 107, 103, 0.16);
+  transform: scale(1.06);
 }
 
 .calendario {
@@ -89,8 +160,9 @@ body[data-pagina="agenda"] main {
   width: 280px;
   padding: 12px;
   background: var(--bianco);
+  border: 1px solid rgba(14, 107, 103, 0.15);
   border-radius: 16px;
-  box-shadow: var(--ombra);
+  box-shadow: 0 16px 36px rgba(10, 78, 75, 0.16);
 }
 
 .cal-nav {
@@ -104,6 +176,7 @@ body[data-pagina="agenda"] main {
   margin: 0;
   font-weight: 700;
   text-transform: capitalize;
+  color: var(--acqua-scura);
 }
 
 .cal-nav button {
@@ -141,33 +214,65 @@ body[data-pagina="agenda"] main {
   color: #b0aaa0;
 }
 
-.cal-giorno.is-oggi {
-  outline: 2px solid var(--rame);
+.cal-giorno.has-appunto {
+  background: #ffe566;
+  color: var(--inchiostro);
 }
 
-.cal-giorno.is-selezionato {
+.cal-giorno.has-evidenzia {
+  background: #e53935;
+  color: white;
+}
+
+.cal-giorno.is-oggi {
   background: var(--acqua);
   color: white;
 }
 
-.cal-giorno.has-appunto {
-  box-shadow: inset 0 -3px 0 var(--ok);
+.cal-giorno.is-selezionato:not(.is-oggi) {
+  outline: 2px solid var(--acqua-scura);
+  outline-offset: 1px;
+}
+
+.cal-giorno.is-altro-mese.has-appunto {
+  color: #5c5340;
+}
+
+.cal-giorno.is-altro-mese.has-evidenzia,
+.cal-giorno.is-altro-mese.is-oggi {
+  color: rgba(255, 255, 255, 0.9);
 }
 
 .cal-legenda {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  gap: 8px 12px;
   margin: 8px 0 0;
   color: var(--muted);
-  font-size: 0.82rem;
+  font-size: 0.78rem;
+}
+
+.cal-legenda span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
 }
 
 .cal-punto {
-  width: 8px;
-  height: 8px;
+  display: inline-block;
+  width: 10px;
+  height: 10px;
   border-radius: 50%;
-  background: var(--ok);
+  background: #ffe566;
+}
+
+.cal-punto.is-evidenzia {
+  background: #e53935;
+}
+
+.cal-punto.is-oggi {
+  background: var(--acqua);
 }
 
 .lista-testa {
@@ -175,9 +280,27 @@ body[data-pagina="agenda"] main {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+  margin: -4px -4px 14px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background:
+    linear-gradient(135deg, rgba(14, 107, 103, 0.14), rgba(184, 90, 42, 0.08));
+  border: 1px solid rgba(14, 107, 103, 0.12);
 }
 
-.testa-centro h2,
+.titolo-conteggio {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.testa-centro h2 {
+  margin: 0;
+  color: var(--acqua-scura);
+  font-size: 1.15rem;
+}
+
 .intervallo,
 .data-lunga {
   margin: 0;
@@ -186,9 +309,9 @@ body[data-pagina="agenda"] main {
 .data-lunga {
   justify-self: center;
   min-height: 40px;
-  padding: 6px 16px;
-  border-radius: 999px;
-  background: var(--acqua);
+  padding: 6px 18px;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #12837e, var(--acqua-scura));
   color: white;
   font-size: 1.15rem;
   font-weight: 700;
@@ -196,6 +319,13 @@ body[data-pagina="agenda"] main {
   text-transform: capitalize;
   white-space: nowrap;
   cursor: pointer;
+  box-shadow: 0 8px 18px rgba(10, 78, 75, 0.28);
+  transition: transform 0.15s ease, filter 0.15s ease;
+}
+
+.data-lunga:hover {
+  filter: brightness(1.06);
+  transform: translateY(-1px);
 }
 
 .lista-testa.is-giorno {
@@ -213,9 +343,35 @@ body[data-pagina="agenda"] main {
   grid-column: 2;
 }
 
-.lista-testa.is-giorno #conteggio {
+.lista-testa.is-giorno .testa-destra {
   grid-column: 3;
   justify-self: end;
+}
+
+.testa-destra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.testa-destra #oggi {
+  min-height: 40px;
+  padding: 6px 18px;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #12837e, var(--acqua-scura));
+  color: white;
+  font-size: 1.15rem;
+  font-weight: 700;
+  line-height: 1.2;
+  box-shadow: 0 8px 18px rgba(10, 78, 75, 0.28);
+  transition: transform 0.15s ease, filter 0.15s ease;
+}
+
+.testa-destra #oggi:hover {
+  filter: brightness(1.06);
+  transform: translateY(-1px);
 }
 
 .intervallo {
@@ -234,12 +390,11 @@ body[data-pagina="agenda"] main {
   text-align: center;
 }
 
-.lista-testa.is-periodo #conteggio {
-  grid-column: 1;
-  justify-self: start;
+.lista-testa.is-periodo .titolo-conteggio {
+  justify-content: center;
 }
 
-.lista-testa.is-periodo #nav-settimana {
+.lista-testa.is-periodo .testa-destra {
   grid-column: 3;
   justify-self: end;
 }
@@ -254,9 +409,24 @@ body[data-pagina="agenda"] main {
   display: none;
 }
 
+#conteggio.pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  min-width: 2rem;
+  height: 2rem;
+  padding: 0;
+  line-height: 1;
+  text-align: center;
+  background: var(--acqua-scura);
+  color: white;
+  font-weight: 700;
+}
+
 .lista {
   display: grid;
-  gap: 10px;
+  gap: 12px;
 }
 
 .lista.vista-settimana,
@@ -272,17 +442,20 @@ body[data-pagina="agenda"] main {
   min-height: 240px;
   padding: 8px;
   border-radius: 12px;
-  background: #f7f4ee;
+  background: linear-gradient(180deg, #f2f8f7, #f7f4ee);
+  border: 1px solid rgba(14, 107, 103, 0.08);
 }
 
 .colonna-giorno.is-oggi,
 .cella-mese.is-oggi {
   outline: 2px solid var(--rame);
+  background: linear-gradient(180deg, #fff4eb, #f7f4ee);
 }
 
 .colonna-giorno.is-scelto,
 .cella-mese.is-scelto {
-  background: #e7f3f1;
+  background: linear-gradient(180deg, #dff3f0, #eef8f6);
+  border-color: rgba(14, 107, 103, 0.22);
 }
 
 .titolo-giorno,
@@ -299,6 +472,7 @@ body[data-pagina="agenda"] main {
   font-weight: 700;
   text-transform: capitalize;
   justify-content: flex-start;
+  color: var(--acqua-scura);
 }
 
 .chip-appunto {
@@ -309,7 +483,8 @@ body[data-pagina="agenda"] main {
   white-space: normal;
   overflow-wrap: anywhere;
   background: white;
-  border: 1px solid var(--linea);
+  border: 1px solid rgba(14, 107, 103, 0.14);
+  border-left: 3px solid var(--acqua);
   font-size: 0.85rem;
 }
 
@@ -321,7 +496,7 @@ body[data-pagina="agenda"] main {
 
 .nome-giorno {
   text-align: center;
-  color: var(--muted);
+  color: var(--acqua-scura);
   font-size: 0.78rem;
   font-weight: 700;
 }
@@ -335,7 +510,7 @@ body[data-pagina="agenda"] main {
   min-height: 108px;
   padding: 6px;
   background: white;
-  border: 1px solid var(--linea);
+  border: 1px solid rgba(14, 107, 103, 0.12);
   border-radius: 10px;
   text-align: left;
 }
@@ -346,6 +521,7 @@ body[data-pagina="agenda"] main {
 
 .cella-mese strong {
   font-size: 0.9rem;
+  color: var(--acqua-scura);
 }
 
 .cella-mese span {
@@ -355,6 +531,8 @@ body[data-pagina="agenda"] main {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  border-left: 2px solid var(--rame);
+  padding-left: 5px;
 }
 
 @media (max-width: 860px) {
@@ -396,7 +574,7 @@ body[data-pagina="agenda"] main {
   }
 
   .titolo-agenda h1 {
-    font-size: 1.45rem;
+    font-size: 1.55rem;
   }
 
   .data-lunga {
@@ -404,6 +582,11 @@ body[data-pagina="agenda"] main {
     padding: 6px 10px;
     white-space: normal;
     text-align: center;
+  }
+
+  .lista-testa {
+    margin: 0 0 12px;
+    padding: 12px;
   }
 
   .lista-testa.is-giorno,
@@ -415,13 +598,13 @@ body[data-pagina="agenda"] main {
 
   .lista-testa.is-giorno .testa-centro,
   .lista-testa.is-giorno .data-gruppo,
-  .lista-testa.is-giorno #conteggio,
+  .lista-testa.is-giorno .testa-destra,
   .lista-testa.is-periodo .testa-centro,
-  .lista-testa.is-periodo #conteggio,
-  .lista-testa.is-periodo #nav-settimana {
+  .lista-testa.is-periodo .testa-destra {
     grid-column: 1;
     justify-self: center;
   }
+
 
   .nome-giorno {
     font-size: 0.68rem;
@@ -465,16 +648,22 @@ body[data-pagina="agenda"] main {
 
 .appunto-vuoto {
   margin-top: 10px;
-  border: 1px dashed var(--acqua);
+  border: 1.5px dashed rgba(14, 107, 103, 0.45);
   border-radius: 14px;
-  background: white;
+  background: linear-gradient(180deg, rgba(14, 107, 103, 0.06), rgba(255, 252, 247, 0.9));
+  animation: agenda-invito 2.8s ease-in-out infinite;
 }
 
 .vuoto-invito {
   width: 100%;
   min-height: 72px;
   background: transparent;
-  color: var(--muted);
+  color: var(--acqua-scura);
+  font-weight: 600;
+}
+
+.vuoto-invito:hover {
+  color: var(--acqua);
 }
 
 .vuoto-corpo {
@@ -504,19 +693,38 @@ body[data-pagina="agenda"] main {
   grid-template-columns: auto auto minmax(0, 1fr) auto auto;
   gap: 8px 10px;
   align-items: center;
-  padding: 12px;
-  border: 1px solid var(--linea);
+  padding: 12px 12px 12px 14px;
+  border: 1px solid rgba(14, 107, 103, 0.18);
+  border-left: 4px solid var(--acqua);
   border-radius: 14px;
-  background: white;
+  background: #e6f5ef;
+  box-shadow: 0 6px 16px rgba(10, 78, 75, 0.05);
+  animation: agenda-entra 0.28s ease both;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+}
+
+.appunto:hover {
+  transform: translateY(-1px);
+  border-color: rgba(14, 107, 103, 0.28);
+  box-shadow: 0 10px 22px rgba(10, 78, 75, 0.1);
 }
 
 .appunto.is-evidenzia {
-  box-shadow: inset 4px 0 0 #c62828;
+  border-left-color: #c62828;
+  background: #fdeceb;
+  box-shadow: inset 0 0 0 1px rgba(198, 40, 40, 0.08), 0 6px 16px rgba(198, 40, 40, 0.08);
 }
 
-.appunto.is-fatto .testo {
+.appunto.is-fatto {
+  border-left-color: #9bb0ad;
+  background: #eef2f0;
+}
+
+.appunto.is-fatto .testo,
+.appunto.is-fatto .ora {
   text-decoration: line-through;
   color: var(--muted);
+  font-weight: 400;
 }
 
 .appunto.is-trovato {
@@ -540,6 +748,7 @@ body[data-pagina="agenda"] main {
   width: 22px;
   min-height: 22px;
   margin: 0;
+  accent-color: var(--acqua);
 }
 
 .colonna-evidenzia {
@@ -562,9 +771,20 @@ body[data-pagina="agenda"] main {
   line-height: 1;
 }
 
-.testo {
+.appunto .ora {
+  border-color: rgba(14, 107, 103, 0.22);
+  background: rgba(255, 255, 255, 0.55);
+  color: #111;
+  font-weight: 700;
+}
+
+.appunto .testo {
   min-height: 44px;
   resize: vertical;
+  border-color: rgba(14, 107, 103, 0.16);
+  background: rgba(255, 255, 255, 0.55);
+  color: #111;
+  font-weight: 700;
 }
 
 .azioni-appunto {
@@ -575,11 +795,29 @@ body[data-pagina="agenda"] main {
 .azioni-appunto button {
   min-height: 40px;
   padding: 8px 10px;
+  border: 1px solid #111;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.12),
+    0 1px 2px rgba(0, 0, 0, 0.18);
+}
+
+.azioni-appunto button:active {
+  box-shadow:
+    inset 0 2px 3px rgba(0, 0, 0, 0.22),
+    0 0 0 rgba(0, 0, 0, 0);
+  transform: translateY(1px);
 }
 
 .azioni-appunto button.solo-icona {
   width: 40px;
   padding: 8px;
+  background: rgba(14, 107, 103, 0.08);
+  color: var(--acqua-scura);
+}
+
+.azioni-appunto button.solo-icona:hover {
+  background: rgba(14, 107, 103, 0.16);
 }
 
 .azioni-appunto button.solo-icona svg {
@@ -591,6 +829,11 @@ body[data-pagina="agenda"] main {
 .azioni-appunto button[data-azione="google"] svg {
   width: 22px;
   height: 22px;
+}
+
+.azioni-appunto button.pericolo {
+  background: #fdeceb;
+  color: var(--errore);
 }
 
 @media (max-width: 700px) {
@@ -612,8 +855,8 @@ body[data-pagina="agenda"] main {
 
 .chat-toggle {
   justify-self: start;
-  background: #e7eeed;
-  color: var(--inchiostro);
+  background: rgba(14, 107, 103, 0.1);
+  color: var(--acqua-scura);
   min-height: 36px;
 }
 
@@ -625,7 +868,8 @@ body[data-pagina="agenda"] main {
 .chat-msg {
   padding: 8px 10px;
   border-radius: 10px;
-  background: #f6f3ec;
+  background: #eef7f5;
+  border: 1px solid rgba(14, 107, 103, 0.1);
 }
 
 .chat-testa {
@@ -638,7 +882,7 @@ body[data-pagina="agenda"] main {
 }
 
 .chat-testa strong {
-  color: var(--inchiostro);
+  color: var(--acqua-scura);
 }
 
 .chat-nuova {
@@ -652,10 +896,10 @@ body[data-pagina="agenda"] main {
   min-height: 44px;
 }
 
-.pill.privato { background: #eef2f4; color: #3d4f59; }
-.pill.selezionati { background: #fff1e6; color: #8a4b12; }
-.pill.tutti { background: #e7f3f8; color: #0d5c7a; }
-.pill.condiviso { background: #f3eef8; color: #5c3d78; }
+.pill.privato { background: #dfeceb; color: #0a4e4b; }
+.pill.selezionati { background: #ffe5d2; color: #8a4b12; }
+.pill.tutti { background: #d4eef7; color: #0d5c7a; }
+.pill.condiviso { background: #ebe4f5; color: #5c3d78; }
 
 dialog {
   width: min(560px, calc(100% - 24px));
@@ -664,11 +908,11 @@ dialog {
   padding: 0;
   background: var(--bianco);
   color: var(--inchiostro);
-  box-shadow: var(--ombra);
+  box-shadow: 0 20px 48px rgba(10, 78, 75, 0.18);
 }
 
 dialog::backdrop {
-  background: rgba(27, 40, 48, 0.45);
+  background: rgba(10, 78, 75, 0.42);
 }
 
 dialog form {

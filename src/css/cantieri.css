@@ -22,10 +22,6 @@ body[data-pagina="cantieri"] main {
   justify-content: flex-end;
 }
 
-button.nuovo {
-  background: white;
-  color: var(--acqua-scura);
-}
 
 .testata {
   display: grid;

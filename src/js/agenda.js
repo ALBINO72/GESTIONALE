@@ -10,6 +10,7 @@ let vista = "giorno"
 let appunti = []
 let persone = []
 let giorniConAppunto = new Set()
+let giorniConEvidenzia = new Set()
 let meseVista = { anno: 0, mese: 0 }
 let calendarioAperto = false
 let daEvidenziare = ""
@@ -237,7 +238,6 @@ function campiAppunti() {
 }
 
 async function caricaGiorno() {
-  avviso("Caricamento…", "info")
   const { da, a } = periodoVista()
   let richiesta = supabase.from("appunti").select(campiAppunti()).gte("data", da).lte("data", a)
   richiesta = richiesta.order("data")
@@ -1137,8 +1137,18 @@ async function disegnaCalendario() {
   const ultimo = new Date(meseVista.anno, meseVista.mese + 1, 0).getDate()
   const a = `${meseVista.anno}-${String(meseVista.mese + 1).padStart(2, "0")}-${String(ultimo).padStart(2, "0")}`
   giorniConAppunto = new Set()
-  const { data } = await supabase.from("appunti").select("data").gte("data", da).lte("data", a)
-  for (const voce of data || []) giorniConAppunto.add(String(voce.data).slice(0, 10))
+  giorniConEvidenzia = new Set()
+  const campi = conEvidenzia ? "data, evidenzia" : "data"
+  let { data, error } = await supabase.from("appunti").select(campi).gte("data", da).lte("data", a)
+  if (error && conEvidenzia && /evidenzia/i.test(error.message || "")) {
+    conEvidenzia = false
+    ;({ data } = await supabase.from("appunti").select("data").gte("data", da).lte("data", a))
+  }
+  for (const voce of data || []) {
+    const iso = String(voce.data).slice(0, 10)
+    giorniConAppunto.add(iso)
+    if (voce.evidenzia === true) giorniConEvidenzia.add(iso)
+  }
 
   const griglia = document.querySelector("#cal-griglia")
   griglia.replaceChildren()
@@ -1156,9 +1166,10 @@ async function disegnaCalendario() {
     bottone.dataset.data = iso
     bottone.textContent = String(cella.getDate())
     if (cella.getMonth() !== meseVista.mese) bottone.classList.add("is-altro-mese")
+    if (giorniConAppunto.has(iso)) bottone.classList.add("has-appunto")
+    if (giorniConEvidenzia.has(iso)) bottone.classList.add("has-evidenzia")
     if (iso === oggiIso) bottone.classList.add("is-oggi")
     if (iso === giorno) bottone.classList.add("is-selezionato")
-    if (giorniConAppunto.has(iso)) bottone.classList.add("has-appunto")
     griglia.append(bottone)
   }
 }
