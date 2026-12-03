@@ -5,6 +5,7 @@ import { DITTA, SUPABASE_ANON_KEY, SUPABASE_URL, VERSIONE } from "./config.js"
 export { DITTA, VERSIONE }
 
 const PAGINE = [
+  ["agenda", "agenda.html", "Agenda"],
   ["home", "index.html", "Home"],
   ["fornitori", "fornitori.html", "Fornitori"],
   ["prodotti", "prodotti.html", "Prodotti"],
@@ -329,6 +330,7 @@ function preparaBarra(utenteDentro) {
     menu.append(link)
   }
   aggiornaTitoloFinestra()
+  aggiornaBadgeAgenda()
   const esci = document.querySelector("#esci")
   if (esci) {
     esci.hidden = !utenteDentro
@@ -361,6 +363,118 @@ function aggiornaTitoloFinestra() {
   setTimeout(applica, 300)
 }
 
+export async function registraProfilo(sessione) {
+  const utente = sessione?.user
+  if (!utente || !supabase) return
+  const email = utente.email || ""
+  const nome = String(utente.user_metadata?.nome || email.split("@")[0] || "Utente").trim()
+  const { error } = await supabase.from("profili").upsert({ id: utente.id, email, nome })
+  if (error) console.warn("Profilo agenda non salvato:", error.message)
+}
+
+export async function aggiornaBadgeAgenda() {
+  const link = document.querySelector('#menu a[href="agenda.html"]')
+  if (!link || !supabase) return
+  link.querySelector(".badge-agenda")?.remove()
+  let { data, error } = await supabase
+    .from("appunti")
+    .select("id, data, ora, testo")
+    .eq("evidenzia", true)
+    .order("data")
+  if (error && /ora/i.test(error.message || "") && !/evidenzia/i.test(error.message || "")) {
+    const secondo = await supabase.from("appunti").select("id, data, testo").eq("evidenzia", true).order("data")
+    data = secondo.data
+    error = secondo.error
+  }
+  if (error || !data?.length) return
+  const badge = document.createElement("span")
+  badge.className = "badge-agenda"
+  badge.textContent = String(data.length)
+  badge.title = "Apri gli appunti evidenziati"
+  badge.addEventListener("click", (evento) => {
+    evento.preventDefault()
+    evento.stopPropagation()
+    apriElencoEvidenziati(data)
+  })
+  link.append(badge)
+}
+
+function dataBella(valore) {
+  const iso = String(valore || "").slice(0, 10)
+  const data = new Date(`${iso}T12:00:00`)
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(iso) || Number.isNaN(data.getTime())) return dataIt(valore)
+  const giorni = ["domenica", "lunedì", "martedì", "mercoledì", "giovedì", "venerdì", "sabato"]
+  const mesi = ["gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio", "agosto", "settembre", "ottobre", "novembre", "dicembre"]
+  return `${giorni[data.getDay()]} ${data.getDate()} ${mesi[data.getMonth()]} ${data.getFullYear()}`
+}
+
+function apriElencoEvidenziati(voci) {
+  let dialogo = document.querySelector("#dialogo-evidenzia")
+  if (!dialogo) {
+    dialogo = document.createElement("dialog")
+    dialogo.id = "dialogo-evidenzia"
+    document.body.append(dialogo)
+  }
+  const box = document.createElement("div")
+  box.className = "elenco-evidenzia"
+  const titolo = document.createElement("h2")
+  titolo.textContent = "Appunti evidenziati"
+  box.append(titolo)
+  for (const voce of voci) {
+    const scheda = document.createElement("article")
+    scheda.className = "voce-evidenzia"
+    const quando = document.createElement("div")
+    quando.className = "voce-quando"
+    const data = document.createElement("span")
+    data.className = "voce-data"
+    data.textContent = dataBella(voce.data)
+    quando.append(data)
+    const ora = String(voce.ora || "").slice(0, 5)
+    if (/^\d{2}:\d{2}$/.test(ora)) {
+      const orario = document.createElement("span")
+      orario.className = "voce-ora"
+      orario.textContent = ora
+      quando.append(orario)
+    }
+    const testo = document.createElement("p")
+    testo.className = "voce-testo"
+    testo.textContent = String(voce.testo || "").trim()
+    scheda.append(quando, testo)
+    scheda.tabIndex = 0
+    scheda.setAttribute("role", "button")
+    scheda.addEventListener("click", () => vaiAllAppunto(voce))
+    scheda.addEventListener("keydown", (evento) => {
+      if (evento.key !== "Enter" && evento.key !== " ") return
+      evento.preventDefault()
+      vaiAllAppunto(voce)
+    })
+    box.append(scheda)
+  }
+  const azioni = document.createElement("div")
+  azioni.className = "azioni"
+  const chiudi = document.createElement("button")
+  chiudi.type = "button"
+  chiudi.className = "secondario"
+  chiudi.textContent = "Chiudi"
+  chiudi.addEventListener("click", () => dialogo.close())
+  azioni.append(chiudi)
+  box.append(azioni)
+  dialogo.replaceChildren(box)
+  if (!dialogo.open) dialogo.showModal()
+}
+
+function vaiAllAppunto(voce) {
+  const iso = String(voce.data || "").slice(0, 10)
+  const dialogo = document.querySelector("#dialogo-evidenzia")
+  if (dialogo?.open) dialogo.close()
+  if (document.body.dataset.pagina === "agenda" && typeof window.albinoApriAppunto === "function") {
+    window.albinoApriAppunto(iso, voce.id)
+    return
+  }
+  const parametri = new URLSearchParams({ giorno: iso, appunto: voce.id })
+  location.href = `agenda.html?${parametri.toString()}`
+}
+
 export async function entra() {
   if (!configurazionePronta()) {
     preparaBarra(false)
@@ -373,5 +487,6 @@ export async function entra() {
     return null
   }
   preparaBarra(true)
+  registraProfilo(data.session)
   return data.session
 }

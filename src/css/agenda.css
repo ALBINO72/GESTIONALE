@@ -1,0 +1,595 @@
+/* Pagina Agenda: giorno, calendario, elenco appunti e finestre. */
+
+body[data-pagina="agenda"] main {
+  width: calc(100% - 32px);
+  max-width: none;
+  margin-left: 16px;
+  margin-right: 16px;
+}
+
+.testata {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.titolo-agenda {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 14px;
+}
+
+.titolo-agenda h1,
+.titolo-agenda .intro {
+  margin: 0;
+}
+
+.viste-riga {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.viste {
+  display: flex;
+}
+
+.viste button {
+  min-height: 40px;
+  background: #e7eeed;
+  color: var(--inchiostro);
+  border-radius: 0;
+}
+
+.viste button:first-child {
+  border-radius: 10px 0 0 10px;
+}
+
+.viste button:last-child {
+  border-radius: 0 10px 10px 0;
+}
+
+.viste button.attivo {
+  background: var(--acqua);
+  color: white;
+}
+
+.data-gruppo {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.data-gruppo[hidden] {
+  display: none;
+}
+
+.data-gruppo .freccia,
+.nav-settimana .freccia {
+  background: transparent;
+  color: #111;
+  font-size: 1.35rem;
+  line-height: 1;
+  min-height: 40px;
+  padding: 4px 8px;
+}
+
+.calendario {
+  position: absolute;
+  z-index: 5;
+  top: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: 280px;
+  padding: 12px;
+  background: var(--bianco);
+  border-radius: 16px;
+  box-shadow: var(--ombra);
+}
+
+.cal-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.cal-nav p {
+  margin: 0;
+  font-weight: 700;
+  text-transform: capitalize;
+}
+
+.cal-nav button {
+  min-height: 36px;
+  padding: 6px 10px;
+}
+
+.cal-settimana,
+.cal-griglia {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+  text-align: center;
+}
+
+.cal-settimana {
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+.cal-griglia {
+  margin-top: 4px;
+}
+
+.cal-giorno {
+  min-height: 34px;
+  padding: 0;
+  background: transparent;
+  color: var(--inchiostro);
+  border-radius: 8px;
+}
+
+.cal-giorno.is-altro-mese {
+  color: #b0aaa0;
+}
+
+.cal-giorno.is-oggi {
+  outline: 2px solid var(--rame);
+}
+
+.cal-giorno.is-selezionato {
+  background: var(--acqua);
+  color: white;
+}
+
+.cal-giorno.has-appunto {
+  box-shadow: inset 0 -3px 0 var(--ok);
+}
+
+.cal-legenda {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.cal-punto {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ok);
+}
+
+.lista-testa {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.testa-centro h2,
+.intervallo,
+.data-lunga {
+  margin: 0;
+}
+
+.data-lunga {
+  justify-self: center;
+  min-height: 40px;
+  padding: 6px 16px;
+  border-radius: 999px;
+  background: var(--acqua);
+  color: white;
+  font-size: 1.15rem;
+  font-weight: 700;
+  line-height: 1.2;
+  text-transform: capitalize;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.lista-testa.is-giorno {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+}
+
+.lista-testa.is-giorno .testa-centro {
+  grid-column: 1;
+  justify-self: start;
+}
+
+.lista-testa.is-giorno .data-gruppo {
+  grid-column: 2;
+}
+
+.lista-testa.is-giorno #conteggio {
+  grid-column: 3;
+  justify-self: end;
+}
+
+.intervallo {
+  margin-top: 2px;
+  text-align: center;
+}
+
+.lista-testa.is-periodo {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+}
+
+.lista-testa.is-periodo .testa-centro {
+  grid-column: 2;
+  text-align: center;
+}
+
+.lista-testa.is-periodo #conteggio {
+  grid-column: 1;
+  justify-self: start;
+}
+
+.lista-testa.is-periodo #nav-settimana {
+  grid-column: 3;
+  justify-self: end;
+}
+
+.nav-settimana {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.nav-settimana[hidden] {
+  display: none;
+}
+
+.lista {
+  display: grid;
+  gap: 10px;
+}
+
+.lista.vista-settimana,
+.lista.vista-mese {
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  align-items: stretch;
+}
+
+.colonna-giorno {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 240px;
+  padding: 8px;
+  border-radius: 12px;
+  background: #f7f4ee;
+}
+
+.colonna-giorno.is-oggi,
+.cella-mese.is-oggi {
+  outline: 2px solid var(--rame);
+}
+
+.colonna-giorno.is-scelto,
+.cella-mese.is-scelto {
+  background: #e7f3f1;
+}
+
+.titolo-giorno,
+.chip-appunto,
+.cella-mese {
+  width: 100%;
+  background: transparent;
+  color: var(--inchiostro);
+}
+
+.titolo-giorno {
+  min-height: 36px;
+  padding: 4px;
+  font-weight: 700;
+  text-transform: capitalize;
+  justify-content: flex-start;
+}
+
+.chip-appunto {
+  min-height: 36px;
+  padding: 6px 8px;
+  justify-content: flex-start;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  background: white;
+  border: 1px solid var(--linea);
+  font-size: 0.85rem;
+}
+
+.chip-appunto.is-fatto,
+.cella-mese .is-fatto {
+  text-decoration: line-through;
+  color: var(--muted);
+}
+
+.nome-giorno {
+  text-align: center;
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.cella-mese {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 4px;
+  min-height: 108px;
+  padding: 6px;
+  background: white;
+  border: 1px solid var(--linea);
+  border-radius: 10px;
+  text-align: left;
+}
+
+.cella-mese.is-altro {
+  opacity: 0.45;
+}
+
+.cella-mese strong {
+  font-size: 0.9rem;
+}
+
+.cella-mese span {
+  display: block;
+  font-size: 0.75rem;
+  font-weight: 400;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (max-width: 900px) {
+  .lista.vista-settimana {
+    grid-template-columns: repeat(7, minmax(140px, 1fr));
+    overflow-x: auto;
+  }
+}
+
+.appunto-vuoto {
+  margin-top: 10px;
+  border: 1px dashed var(--acqua);
+  border-radius: 14px;
+  background: white;
+}
+
+.vuoto-invito {
+  width: 100%;
+  min-height: 72px;
+  background: transparent;
+  color: var(--muted);
+}
+
+.vuoto-corpo {
+  display: grid;
+  gap: 12px;
+  padding: 12px;
+}
+
+.riga-nuovo {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 10px;
+  align-items: start;
+}
+
+.riga-nuovo .campo-ora {
+  width: 140px;
+}
+
+.campo-ora input,
+.appunto .ora {
+  width: 140px;
+}
+
+.appunto {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr) auto auto;
+  gap: 8px 10px;
+  align-items: center;
+  padding: 12px;
+  border: 1px solid var(--linea);
+  border-radius: 14px;
+  background: white;
+}
+
+.appunto.is-evidenzia {
+  box-shadow: inset 4px 0 0 #c62828;
+}
+
+.appunto.is-fatto .testo {
+  text-decoration: line-through;
+  color: var(--muted);
+}
+
+.appunto.is-trovato {
+  outline: 3px solid var(--rame);
+}
+
+.meta {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.autore {
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+
+.appunto input[type="checkbox"] {
+  width: 22px;
+  min-height: 22px;
+  margin: 0;
+}
+
+.testo {
+  min-height: 44px;
+  resize: vertical;
+}
+
+.azioni-appunto {
+  display: flex;
+  gap: 6px;
+}
+
+.azioni-appunto button {
+  min-height: 40px;
+  padding: 8px 10px;
+}
+
+@media (max-width: 700px) {
+  .appunto {
+    grid-template-columns: auto auto minmax(0, 1fr);
+  }
+
+  .testo,
+  .azioni-appunto {
+    grid-column: 1 / -1;
+  }
+}
+
+.chat {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 8px;
+}
+
+.chat-toggle {
+  justify-self: start;
+  background: #e7eeed;
+  color: var(--inchiostro);
+  min-height: 36px;
+}
+
+.chat-lista {
+  display: grid;
+  gap: 8px;
+}
+
+.chat-msg {
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: #f6f3ec;
+}
+
+.chat-testa {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: baseline;
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.chat-testa strong {
+  color: var(--inchiostro);
+}
+
+.chat-nuova {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: end;
+}
+
+.chat-nuova textarea {
+  min-height: 44px;
+}
+
+.pill.privato { background: #eef2f4; color: #3d4f59; }
+.pill.selezionati { background: #fff1e6; color: #8a4b12; }
+.pill.tutti { background: #e7f3f8; color: #0d5c7a; }
+.pill.condiviso { background: #f3eef8; color: #5c3d78; }
+
+dialog {
+  width: min(560px, calc(100% - 24px));
+  border: 0;
+  border-radius: 16px;
+  padding: 0;
+  background: var(--bianco);
+  color: var(--inchiostro);
+  box-shadow: var(--ombra);
+}
+
+dialog::backdrop {
+  background: rgba(27, 40, 48, 0.45);
+}
+
+dialog form {
+  padding: 20px;
+  max-height: calc(100vh - 48px);
+  overflow: auto;
+}
+
+#dialogo-nuovo {
+  width: min(600px, calc(100% - 24px));
+}
+
+#modulo-altro .griglia-altro {
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr);
+  gap: 12px 10px;
+  align-items: start;
+}
+
+#modulo-altro .campo-ora input,
+#modulo-altro #altro-data {
+  width: 100%;
+}
+
+#modulo-altro .altro-lato {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+}
+
+#modulo-altro .altro-testo {
+  display: flex;
+  flex-direction: column;
+  min-height: 280px;
+}
+
+#modulo-altro .altro-testo textarea {
+  flex: 1;
+  width: 100%;
+  min-height: 240px;
+  height: 100%;
+  resize: none;
+}
+
+.destinatari,
+.risultati {
+  display: grid;
+  gap: 6px;
+  max-height: 220px;
+  overflow: auto;
+}
+
+.risultati button {
+  justify-content: flex-start;
+  background: white;
+  color: var(--inchiostro);
+  border: 1px solid var(--linea);
+  text-align: left;
+}

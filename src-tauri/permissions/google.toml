@@ -1,0 +1,4 @@
+[[permission]]
+identifier = "allow-google"
+description = "Riceve sul computer il codice di accesso di Google Calendar."
+commands.allow = ["avvia_ascolto_google", "leggi_codice_google"]

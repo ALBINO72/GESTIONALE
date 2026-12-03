@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#0a4e4b">
+  <title>Agenda · Albino</title>
+  <link rel="icon" href="favicon.svg">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/agenda.css">
+</head>
+<body data-pagina="agenda">
+  <header class="barra">
+    <nav id="menu"></nav>
+    <button id="esci" class="chiaro" type="button">Esci</button>
+  </header>
+  <main id="contenuto">
+    <div class="testata">
+      <div class="titolo-agenda">
+        <h1>Agenda</h1>
+        <p id="utente" class="intro"></p>
+      </div>
+      <div class="viste-riga">
+        <button id="nuovo-apri" type="button">Nuovo</button>
+        <button id="cerca-apri" class="secondario" type="button">Cerca</button>
+        <div class="viste" role="group" aria-label="Vista">
+          <button type="button" data-vista="giorno" class="attivo">Giorno</button>
+          <button type="button" data-vista="settimana">Settimana</button>
+          <button type="button" data-vista="mese">Mese</button>
+        </div>
+        <button id="oggi" class="secondario" type="button">Oggi</button>
+      </div>
+    </div>
+
+    <p id="avviso" class="avviso" hidden></p>
+
+    <section class="scheda elenco">
+      <div id="lista-testa" class="lista-testa">
+        <div class="testa-centro">
+          <h2 id="titolo-elenco">Promemoria del giorno</h2>
+          <p id="intervallo-settimana" class="intervallo" hidden></p>
+        </div>
+        <div id="data-gruppo" class="data-gruppo" hidden>
+          <button id="ieri" class="freccia" type="button" title="Giorno precedente" aria-label="Giorno precedente">◀</button>
+          <button id="data-lunga" class="data-lunga" type="button" title="Apri il calendario"></button>
+          <button id="domani" class="freccia" type="button" title="Giorno successivo" aria-label="Giorno successivo">▶</button>
+          <div id="calendario" class="calendario" hidden>
+            <div class="cal-nav">
+              <button id="cal-prima" class="secondario" type="button" title="Mese precedente">◀</button>
+              <p id="cal-mese"></p>
+              <button id="cal-dopo" class="secondario" type="button" title="Mese successivo">▶</button>
+            </div>
+            <div class="cal-settimana" aria-hidden="true">
+              <span>L</span><span>M</span><span>M</span><span>G</span><span>V</span><span>S</span><span>D</span>
+            </div>
+            <div id="cal-griglia" class="cal-griglia"></div>
+            <p class="cal-legenda"><span class="cal-punto"></span> con appunto</p>
+          </div>
+        </div>
+        <span id="conteggio" class="pill">0</span>
+        <div id="nav-settimana" class="nav-settimana" hidden>
+          <button id="sett-prima" class="freccia" type="button" title="Settimana precedente" aria-label="Settimana precedente">◀</button>
+          <button id="sett-corrente" class="secondario" type="button">Corrente</button>
+          <button id="sett-dopo" class="freccia" type="button" title="Settimana successiva" aria-label="Settimana successiva">▶</button>
+        </div>
+      </div>
+      <div id="lista" class="lista" aria-live="polite">
+        <p class="muted">Caricamento…</p>
+      </div>
+      <form id="modulo-nuovo" class="appunto-vuoto">
+        <button id="vuoto-apri" class="vuoto-invito" type="button">Clicca qui per scrivere un nuovo appunto</button>
+        <div id="vuoto-corpo" class="vuoto-corpo" hidden>
+          <div class="riga-nuovo">
+            <label class="campo-ora">Orario
+              <input id="nuovo-ora" type="time">
+            </label>
+            <label>Cosa da fare
+              <textarea id="nuovo-testo" rows="3" maxlength="2000" placeholder="Scrivi qui un promemoria…" required></textarea>
+            </label>
+          </div>
+          <fieldset>
+            <legend>Chi può vederlo</legend>
+            <label class="casella">
+              <input type="radio" name="visibilita" value="privato" checked>
+              Solo io
+            </label>
+            <label class="casella">
+              <input type="radio" name="visibilita" value="selezionati">
+              Persone scelte
+            </label>
+            <label class="casella">
+              <input type="radio" name="visibilita" value="tutti">
+              Tutti
+            </label>
+          </fieldset>
+          <div id="destinatari" hidden>
+            <p class="muted">Seleziona una o più persone:</p>
+            <div id="destinatari-lista" class="destinatari"></div>
+          </div>
+          <div class="azioni">
+            <button type="submit">Salva</button>
+            <button id="vuoto-annulla" class="secondario" type="button">Annulla</button>
+          </div>
+        </div>
+      </form>
+    </section>
+  </main>
+
+  <dialog id="dialogo-cerca">
+    <form id="modulo-cerca" class="modulo">
+      <h2>Cerca un appunto</h2>
+      <label>Testo
+        <input id="cerca-testo" type="search" maxlength="80" placeholder="Scrivi cosa ricordi…">
+      </label>
+      <fieldset>
+        <legend>Come cercare</legend>
+        <label class="casella">
+          <input type="radio" name="modo" value="contenuto" checked>
+          Testo contenuto
+        </label>
+        <label class="casella">
+          <input type="radio" name="modo" value="esatto">
+          Testo esatto
+        </label>
+      </fieldset>
+      <div class="azioni">
+        <button type="submit">Cerca</button>
+        <button class="secondario" type="button" data-chiudi>Chiudi</button>
+      </div>
+      <div id="risultati" class="risultati" hidden></div>
+    </form>
+  </dialog>
+
+  <dialog id="dialogo-data">
+    <form id="modulo-data" class="modulo">
+      <h2 id="data-titolo">Scegli una data</h2>
+      <label>Data
+        <input id="data-scelta" type="date" required>
+      </label>
+      <div class="azioni">
+        <button type="submit">Ok</button>
+        <button class="secondario" type="button" data-chiudi>Annulla</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="dialogo-nuovo">
+    <form id="modulo-altro" class="modulo">
+      <h2>Nuovo appunto</h2>
+      <p class="muted">Scegli il giorno. Può essere diverso da quello che stai guardando.</p>
+      <p id="altro-avviso" class="avviso" hidden></p>
+      <div class="griglia-altro">
+        <label class="campo-ora">Orario
+          <input id="altro-ora" type="time">
+        </label>
+        <label>Data
+          <input id="altro-data" type="date" required>
+        </label>
+        <div class="altro-lato">
+          <fieldset>
+            <legend>Chi può vederlo</legend>
+            <label class="casella">
+              <input type="radio" name="visibilita-altro" value="privato" checked>
+              Solo io
+            </label>
+            <label class="casella">
+              <input type="radio" name="visibilita-altro" value="selezionati">
+              Persone scelte
+            </label>
+            <label class="casella">
+              <input type="radio" name="visibilita-altro" value="tutti">
+              Tutti
+            </label>
+          </fieldset>
+          <div id="altro-destinatari" hidden>
+            <p class="muted">Seleziona una o più persone:</p>
+            <div id="altro-destinatari-lista" class="destinatari"></div>
+          </div>
+          <div class="azioni">
+            <label id="altro-evidenzia-riga" class="casella">
+              <input id="altro-evidenzia" type="checkbox">
+              Evidenzia
+            </label>
+            <button type="submit">Salva</button>
+            <button class="secondario" type="button" data-chiudi>Annulla</button>
+          </div>
+        </div>
+        <label class="altro-testo">Cosa da fare
+          <textarea id="altro-testo" maxlength="2000" placeholder="Scrivi qui un promemoria…" required></textarea>
+        </label>
+      </div>
+    </form>
+  </dialog>
+
+  <script type="module" src="js/agenda.js"></script>
+</body>
+</html>

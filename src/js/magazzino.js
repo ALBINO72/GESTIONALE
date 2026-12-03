@@ -219,15 +219,18 @@ if (sessione) {
     const nome = riga.prodotto?.descrizione || "Prodotto"
     document.querySelector("#uso-titolo").textContent = nome
     if (!scarichi.length) {
-      rigaVuota(corpoUso, 3, "Questo prodotto non è ancora stato usato in cantiere.")
+      rigaVuota(corpoUso, 4, "Questo prodotto non è ancora stato usato in cantiere.")
     } else {
       corpoUso.replaceChildren()
+      const misura = riga.prodotto?.unita_misura || ""
       for (const movimento of scarichi) {
+        const pezzi = `${quantita(movimento.quantita)}${misura ? ` ${misura}` : ""}`
         const tr = document.createElement("tr")
         tr.append(
           cella(dataIt(movimento.data)),
           cella(uno(movimento.cantieri)?.nome || ""),
-          cella(uno(movimento.lavori)?.titolo || "")
+          cella(uno(movimento.lavori)?.titolo || ""),
+          cella(pezzi)
         )
         corpoUso.append(tr)
       }

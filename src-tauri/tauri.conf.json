@@ -1,11 +1,11 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Albino",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "identifier": "com.albino.gestionale",
   "build": {
     "frontendDist": "../src",
-    "devUrl": "http://localhost:1420/index.html",
+    "devUrl": "http://localhost:1420/agenda.html",
     "beforeDevCommand": "npm run serve"
   },
   "app": {
@@ -13,7 +13,8 @@
     "windows": [
       {
         "label": "main",
-        "title": "Albino - Termoidraulica · 0.1.1",
+        "url": "agenda.html",
+        "title": "Albino - Termoidraulica · 0.1.2",
         "width": 1280,
         "height": 800,
         "minWidth": 900,

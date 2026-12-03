@@ -1,5 +1,5 @@
 import { DITTA } from "./config.js"
-import { avviso, configurazionePronta, mostraConfigurazione, spiegaErrore, supabase } from "./comune.js"
+import { avviso, configurazionePronta, mostraConfigurazione, registraProfilo, spiegaErrore, supabase } from "./comune.js"
 import { preparaAggiornamenti } from "./aggiornamenti.js"
 
 const nome = document.querySelector("#nome-ditta")
@@ -9,7 +9,7 @@ if (!configurazionePronta()) {
   mostraConfigurazione()
 } else {
   const { data } = await supabase.auth.getSession()
-  if (data.session) location.href = "index.html"
+  if (data.session) location.href = "agenda.html"
   else preparaAggiornamenti()
 
   document.querySelector("#modulo").addEventListener("submit", async (evento) => {
@@ -17,7 +17,7 @@ if (!configurazionePronta()) {
     const bottone = evento.submitter
     bottone.disabled = true
     avviso("")
-    const { error } = await supabase.auth.signInWithPassword({
+    const { data, error } = await supabase.auth.signInWithPassword({
       email: document.querySelector("#email").value.trim(),
       password: document.querySelector("#password").value
     })
@@ -26,6 +26,7 @@ if (!configurazionePronta()) {
       avviso(spiegaErrore(error), "errore")
       return
     }
-    location.href = "index.html"
+    await registraProfilo(data.session)
+    location.href = "agenda.html"
   })
 }

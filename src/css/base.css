@@ -75,6 +75,80 @@ body:has(> .barra) {
   color: var(--acqua-scura);
 }
 
+#menu .badge-agenda {
+  margin-left: auto;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #c62828;
+  color: white;
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 22px;
+  text-align: center;
+  cursor: pointer;
+}
+
+#dialogo-evidenzia {
+  width: min(680px, calc(100% - 24px));
+}
+
+#dialogo-evidenzia .elenco-evidenzia {
+  display: grid;
+  gap: 12px;
+  padding: 20px;
+  max-height: calc(100vh - 48px);
+  overflow: auto;
+}
+
+#dialogo-evidenzia h2 {
+  margin: 0;
+}
+
+#dialogo-evidenzia .voce-evidenzia {
+  display: grid;
+  gap: 6px;
+  padding: 12px 14px;
+  border: 1px solid var(--linea);
+  border-left: 4px solid #c62828;
+  border-radius: 12px;
+  background: white;
+  cursor: pointer;
+}
+
+#dialogo-evidenzia .voce-evidenzia:hover {
+  background: #fff6f6;
+}
+
+#dialogo-evidenzia .voce-quando {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+#dialogo-evidenzia .voce-data {
+  font-weight: 700;
+  text-transform: capitalize;
+}
+
+#dialogo-evidenzia .voce-ora {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #fdecec;
+  color: #c62828;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+#dialogo-evidenzia .voce-testo {
+  margin: 0;
+  white-space: pre-wrap;
+  line-height: 1.5;
+}
+
 #esci {
   margin-top: auto;
   width: 100%;
