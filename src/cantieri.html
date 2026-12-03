@@ -13,16 +13,18 @@
 <body data-pagina="cantieri">
   <header class="barra">
     <nav id="menu"></nav>
-    <div class="azioni-barra">
-      <button id="nuovo" class="nuovo" type="button" hidden>Nuovo</button>
-      <button id="esci" class="chiaro" type="button">Esci</button>
-    </div>
+    <button id="esci" class="chiaro" type="button">Esci</button>
   </header>
   <main id="contenuto">
     <div class="testata">
       <div>
         <h1>Cantieri</h1>
         <p id="contesto" class="contesto" hidden></p>
+      </div>
+      <div class="filtri-stato" role="group" aria-label="Filtra per stato">
+        <button type="button" data-stato="da_fare">Da fare</button>
+        <button type="button" data-stato="in_corso">In corso</button>
+        <button type="button" data-stato="chiuso">Chiuso</button>
       </div>
       <label>Cerca
         <input id="cerca" type="search" placeholder="Cantiere o cliente">
@@ -37,19 +39,8 @@
               <th>Cantiere</th>
               <th>Cliente</th>
               <th>Città</th>
-              <th class="colonna-stato">
-                <div class="filtro-excel">
-                  <span>Stato</span>
-                  <span id="freccia-stato" class="filtro-freccia" title="Filtra per stato">
-                    <select id="filtro-stato" aria-label="Filtra per stato">
-                      <option value="">Tutti</option>
-                      <option value="da_fare">Da fare</option>
-                      <option value="in_corso">In corso</option>
-                      <option value="chiuso">Chiuso</option>
-                    </select>
-                  </span>
-                </div>
-              </th>
+              <th>Indirizzo</th>
+              <th>Stato</th>
               <th></th>
             </tr>
           </thead>
@@ -60,7 +51,7 @@
   </main>
   <dialog id="modale">
     <form id="modulo" class="modulo">
-      <h2 id="titolo-form">Nuovo cantiere</h2>
+      <h2 id="titolo-form">Modifica cantiere</h2>
       <input id="id" name="id" type="hidden">
       <label>Cliente
         <select name="cliente_id" required></select>

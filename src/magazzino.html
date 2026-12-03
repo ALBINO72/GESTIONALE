@@ -22,7 +22,7 @@
         <p id="contesto" class="contesto" hidden></p>
       </div>
       <div class="filtri">
-        <button id="nuovo" class="nuovo" type="button" hidden>Nuovo</button>
+        <button id="nuovo" class="nuovo" type="button" hidden>Registra acquisto</button>
         <label>Cerca
           <input id="cerca" type="search" placeholder="Prodotto o fornitore">
         </label>
@@ -47,100 +47,37 @@
       </div>
     </section>
   </main>
-  <dialog id="modale">
+  <dialog id="modale" class="modale">
     <form id="modulo" class="modulo">
-      <h2 id="titolo-modale">Nuovo movimento</h2>
-      <label id="campo-tipo">Tipo
-        <select name="tipo">
-          <option value="carico">Carico (acquisto)</option>
-          <option value="scarico">Scarico (uso in cantiere)</option>
-        </select>
-      </label>
-      <label>Fornitore
-        <select name="fornitore_id" required></select>
-      </label>
-      <div id="anagrafica-fornitore" class="anagrafica" hidden>
-        <h3 id="titolo-fornitore">Anagrafica fornitore</h3>
-        <p id="testo-fornitore" class="muted"></p>
-        <label>Nome
-          <input name="fornitore_nome" maxlength="200">
+      <h2 id="titolo-modale">Registra acquisto</h2>
+      <input name="tipo" type="hidden" value="carico">
+      <div class="scelta-con-nuovo">
+        <label>Fornitore
+          <select name="fornitore_id" required></select>
         </label>
-        <label>Partita IVA
-          <input name="fornitore_partita_iva" maxlength="20">
-        </label>
-        <div class="gruppo-stretto">
-          <label>Telefono
-            <input name="fornitore_telefono" type="tel" maxlength="40">
-          </label>
-          <label>Email
-            <input name="fornitore_email" type="email" maxlength="200">
-          </label>
-        </div>
-        <label>Indirizzo
-          <input name="fornitore_indirizzo" maxlength="200">
-        </label>
-        <label>Città
-          <input name="fornitore_citta" maxlength="80">
-        </label>
-        <label>Note fornitore
-          <textarea name="fornitore_note" maxlength="2000"></textarea>
-        </label>
+        <button id="nuovo-fornitore" class="secondario" type="button">Nuovo</button>
       </div>
-      <label>Prodotto
-        <select name="prodotto_id" required></select>
-      </label>
+      <div class="scelta-con-nuovo">
+        <label>Prodotto
+          <select name="prodotto_id" required></select>
+        </label>
+        <button id="nuovo-prodotto" class="secondario" type="button" disabled>Nuovo</button>
+      </div>
       <p id="disponibile" class="muted"></p>
-      <div id="anagrafica-prodotto" class="anagrafica" hidden>
-        <h3 id="titolo-prodotto">Anagrafica prodotto</h3>
-        <p id="testo-prodotto" class="muted"></p>
-        <label>Codice
-          <input name="prodotto_codice" maxlength="80">
-        </label>
-        <label>Descrizione
-          <input name="prodotto_descrizione" maxlength="300">
-        </label>
-        <div class="gruppo-stretto">
-          <label>Unità di misura
-            <select name="prodotto_unita">
-              <option value="pz">pz</option>
-              <option value="m">m</option>
-              <option value="m2">m²</option>
-              <option value="kg">kg</option>
-              <option value="ora">ora</option>
-              <option value="corpo">corpo</option>
-            </select>
-          </label>
-          <label>Prezzo di listino €
-            <input name="prodotto_prezzo" type="number" min="0" step="0.01" value="0">
-          </label>
-        </div>
-        <div class="gruppo-stretto">
-          <label>Maggiorazione %
-            <input name="prodotto_maggiorazione" type="number" min="0" step="0.01" value="0">
-          </label>
-          <label>Giacenza minima
-            <input name="prodotto_giacenza_minima" type="number" min="0" step="1" value="5">
-          </label>
-        </div>
-        <label>Note prodotto
-          <textarea name="prodotto_note" maxlength="2000"></textarea>
-        </label>
-        <label class="casella">
-          <input name="prodotto_attivo" type="checkbox" checked>
-          In uso nel listino
-        </label>
-      </div>
-      <div class="gruppo-stretto">
+      <div class="gruppo-acquisto">
         <label>Data
           <input name="data" type="date" required>
         </label>
         <label>Quantità
           <input name="quantita" type="number" min="0.001" step="0.001" value="1" required>
         </label>
+        <label id="campo-prezzo">Prezzo di acquisto €
+          <input name="prezzo_acquisto" type="number" min="0" step="0.01" required>
+        </label>
+        <label id="campo-giacenza-minima">Giacenza minima
+          <input name="giacenza_minima" type="number" min="0" step="1" value="5">
+        </label>
       </div>
-      <label id="campo-prezzo">Prezzo di acquisto €
-        <input name="prezzo_acquisto" type="number" min="0" step="0.01" required>
-      </label>
       <label id="campo-cantiere" hidden>Cantiere
         <select name="cantiere_id"></select>
       </label>
@@ -154,6 +91,86 @@
       <div class="azioni">
         <button id="salva-movimento" type="submit">Salva</button>
         <button id="chiudi" class="secondario" type="button">Annulla</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="modale-fornitore" class="modale modale-sopra">
+    <form id="modulo-fornitore" class="modulo">
+      <h2>Nuovo fornitore</h2>
+      <label>Nome
+        <input name="nome" required maxlength="200">
+      </label>
+      <label>Partita IVA
+        <input name="partita_iva" maxlength="20">
+      </label>
+      <div class="gruppo-stretto">
+        <label>Telefono
+          <input name="telefono" type="tel" maxlength="40">
+        </label>
+        <label>Email
+          <input name="email" type="email" maxlength="200">
+        </label>
+      </div>
+      <label>Indirizzo
+        <input name="indirizzo" maxlength="200">
+      </label>
+      <label>Città
+        <input name="citta" maxlength="80">
+      </label>
+      <label>Note
+        <textarea name="note" maxlength="2000"></textarea>
+      </label>
+      <p id="avviso-fornitore" class="avviso" hidden></p>
+      <div class="azioni">
+        <button type="submit">Salva fornitore</button>
+        <button id="chiudi-fornitore" class="secondario" type="button">Chiudi</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="modale-prodotto" class="modale modale-sopra">
+    <form id="modulo-prodotto" class="modulo">
+      <h2>Nuovo prodotto</h2>
+      <p id="fornitore-scelto" class="fornitore-scelto"></p>
+      <label>Codice
+        <input name="codice" maxlength="80">
+      </label>
+      <label>Descrizione
+        <input name="descrizione" required maxlength="300">
+      </label>
+      <div class="gruppo-stretto">
+        <label>Unità di misura
+          <select name="unita_misura">
+            <option value="pz">pz</option>
+            <option value="m">m</option>
+            <option value="m2">m²</option>
+            <option value="kg">kg</option>
+            <option value="ora">ora</option>
+            <option value="corpo">corpo</option>
+          </select>
+        </label>
+        <label>Prezzo di listino €
+          <input name="prezzo" type="number" min="0" step="0.01" value="0">
+        </label>
+      </div>
+      <div class="gruppo-stretto">
+        <label>Maggiorazione %
+          <input name="maggiorazione" type="number" min="0" step="0.01" value="0">
+        </label>
+        <label>Giacenza minima
+          <input name="giacenza_minima" type="number" min="0" step="1" value="5">
+        </label>
+      </div>
+      <label>Note
+        <textarea name="note" maxlength="2000"></textarea>
+      </label>
+      <label class="casella">
+        <input name="attivo" type="checkbox" checked>
+        In uso nel listino
+      </label>
+      <p id="avviso-prodotto" class="avviso" hidden></p>
+      <div class="azioni">
+        <button type="submit">Salva prodotto</button>
+        <button id="chiudi-prodotto" class="secondario" type="button">Chiudi</button>
       </div>
     </form>
   </dialog>

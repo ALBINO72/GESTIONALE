@@ -488,17 +488,25 @@ function rigaAppunto(appunto) {
   testo.value = appunto.testo || ""
   testo.readOnly = !mio(appunto)
 
+  const colonnaEvidenzia = document.createElement("div")
+  colonnaEvidenzia.className = "colonna-evidenzia"
+  colonnaEvidenzia.title = "Evidenzia questo appunto"
+  colonnaEvidenzia.hidden = !conEvidenzia
+  const segno = document.createElement("span")
+  segno.className = "segna-evidenzia"
+  segno.textContent = "!"
+  segno.setAttribute("aria-hidden", "true")
   const evidenzia = document.createElement("input")
   evidenzia.type = "checkbox"
   evidenzia.className = "evidenzia"
   evidenzia.checked = appunto.evidenzia === true
   evidenzia.disabled = !mio(appunto) || !conEvidenzia
-  evidenzia.hidden = !conEvidenzia
-  evidenzia.title = "Evidenzia"
+  evidenzia.setAttribute("aria-label", "Evidenzia")
+  colonnaEvidenzia.append(segno, evidenzia)
 
   const azioni = document.createElement("div")
   azioni.className = "azioni-appunto"
-  azioni.append(bottoneAzione("Google", "google", "secondario"))
+  azioni.append(bottoneAzione("Google Calendar", "google", "secondario"))
   if (mio(appunto)) {
     azioni.append(
       bottoneAzione("Copia", "copia", "secondario"),
@@ -507,11 +515,18 @@ function rigaAppunto(appunto) {
     )
   }
 
-  articolo.append(meta, fatto, ora, testo, evidenzia, azioni)
+  articolo.append(meta, fatto, ora, testo, colonnaEvidenzia, azioni)
   if (appunto.visibilita === "selezionati" || appunto.visibilita === "tutti") {
     articolo.append(bloccoChat(appunto))
   }
   return articolo
+}
+
+const ICONE_AZIONE = {
+  google: `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="3.5" width="19" height="17" rx="2.5" fill="#fff"/><path fill="#4285F4" d="M5 3.5h7.5V8H2.5V6A2.5 2.5 0 0 1 5 3.5z"/><path fill="#EA4335" d="M12.5 3.5H19a2.5 2.5 0 0 1 2.5 2.5V8h-9V3.5z"/><path fill="#34A853" d="M2.5 16.5V18a2.5 2.5 0 0 0 2.5 2.5H10v-4H2.5z"/><path fill="#FBBC04" d="M14 16.5h7.5V18a2.5 2.5 0 0 1-2.5 2.5H14v-4z"/><circle cx="7" cy="5.7" r="0.7" fill="#fff"/><circle cx="17" cy="5.7" r="0.7" fill="#fff"/><text x="12" y="15" text-anchor="middle" font-size="6.5" font-weight="700" fill="#4285F4" font-family="Arial,sans-serif">31</text></svg>`,
+  copia: `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M5 15V6a2 2 0 0 1 2-2h8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`,
+  sposta: `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="10" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15 12h6M18 9l3 3-3 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  elimina: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V5h6v2M7 7l1 13h8l1-13M10 11v6M14 11v6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`
 }
 
 function bottoneAzione(etichetta, azione, classe) {
@@ -519,7 +534,15 @@ function bottoneAzione(etichetta, azione, classe) {
   bottone.type = "button"
   bottone.className = classe
   bottone.dataset.azione = azione
-  bottone.textContent = etichetta
+  bottone.title = etichetta
+  bottone.setAttribute("aria-label", etichetta)
+  const icona = ICONE_AZIONE[azione]
+  if (icona) {
+    bottone.classList.add("solo-icona")
+    bottone.innerHTML = icona
+  } else {
+    bottone.textContent = etichetta
+  }
   return bottone
 }
 
@@ -853,7 +876,7 @@ async function elimina(articolo) {
   const domanda = sulCalendario
     ? "Eliminare questo appunto? Lo tolgo anche da Google Calendar."
     : "Eliminare questo appunto? Non si può annullare."
-  if (!chiedi(domanda)) return
+  if (!await chiedi(domanda)) return
   try {
     if (sulCalendario) {
       try {
@@ -918,7 +941,7 @@ async function copia(articolo) {
         destinatari.map((utente_id) => ({ appunto_id: creato.id, utente_id }))
       ))
     }
-    if (chiedi(`Appunto copiato sul ${dataIt(nuovaData)}. Aprire quel giorno?`)) {
+    if (await chiedi(`Appunto copiato sul ${dataIt(nuovaData)}. Aprire quel giorno?`)) {
       await vaiAlGiorno(nuovaData)
     }
     avviso("Appunto copiato", "ok")
@@ -937,7 +960,7 @@ async function spostaData(articolo) {
       aggiornato_il: new Date().toISOString()
     }).eq("id", articolo.dataset.id))
     const extra = await sincronizzaGoogle({ ...precedente, ...datiRiga(articolo, precedente), data: nuovaData, id: articolo.dataset.id })
-    if (chiedi(`Appunto spostato al ${dataIt(nuovaData)}.${extra} Aprire quel giorno?`)) {
+    if (await chiedi(`Appunto spostato al ${dataIt(nuovaData)}.${extra} Aprire quel giorno?`)) {
       await vaiAlGiorno(nuovaData)
     } else {
       await caricaGiorno()
@@ -1027,7 +1050,7 @@ async function inviaRisposta(articolo) {
 }
 
 async function togliRisposta(msg, articolo) {
-  if (!msg || !chiedi("Eliminare questa risposta?")) return
+  if (!msg || !await chiedi("Eliminare questa risposta?")) return
   try {
     controlla(await supabase.from("appunti_risposte").delete().eq("id", msg.dataset.risposta))
     await caricaRisposte(articolo)

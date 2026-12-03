@@ -6,16 +6,16 @@ export { DITTA, VERSIONE }
 
 const PAGINE = [
   ["agenda", "agenda.html", "Agenda"],
-  ["home", "index.html", "Home"],
+  ["home", "index.html", "Riepilogo gestione"],
+  ["magazzino", "magazzino.html", "Magazzino"],
+  ["lavori", "lavori.html", "Lavori"],
   ["fornitori", "fornitori.html", "Fornitori"],
   ["prodotti", "prodotti.html", "Prodotti"],
-  ["acquisti", "acquisti.html", "Acquisti"],
-  ["magazzino", "magazzino.html", "Magazzino"],
   ["clienti", "clienti.html", "Clienti"],
   ["cantieri", "cantieri.html", "Cantieri"],
-  ["lavori", "lavori.html", "Lavori"],
   ["offerte", "offerte.html", "Preventivi"],
-  ["fatture", "fatture.html", "Fatture"]
+  ["fatture", "fatture.html", "Fatture"],
+  ["acquisti", "acquisti.html", "Acquisti"]
 ]
 
 export const STATI_CANTIERE = {
@@ -194,14 +194,110 @@ export function uno(valore) {
   return valore || null
 }
 
+let risolviConferma = null
+
+function preparaConferma() {
+  let dialogo = document.querySelector("#dialogo-conferma")
+  if (dialogo) return dialogo
+  dialogo = document.createElement("dialog")
+  dialogo.id = "dialogo-conferma"
+  const form = document.createElement("form")
+  form.className = "conferma"
+  form.method = "dialog"
+  const titolo = document.createElement("h2")
+  titolo.textContent = "Conferma"
+  const testo = document.createElement("p")
+  testo.className = "conferma-testo"
+  const azioni = document.createElement("div")
+  azioni.className = "azioni"
+  const no = document.createElement("button")
+  no.type = "submit"
+  no.value = "no"
+  no.className = "secondario"
+  no.textContent = "No"
+  const si = document.createElement("button")
+  si.type = "submit"
+  si.value = "si"
+  si.className = "conferma-si"
+  si.textContent = "Sì"
+  azioni.append(no, si)
+  form.append(titolo, testo, azioni)
+  dialogo.append(form)
+  dialogo.addEventListener("click", (evento) => {
+    if (evento.target === dialogo) dialogo.close()
+  })
+  dialogo.addEventListener("close", () => {
+    const risolvi = risolviConferma
+    risolviConferma = null
+    const accettato = dialogo.returnValue === "si"
+    dialogo.returnValue = ""
+    if (risolvi) risolvi(accettato)
+  })
+  document.body.append(dialogo)
+  return dialogo
+}
+
 export function chiedi(messaggio) {
-  return confirm(messaggio)
+  const dialogo = preparaConferma()
+  const testo = dialogo.querySelector(".conferma-testo")
+  const si = dialogo.querySelector(".conferma-si")
+  testo.textContent = String(messaggio ?? "")
+  const frase = testo.textContent.trim()
+  const distruttivo = /^(eliminare|togliere|annullare)/i.test(frase)
+  si.textContent = /^togliere/i.test(frase) ? "Togli" : /^eliminare/i.test(frase) ? "Elimina" : "Sì"
+  si.classList.toggle("pericolo", distruttivo)
+  if (dialogo.open) dialogo.close()
+  return new Promise((resolve) => {
+    risolviConferma = resolve
+    dialogo.showModal()
+    ;(distruttivo ? dialogo.querySelector('[value="no"]') : si).focus()
+  })
 }
 
 export function cella(testo) {
   const td = document.createElement("td")
   td.textContent = testo === null || testo === undefined || testo === "" ? "—" : String(testo)
   return td
+}
+
+// Doppio clic sul testo: la pagina mostra solo le righe uguali.
+// Un secondo doppio clic sullo stesso testo toglie il filtro.
+export function cellaFiltro(testo, alDoppioClic, attivo = false) {
+  const td = cella(testo)
+  const valore = td.textContent
+  if (valore !== "—" && typeof alDoppioClic === "function") {
+    agganciaFiltro(td, () => alDoppioClic(valore), attivo)
+  }
+  return td
+}
+
+export function agganciaFiltro(elemento, alDoppioClic, attivo = false) {
+  elemento.classList.add("cella-filtro")
+  if (attivo) elemento.classList.add("is-filtro")
+  elemento.title = "Doppio clic per filtrare l'elenco. Un altro doppio clic mostra tutto."
+  elemento.addEventListener("dblclick", (evento) => {
+    evento.preventDefault()
+    alDoppioClic()
+  })
+  return elemento
+}
+
+export function cercaCon(input) {
+  return (testo) => {
+    if (!input) return
+    input.value = input.value.trim() === testo ? "" : testo
+    input.dispatchEvent(new Event("input"))
+  }
+}
+
+export function sceltaCon(select, valore) {
+  return () => {
+    if (!select || valore == null || valore === "") return
+    const prossimo = select.value === valore ? "" : String(valore)
+    if (![...select.options].some((opzione) => opzione.value === prossimo)) return
+    select.value = prossimo
+    select.dispatchEvent(new Event("change"))
+  }
 }
 
 export function bottone(testo, alClick, classe = "secondario") {
@@ -534,5 +630,22 @@ export async function entra() {
   }
   preparaBarra(true)
   registraProfilo(data.session)
+  mostraTornaHome()
   return data.session
+}
+
+function mostraTornaHome() {
+  if (parametro("da") !== "home") return
+  const sinistra = document.querySelector("main .testata")?.firstElementChild
+  if (!sinistra || sinistra.querySelector(".torna-home")) return
+  const freccia = document.createElement("a")
+  freccia.className = "torna-home"
+  freccia.href = "index.html"
+  freccia.title = "Torna alla home"
+  freccia.setAttribute("aria-label", "Torna alla home")
+  freccia.innerHTML = `<svg viewBox="0 0 64 64" aria-hidden="true"><polygon points="16,32 50,12 50,52" fill="#111" stroke="#111" stroke-width="14" stroke-linejoin="round"/></svg>`
+  const titoli = document.createElement("div")
+  while (sinistra.firstChild) titoli.append(sinistra.firstChild)
+  sinistra.classList.add("con-torna")
+  sinistra.append(freccia, titoli)
 }

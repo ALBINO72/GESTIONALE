@@ -1,6 +1,6 @@
-// Pagina Clienti: legge e scrive la tabella clienti.
+// Pagina Clienti: elenco a tutto schermo. I nuovi clienti si creano da Lavori.
 import {
-  avviso, bottone, cella, chiedi, collegamento, contesto, controlla, entra, indirizzo,
+  avviso, bottone, cellaFiltro, cercaCon, chiedi, collegamento, contesto, controlla, entra, indirizzo,
   parametro, rigaVuota, spiegaErrore, supabase, vuoto
 } from "./comune.js"
 
@@ -13,12 +13,9 @@ if (sessione) {
   const titoloForm = document.querySelector("#titolo-form")
   const cerca = document.querySelector("#cerca")
   const salvaBottone = form.querySelector("button[type=submit]")
-  const bottoneNuovo = document.querySelector("#nuovo")
   const filtroTipo = parametro("tipo")
   let elenco = []
 
-  bottoneNuovo.hidden = false
-  bottoneNuovo.addEventListener("click", apriNuovo)
   document.querySelector("#chiudi").addEventListener("click", () => modale.close())
   modale.addEventListener("click", (evento) => {
     if (evento.target === modale) modale.close()
@@ -52,7 +49,8 @@ if (sessione) {
       if (filtroTipo === "azienda" && cliente.tipo !== "azienda") return false
       if (filtroTipo === "privato" && cliente.tipo === "azienda") return false
       if (!ago) return true
-      return [cliente.nome, cliente.citta, cliente.telefono, cliente.email]
+      const tipo = cliente.tipo === "azienda" ? "Azienda" : "Privato"
+      return [cliente.nome, tipo, cliente.citta, cliente.telefono, cliente.email]
         .join(" ")
         .toLowerCase()
         .includes(ago)
@@ -63,7 +61,7 @@ if (sessione) {
     if (!righe.length) {
       rigaVuota(corpo, 5, elenco.length
         ? "Nessun cliente corrisponde alla ricerca."
-        : "Nessun cliente ancora. Premi Nuovo per aggiungerne uno.")
+        : "Nessun cliente ancora. Si aggiungono da Nuovo lavoro.")
       return
     }
     corpo.replaceChildren()
@@ -77,21 +75,18 @@ if (sessione) {
         collegamento("Preventivi", indirizzo("offerte.html", { cliente: cliente.id })),
         bottone("Elimina", () => elimina(cliente), "pericolo")
       )
+      const filtraTesto = cercaCon(cerca)
+      const attivo = (testo) => cerca.value.trim() === String(testo ?? "").trim() && String(testo ?? "").trim() !== ""
+      const tipo = cliente.tipo === "azienda" ? "Azienda" : "Privato"
       tr.append(
-        cella(cliente.nome),
-        cella(cliente.tipo === "azienda" ? "Azienda" : "Privato"),
-        cella(cliente.telefono),
-        cella(cliente.citta),
+        cellaFiltro(cliente.nome, filtraTesto, attivo(cliente.nome)),
+        cellaFiltro(tipo, filtraTesto, attivo(tipo)),
+        cellaFiltro(cliente.telefono, filtraTesto, attivo(cliente.telefono)),
+        cellaFiltro(cliente.citta, filtraTesto, attivo(cliente.citta)),
         azioni
       )
       corpo.append(tr)
     }
-  }
-
-  function apriNuovo() {
-    pulisci()
-    modale.showModal()
-    form.nome.focus()
   }
 
   function compila(cliente) {
@@ -108,6 +103,7 @@ if (sessione) {
     form.note.value = cliente.note || ""
     titoloForm.textContent = "Modifica cliente"
     salvaBottone.textContent = "Aggiorna"
+    avvisoModale("")
     modale.showModal()
     form.nome.focus()
   }
@@ -115,8 +111,8 @@ if (sessione) {
   function pulisci() {
     campoId.value = ""
     form.reset()
-    titoloForm.textContent = "Nuovo cliente"
-    salvaBottone.textContent = "Salva"
+    titoloForm.textContent = "Modifica cliente"
+    salvaBottone.textContent = "Aggiorna"
     avvisoModale("")
   }
 
@@ -146,15 +142,11 @@ if (sessione) {
       citta: vuoto(form.citta.value),
       note: vuoto(form.note.value)
     }
+    if (!campoId.value) return
     salvaBottone.disabled = true
     try {
-      if (campoId.value) {
-        controlla(await supabase.from("clienti").update(dati).eq("id", campoId.value))
-        avviso("Cliente aggiornato.")
-      } else {
-        controlla(await supabase.from("clienti").insert(dati))
-        avviso("Cliente salvato.")
-      }
+      controlla(await supabase.from("clienti").update(dati).eq("id", campoId.value))
+      avviso("Cliente aggiornato.")
       modale.close()
     } catch (errore) {
       avvisoModale(spiegaErrore(errore))
@@ -164,7 +156,7 @@ if (sessione) {
   }
 
   async function elimina(cliente) {
-    if (!chiedi(`Eliminare ${cliente.nome}? I cantieri collegati vengono eliminati. Se c'è una fattura, l'operazione viene rifiutata.`)) return
+    if (!await chiedi(`Eliminare ${cliente.nome}? I cantieri collegati vengono eliminati. Se c'è una fattura, l'operazione viene rifiutata.`)) return
     try {
       controlla(await supabase.from("clienti").delete().eq("id", cliente.id))
       avviso("Cliente eliminato.")

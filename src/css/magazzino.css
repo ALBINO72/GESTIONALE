@@ -26,6 +26,29 @@ body[data-pagina="magazzino"] main {
 .filtri .nuovo {
   background: var(--acqua);
   color: white;
+  white-space: nowrap;
+}
+
+.scelta-con-nuovo {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+  align-items: end;
+}
+
+.scelta-con-nuovo > button {
+  white-space: nowrap;
+}
+
+.fornitore-scelto {
+  margin: 0;
+  color: var(--muted);
+}
+
+.gruppo-acquisto {
+  display: grid;
+  grid-template-columns: 1.1fr 0.7fr 1fr 0.9fr;
+  gap: 12px;
 }
 
 .testata {
@@ -65,22 +88,7 @@ body[data-pagina="magazzino"] main {
 .pill.carico { background: #e5f4ea; color: var(--ok); }
 .pill.scarico { background: #fff1e6; color: #8a4b12; }
 
-.anagrafica {
-  margin: 4px 0 8px;
-  padding: 12px;
-  border: 1px solid var(--linea);
-  border-radius: 12px;
-  background: #f7f3ea;
-}
-
-.anagrafica h3 {
-  margin: 0 0 4px;
-  font-size: 1rem;
-}
-
-.anagrafica .muted { margin: 0 0 10px; }
-
-#modale,
+dialog.modale,
 #modale-uso,
 #modale-prezzi {
   width: min(640px, calc(100% - 24px));
@@ -92,6 +100,10 @@ body[data-pagina="magazzino"] main {
   box-shadow: var(--ombra);
 }
 
+dialog.modale-sopra {
+  width: min(560px, calc(100% - 24px));
+}
+
 #modale-uso {
   width: min(760px, calc(100% - 24px));
 }
@@ -100,13 +112,17 @@ body[data-pagina="magazzino"] main {
   width: min(1040px, calc(100% - 24px));
 }
 
-#modale::backdrop,
+dialog.modale::backdrop,
 #modale-uso::backdrop,
 #modale-prezzi::backdrop {
   background: rgba(27, 40, 48, 0.45);
 }
 
-#modale form,
+dialog.modale-sopra::backdrop {
+  background: rgba(27, 40, 48, 0.62);
+}
+
+dialog.modale form,
 #modale-uso .corpo,
 #modale-prezzi .corpo {
   padding: 20px;

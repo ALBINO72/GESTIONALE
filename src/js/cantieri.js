@@ -1,6 +1,6 @@
-// Pagina Cantieri: elenco a tutta pagina. Se arrivi da un cliente, vedi solo i suoi.
+// Pagina Cantieri: elenco a tutta pagina. I nuovi cantieri si creano da Lavori.
 import {
-  avviso, bottone, cella, chiedi, collegamento, contesto, controlla, entra,
+  agganciaFiltro, avviso, bottone, cellaFiltro, cercaCon, chiedi, collegamento, contesto, controlla, entra,
   parametro, pillola, riempiSelect, rigaVuota, spiegaErrore, STATI_CANTIERE, supabase, uno, vuoto
 } from "./comune.js"
 
@@ -13,22 +13,13 @@ if (sessione) {
   const titoloForm = document.querySelector("#titolo-form")
   const titoloPagina = document.querySelector("h1")
   const cerca = document.querySelector("#cerca")
-  const filtroStatoSelect = document.querySelector("#filtro-stato")
+  const pulsantiStato = [...document.querySelectorAll(".filtri-stato button")]
   const salvaBottone = form.querySelector("button[type=submit]")
-  const bottoneNuovo = document.querySelector("#nuovo")
   const filtroCliente = parametro("cliente")
   let filtroStato = parametro("stato")
   let elenco = []
   let clienti = []
 
-  if ([...filtroStatoSelect.options].some((opzione) => opzione.value === filtroStato)) {
-    filtroStatoSelect.value = filtroStato
-  } else {
-    filtroStatoSelect.value = ""
-  }
-
-  bottoneNuovo.hidden = false
-  bottoneNuovo.addEventListener("click", apriNuovo)
   document.querySelector("#chiudi").addEventListener("click", () => modale.close())
   modale.addEventListener("click", (evento) => {
     if (evento.target === modale) modale.close()
@@ -39,24 +30,29 @@ if (sessione) {
   })
   form.addEventListener("submit", salva)
   cerca.addEventListener("input", () => disegna(filtra(cerca.value)))
-  filtroStatoSelect.addEventListener("change", () => {
-    filtroStato = filtroStatoSelect.value
-    aggiornaFreccia()
-    aggiornaTitolo()
-    disegna(filtra(cerca.value))
-  })
-  aggiornaFreccia()
+  for (const pulsante of pulsantiStato) {
+    pulsante.addEventListener("click", () => applicaStato(pulsante.dataset.stato))
+  }
+  aggiornaPulsanti()
   await prepara()
 
-  function aggiornaFreccia() {
-    document.querySelector("#freccia-stato").classList.toggle("attivo", Boolean(filtroStato))
+  function applicaStato(stato) {
+    filtroStato = filtroStato === stato ? "" : stato
+    aggiornaPulsanti()
+    aggiornaTitolo()
+    disegna(filtra(cerca.value))
+  }
+
+  function aggiornaPulsanti() {
+    for (const pulsante of pulsantiStato) {
+      pulsante.classList.toggle("attivo", pulsante.dataset.stato === filtroStato)
+    }
   }
 
   async function prepara() {
     try {
       clienti = controlla(await supabase.from("clienti").select("id, nome").order("nome")) || []
       riempiSelect(form.cliente_id, clienti, (cliente) => cliente.nome, filtroCliente)
-      if (!clienti.length) salvaBottone.disabled = true
       aggiornaTitolo()
       await carica()
     } catch (errore) {
@@ -112,50 +108,48 @@ if (sessione) {
       const cliente = uno(cantiere.clienti)
       if (!statoVisibile(cantiere.stato)) return false
       if (!ago) return true
-      return `${cantiere.nome} ${cliente?.nome || ""}`.toLowerCase().includes(ago)
+      return `${cantiere.nome} ${cliente?.nome || ""} ${cantiere.citta || ""} ${cantiere.indirizzo || ""}`.toLowerCase().includes(ago)
     })
   }
 
   function disegna(righe) {
     if (!righe.length) {
       const vuotoElenco = filtroCliente
-        ? "Nessun cantiere per questo cliente. Premi Nuovo per aggiungerne uno."
-        : "Nessun cantiere ancora. Premi Nuovo per aggiungerne uno."
-      rigaVuota(corpo, 5, elenco.length ? "Nessun cantiere corrisponde alla ricerca." : vuotoElenco)
+        ? "Nessun cantiere per questo cliente. Si aggiungono da Nuovo lavoro."
+        : "Nessun cantiere ancora. Si aggiungono da Nuovo lavoro."
+      rigaVuota(corpo, 6, elenco.length ? "Nessun cantiere corrisponde alla ricerca." : vuotoElenco)
       return
     }
     corpo.replaceChildren()
     for (const cantiere of righe) {
       const tr = document.createElement("tr")
+      const filtraTesto = cercaCon(cerca)
+      const attivo = (testo) => {
+        const valore = String(testo ?? "").trim()
+        return valore !== "" && cerca.value.trim() === valore
+      }
+      const nomeCliente = uno(cantiere.clienti)?.nome
       const stato = document.createElement("td")
       stato.append(pillola(cantiere.stato, STATI_CANTIERE))
+      agganciaFiltro(stato, () => applicaStato(cantiere.stato), filtroStato === cantiere.stato)
       const azioni = document.createElement("td")
       azioni.className = "azioni-riga"
       azioni.append(
-        bottone("Modifica", () => compila(cantiere)),
         collegamento("Unità", `unita.html?cantiere=${cantiere.id}#cantiere=${cantiere.id}`),
+        bottone("Modifica", () => compila(cantiere)),
         collegamento("Usato", `usato.html?cantiere=${cantiere.id}`),
         bottone("Elimina", () => elimina(cantiere), "pericolo")
       )
       tr.append(
-        cella(cantiere.nome),
-        cella(uno(cantiere.clienti)?.nome),
-        cella(cantiere.citta),
+        cellaFiltro(cantiere.nome, filtraTesto, attivo(cantiere.nome)),
+        cellaFiltro(nomeCliente, filtraTesto, attivo(nomeCliente)),
+        cellaFiltro(cantiere.citta, filtraTesto, attivo(cantiere.citta)),
+        cellaFiltro(cantiere.indirizzo, filtraTesto, attivo(cantiere.indirizzo)),
         stato,
         azioni
       )
       corpo.append(tr)
     }
-  }
-
-  function apriNuovo() {
-    pulisci()
-    if (!clienti.length) {
-      avvisoModale("Prima inserisci un cliente.")
-      salvaBottone.disabled = true
-    }
-    modale.showModal()
-    form.nome.focus()
   }
 
   function compila(cantiere) {
@@ -178,9 +172,8 @@ if (sessione) {
     campoId.value = ""
     form.reset()
     if (filtroCliente) form.cliente_id.value = filtroCliente
-    titoloForm.textContent = "Nuovo cantiere"
-    salvaBottone.textContent = "Salva"
-    salvaBottone.disabled = clienti.length === 0
+    titoloForm.textContent = "Modifica cantiere"
+    salvaBottone.textContent = "Aggiorna"
     avvisoModale("")
   }
 
@@ -207,25 +200,21 @@ if (sessione) {
       stato: form.stato.value,
       note: vuoto(form.note.value)
     }
+    if (!campoId.value) return
     salvaBottone.disabled = true
     try {
-      if (campoId.value) {
-        controlla(await supabase.from("cantieri").update(dati).eq("id", campoId.value))
-        avviso("Cantiere aggiornato.")
-      } else {
-        controlla(await supabase.from("cantieri").insert(dati))
-        avviso("Cantiere salvato.")
-      }
+      controlla(await supabase.from("cantieri").update(dati).eq("id", campoId.value))
+      avviso("Cantiere aggiornato.")
       modale.close()
     } catch (errore) {
       avvisoModale(spiegaErrore(errore))
     } finally {
-      salvaBottone.disabled = clienti.length === 0
+      salvaBottone.disabled = false
     }
   }
 
   async function elimina(cantiere) {
-    if (!chiedi(`Eliminare il cantiere ${cantiere.nome}?`)) return
+    if (!await chiedi(`Eliminare il cantiere ${cantiere.nome}?`)) return
     try {
       controlla(await supabase.from("cantieri").delete().eq("id", cantiere.id))
       avviso("Cantiere eliminato.")

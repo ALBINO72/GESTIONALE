@@ -103,23 +103,23 @@ if (sessione && offertaId) {
         const domanda = Number(scheda?.revisione) > 0
           ? "Segnare la revisione come accettata?"
           : "Segnare il preventivo come accettato?"
-        if (!chiedi(domanda)) return
+        if (!await chiedi(domanda)) return
         await accettaOfferta(offertaId)
         avviso("Preventivo accettato.")
       }
       if (tipo === "revisione") {
-        if (!chiedi("Creare una revisione? Questo preventivo diventa Revisionato e si apre una nuova bozza.")) return
+        if (!await chiedi("Creare una revisione? Questo preventivo diventa Revisionato e si apre una nuova bozza.")) return
         const nuovaId = await nuovaRevisione(offertaId)
         location.href = indirizzo("computazione.html", { id: nuovaId })
         return
       }
       if (tipo === "rifiuta") {
-        if (!chiedi("Segnare il preventivo come rifiutato?")) return
+        if (!await chiedi("Segnare il preventivo come rifiutato?")) return
         await rifiutaOfferta(offertaId)
         avviso("Preventivo rifiutato.")
       }
       if (tipo === "riapri") {
-        if (!chiedi("Annullare l'accettazione e riaprire il preventivo?")) return
+        if (!await chiedi("Annullare l'accettazione e riaprire il preventivo?")) return
         await annullaAccettazione(offertaId)
         avviso("Accettazione annullata.")
       }
@@ -130,7 +130,7 @@ if (sessione && offertaId) {
   }
 
   async function creaFattura() {
-    if (!chiedi("Emettere la fattura da questo preventivo?")) return
+    if (!await chiedi("Emettere la fattura da questo preventivo?")) return
     try {
       const id = await emettiFattura(offertaId, document.querySelector("#data-fattura").value || oggi())
       location.href = indirizzo("fattura.html", { id })

@@ -1,6 +1,6 @@
 // Elenco di tutte le offerte, dalla più recente.
 import {
-  avviso, cella, collegamento, contesto, controlla, dataIt, entra, euro, indirizzo, numeroOfferta, offertaAccettata, parametro,
+  agganciaFiltro, avviso, cellaFiltro, cercaCon, collegamento, contesto, controlla, dataIt, entra, euro, indirizzo, numeroOfferta, offertaAccettata, parametro, sceltaCon,
   pillola, rigaVuota, spiegaErrore, STATI_OFFERTA, supabase, uno
 } from "./comune.js"
 import { totali } from "./totali.js"
@@ -69,7 +69,7 @@ if (sessione) {
       }
       if (!testoCerca) return true
       const pezzi = pezziOfferta(offerta)
-      const insieme = [pezzi.cantiere, pezzi.cliente, pezzi.lavoro].join(" ").toLowerCase()
+      const insieme = [numeroOfferta(offerta.numero, offerta.revisione), dataIt(offerta.data), pezzi.cantiere, pezzi.cliente, pezzi.lavoro, euro(totali(uno(offerta.computazioni)?.computazione_righe || [], offerta.iva_percentuale).totale)].join(" ").toLowerCase()
       return insieme.includes(testoCerca)
     })
     if (!righe.length) {
@@ -87,19 +87,28 @@ if (sessione) {
       const computazione = uno(offerta.computazioni)
       const conto = totali(computazione?.computazione_righe || [], offerta.iva_percentuale)
       const tr = document.createElement("tr")
+      const filtraTesto = cercaCon(cerca)
+      const attivo = (testo) => {
+        const valore = String(testo ?? "").trim()
+        return valore !== "" && cerca.value.trim() === valore
+      }
+      const numero = numeroOfferta(offerta.numero, offerta.revisione)
+      const data = dataIt(offerta.data)
+      const totale = euro(conto.totale)
       const stato = document.createElement("td")
       stato.append(pillola(offerta.stato, STATI_OFFERTA))
+      agganciaFiltro(stato, sceltaCon(filtro, offerta.stato), filtro.value === offerta.stato)
       const azioni = document.createElement("td")
       azioni.className = "azioni-riga"
       azioni.append(collegamento("Apri", indirizzo("offerta.html", { id: offerta.id }), ""))
       tr.append(
-        cella(numeroOfferta(offerta.numero, offerta.revisione)),
-        cella(dataIt(offerta.data)),
-        cella(pezzi.cantiere),
-        cella(pezzi.cliente),
-        cella(pezzi.lavoro),
+        cellaFiltro(numero, filtraTesto, attivo(numero)),
+        cellaFiltro(data, filtraTesto, attivo(data)),
+        cellaFiltro(pezzi.cantiere, filtraTesto, attivo(pezzi.cantiere)),
+        cellaFiltro(pezzi.cliente, filtraTesto, attivo(pezzi.cliente)),
+        cellaFiltro(pezzi.lavoro, filtraTesto, attivo(pezzi.lavoro)),
         stato,
-        cella(euro(conto.totale)),
+        cellaFiltro(totale, filtraTesto, attivo(totale)),
         azioni
       )
       corpo.append(tr)

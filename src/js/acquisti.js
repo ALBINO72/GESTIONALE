@@ -2,7 +2,7 @@
 // Uno stesso giorno e uno stesso fornitore formano un acquisto.
 // Apri mostra i prodotti; da lì puoi correggere una riga digitata male.
 import {
-  avviso, bottone, cella, chiedi, contesto, controlla, dataIt, entra, euro, indirizzo, parametro,
+  avviso, bottone, cella, cellaFiltro, cercaCon, chiedi, contesto, controlla, dataIt, entra, euro, indirizzo, parametro,
   quantita, rigaVuota, spiegaErrore, supabase, uno, vuoto
 } from "./comune.js"
 
@@ -112,7 +112,7 @@ if (sessione) {
         const prodotto = uno(riga.prodotti)
         return `${prodotto?.descrizione || ""} ${prodotto?.codice || ""}`
       }).join(" ")
-      return `${acquisto.fornitore} ${nomi}`.toLowerCase().includes(ago)
+      return `${acquisto.fornitore} ${nomi} ${dataIt(acquisto.data)} ${euro(spesaDi(acquisto))}`.toLowerCase().includes(ago)
     })
   }
 
@@ -133,10 +133,17 @@ if (sessione) {
         bottone("Elimina", () => elimina(acquisto), "pericolo")
       )
       const tr = document.createElement("tr")
+      const filtraTesto = cercaCon(cerca)
+      const attivo = (testo) => {
+        const valore = String(testo ?? "").trim()
+        return valore !== "" && cerca.value.trim() === valore
+      }
+      const data = dataIt(acquisto.data)
+      const spesa = euro(spesaDi(acquisto))
       tr.append(
-        cella(dataIt(acquisto.data)),
-        cella(acquisto.fornitore),
-        cella(euro(spesaDi(acquisto))),
+        cellaFiltro(data, filtraTesto, attivo(data)),
+        cellaFiltro(acquisto.fornitore, filtraTesto, attivo(acquisto.fornitore)),
+        cellaFiltro(spesa, filtraTesto, attivo(spesa)),
         azioni
       )
       corpo.append(tr)
@@ -233,7 +240,7 @@ if (sessione) {
   async function elimina(acquisto) {
     const quanti = acquisto.righe.length
     const cosa = quanti === 1 ? "questo acquisto" : `questo acquisto e i suoi ${quanti} prodotti`
-    if (!chiedi(`Eliminare ${cosa} di ${acquisto.fornitore} del ${dataIt(acquisto.data)}?`)) return
+    if (!await chiedi(`Eliminare ${cosa} di ${acquisto.fornitore} del ${dataIt(acquisto.data)}?`)) return
     try {
       controlla(await supabase.from("movimenti_magazzino").delete().in("id", acquisto.righe.map((riga) => riga.id)))
       avviso("Acquisto eliminato.")

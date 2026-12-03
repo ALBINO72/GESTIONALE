@@ -124,7 +124,7 @@ if (sessione && lavoroId) {
   }
 
   async function elimina() {
-    if (!chiedi("Eliminare questo lavoro?")) return
+    if (!await chiedi("Eliminare questo lavoro?")) return
     try {
       controlla(await supabase.from("lavori").delete().eq("id", lavoroId))
       location.href = "lavori.html"

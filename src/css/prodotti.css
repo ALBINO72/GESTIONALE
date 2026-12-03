@@ -23,11 +23,6 @@ body[data-pagina="prodotti"] main {
   align-items: center;
 }
 
-.filtri .nuovo {
-  background: var(--acqua);
-  color: white;
-}
-
 .testata {
   display: flex;
   flex-wrap: wrap;

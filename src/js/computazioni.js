@@ -1,7 +1,7 @@
 // Elenco delle computazioni di un lavoro. Nuovo ne prepara una, Modifica apre quella scelta.
 import { DITTA } from "./config.js"
 import {
-  avviso, cella, collegamento, controlla, entra, indirizzo, numeroOfferta, offertaAccettata, parametro,
+  agganciaFiltro, avviso, cellaFiltro, cercaCon, collegamento, controlla, entra, indirizzo, numeroOfferta, offertaAccettata, parametro,
   pillola, rigaVuota, spiegaErrore, STATI_COMPUTAZIONE, STATI_OFFERTA, supabase, uno, vuoto
 } from "./comune.js"
 import { nuovaComputazione } from "./flusso.js"
@@ -76,7 +76,10 @@ if (sessione) {
   function filtra(testo) {
     const ago = testo.trim().toLowerCase()
     if (!ago) return elenco
-    return elenco.filter((voce) => voce.titolo.toLowerCase().includes(ago))
+    return elenco.filter((voce) => {
+      const nome = voce.revisione === 0 ? voce.titolo : `${voce.titolo} (n. ${voce.revisione})`
+      return `${nome} ${STATI_COMPUTAZIONE[voce.stato] || ""}`.toLowerCase().includes(ago)
+    })
   }
 
   function disegna(righe) {
@@ -89,8 +92,16 @@ if (sessione) {
     corpo.replaceChildren()
     for (const voce of righe) {
       const tr = document.createElement("tr")
+      const filtraTesto = cercaCon(cerca)
+      const attivo = (testo) => {
+        const valore = String(testo ?? "").trim()
+        return valore !== "" && cerca.value.trim() === valore
+      }
+      const nome = voce.revisione === 0 ? voce.titolo : `${voce.titolo} (n. ${voce.revisione})`
+      const etichettaStato = STATI_COMPUTAZIONE[voce.stato] || voce.stato
       const stato = document.createElement("td")
       stato.append(pillola(voce.stato, STATI_COMPUTAZIONE))
+      agganciaFiltro(stato, () => filtraTesto(etichettaStato), attivo(etichettaStato))
       const offerta = uno(voce.offerte)
       const cellaOfferta = document.createElement("td")
       if (offerta) {
@@ -106,8 +117,7 @@ if (sessione) {
       azioni.className = "azioni-riga"
       const etichetta = voce.stato === "bozza" ? "Modifica" : "Apri"
       azioni.append(collegamento(etichetta, indirizzo("computazione.html", { id: voce.id }), ""))
-      const nome = voce.revisione === 0 ? voce.titolo : `${voce.titolo} (n. ${voce.revisione})`
-      tr.append(cella(nome), stato, cellaOfferta, azioni)
+      tr.append(cellaFiltro(nome, filtraTesto, attivo(nome)), stato, cellaOfferta, azioni)
       corpo.append(tr)
     }
   }

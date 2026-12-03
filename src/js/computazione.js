@@ -423,7 +423,7 @@ if (sessione && computazioneId) {
   }
 
   async function togli(riga) {
-    if (!chiedi(`Togliere ${riga.descrizione}?`)) return
+    if (!await chiedi(`Togliere ${riga.descrizione}?`)) return
     try {
       controlla(await supabase.from("computazione_righe").delete().eq("id", riga.id))
       await carica()
@@ -510,7 +510,7 @@ if (sessione && computazioneId) {
   }
 
   async function annullaBozza() {
-    if (!chiedi("Annullare questa bozza?")) return
+    if (!await chiedi("Annullare questa bozza?")) return
     try {
       const lavoroId = uno(computazione.lavori)?.id
       await eliminaBozza(computazioneId)

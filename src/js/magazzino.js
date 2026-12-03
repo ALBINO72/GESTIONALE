@@ -1,12 +1,9 @@
 // Magazzino: giacenze dei prodotti. I movimenti si vedono in Acquisti.
-// Nel carico scegli fornitore e prodotto. Al primo acquisto aggiorni anche l'anagrafica.
+// Nel carico scegli fornitore e prodotto; i nuovi si aggiungono con popup.
 import {
-  avviso, bottone, cella, contesto, controlla, dataIt, entra, euro, indirizzo, oggi, parametro,
+  avviso, bottone, cella, cellaFiltro, cercaCon, contesto, controlla, dataIt, entra, euro, indirizzo, oggi, parametro,
   quantita, riempiSelect, rigaVuota, spiegaErrore, supabase, uno, vuoto
 } from "./comune.js"
-
-const NUOVO_FORNITORE = "nuovo-fornitore"
-const NUOVO_PRODOTTO = "nuovo-prodotto"
 
 const sessione = await entra()
 if (sessione) {
@@ -14,21 +11,24 @@ if (sessione) {
   const modale = document.querySelector("#modale")
   const modaleUso = document.querySelector("#modale-uso")
   const modalePrezzi = document.querySelector("#modale-prezzi")
+  const modaleFornitore = document.querySelector("#modale-fornitore")
+  const formFornitore = document.querySelector("#modulo-fornitore")
+  const modaleProdotto = document.querySelector("#modale-prodotto")
+  const formProdotto = document.querySelector("#modulo-prodotto")
   const corpoGiacenze = document.querySelector("#giacenze")
   const corpoUso = document.querySelector("#uso-righe")
   const corpoPrezzi = document.querySelector("#prezzi-righe")
   const cerca = document.querySelector("#cerca")
   const salvaBottone = document.querySelector("#salva-movimento")
   const bottoneNuovo = document.querySelector("#nuovo")
-  const schedaFornitore = document.querySelector("#anagrafica-fornitore")
-  const schedaProdotto = document.querySelector("#anagrafica-prodotto")
+  const bottoneNuovoFornitore = document.querySelector("#nuovo-fornitore")
+  const bottoneNuovoProdotto = document.querySelector("#nuovo-prodotto")
   const filtroScorta = parametro("scorta")
   let movimenti = []
   let prodotti = []
   let fornitori = []
   let cantieri = []
   let lavori = []
-  let listinoToccato = false
   let scaricoRapido = false
 
   if (filtroScorta === "minima") {
@@ -47,9 +47,13 @@ if (sessione) {
 
   bottoneNuovo.hidden = false
   bottoneNuovo.addEventListener("click", apriNuovo)
+  bottoneNuovoFornitore.addEventListener("click", apriFornitore)
+  bottoneNuovoProdotto.addEventListener("click", apriProdotto)
   document.querySelector("#chiudi").addEventListener("click", () => modale.close())
   document.querySelector("#chiudi-uso").addEventListener("click", () => modaleUso.close())
   document.querySelector("#chiudi-prezzi").addEventListener("click", () => modalePrezzi.close())
+  document.querySelector("#chiudi-fornitore").addEventListener("click", () => modaleFornitore.close())
+  document.querySelector("#chiudi-prodotto").addEventListener("click", () => modaleProdotto.close())
   modale.addEventListener("click", (evento) => {
     if (evento.target === modale) modale.close()
   })
@@ -59,23 +63,31 @@ if (sessione) {
   modalePrezzi.addEventListener("click", (evento) => {
     if (evento.target === modalePrezzi) modalePrezzi.close()
   })
+  modaleFornitore.addEventListener("click", (evento) => {
+    if (evento.target === modaleFornitore) modaleFornitore.close()
+  })
+  modaleProdotto.addEventListener("click", (evento) => {
+    if (evento.target === modaleProdotto) modaleProdotto.close()
+  })
   modale.addEventListener("close", () => {
+    if (modaleFornitore.open) modaleFornitore.close()
+    if (modaleProdotto.open) modaleProdotto.close()
     scaricoRapido = false
     form.fornitore_id.disabled = false
     form.prodotto_id.disabled = false
     form.tipo.disabled = false
-    document.querySelector("#campo-tipo").hidden = false
-    document.querySelector("#titolo-modale").textContent = "Nuovo movimento"
+    bottoneNuovoFornitore.hidden = false
+    bottoneNuovoProdotto.hidden = false
+    document.querySelector("#titolo-modale").textContent = "Registra acquisto"
     salvaBottone.textContent = "Salva"
     carica()
   })
-  form.tipo.addEventListener("change", cambiaTipo)
   form.fornitore_id.addEventListener("change", cambiaFornitore)
   form.prodotto_id.addEventListener("change", cambiaProdotto)
   form.cantiere_id.addEventListener("change", riempiLavori)
-  form.prodotto_prezzo.addEventListener("input", () => { listinoToccato = true })
-  form.prezzo_acquisto.addEventListener("input", proponiListino)
   form.addEventListener("submit", salva)
+  formFornitore.addEventListener("submit", salvaFornitore)
+  formProdotto.addEventListener("submit", salvaProdotto)
   cerca.addEventListener("input", disegna)
   await prepara()
 
@@ -169,7 +181,9 @@ if (sessione) {
       .filter((riga) => passaScorta(riga))
       .filter((riga) => {
         if (!ago) return true
-        return `${riga.prodotto?.descrizione || ""} ${riga.prodotto?.codice || ""} ${riga.fornitore || ""}`
+        const pezzi = `${quantita(riga.pezzi)} ${riga.prodotto?.unita_misura || ""}`.trim()
+        const prezzo = riga.prezzo == null ? "" : euro(riga.prezzo)
+        return `${riga.prodotto?.descrizione || ""} ${riga.prodotto?.codice || ""} ${riga.fornitore || ""} ${pezzi} ${prezzo}`
           .toLowerCase()
           .includes(ago)
       })
@@ -180,7 +194,7 @@ if (sessione) {
         ? "Nessun prodotto in questa situazione."
         : (movimenti.length
           ? "Nessun prodotto corrisponde alla ricerca."
-          : "Nessuna giacenza ancora. Premi Nuovo per registrare un acquisto.")
+          : "Nessuna giacenza ancora. Premi Registra acquisto per il primo carico.")
       rigaVuota(corpoGiacenze, 5, messaggio)
       return
     }
@@ -190,22 +204,35 @@ if (sessione) {
       const azioni = document.createElement("td")
       azioni.className = "azioni-riga"
       const carichi = suoi.filter((movimento) => movimento.tipo === "carico")
+      const scarichi = suoi.filter((movimento) => movimento.tipo === "scarico")
       const scarica = bottone("Scarica", () => apriScarico(riga.id))
       if (riga.pezzi <= 0.0001) scarica.disabled = true
+      const vediUso = bottone("Vedi uso", () => apriUso(riga))
+      if (!scarichi.length) {
+        vediUso.disabled = true
+        vediUso.title = "Questo prodotto non è ancora stato usato."
+      }
       const vediPrezzi = bottone("Vedi prezzi", () => apriPrezzi(riga, carichi))
       if (carichi.length < 2) vediPrezzi.disabled = true
       azioni.append(
         scarica,
-        bottone("Vedi uso", () => apriUso(riga)),
+        vediUso,
         vediPrezzi,
         bottone("Acquisti", () => apriMovimenti(riga.id, suoi))
       )
       const tr = document.createElement("tr")
+      const filtraTesto = cercaCon(cerca)
+      const attivo = (testo) => {
+        const valore = String(testo ?? "").trim()
+        return valore !== "" && cerca.value.trim() === valore
+      }
+      const pezzi = `${quantita(riga.pezzi)} ${riga.prodotto?.unita_misura || ""}`.trim()
+      const prezzo = riga.prezzo == null ? "" : euro(riga.prezzo)
       tr.append(
-        cella(riga.prodotto?.descrizione),
-        cella(riga.fornitore),
-        cella(`${quantita(riga.pezzi)} ${riga.prodotto?.unita_misura || ""}`.trim()),
-        cella(riga.prezzo == null ? "" : euro(riga.prezzo)),
+        cellaFiltro(riga.prodotto?.descrizione, filtraTesto, attivo(riga.prodotto?.descrizione)),
+        cellaFiltro(riga.fornitore, filtraTesto, attivo(riga.fornitore)),
+        cellaFiltro(pezzi, filtraTesto, attivo(pezzi)),
+        cellaFiltro(prezzo, filtraTesto, attivo(prezzo)),
         azioni
       )
       corpoGiacenze.append(tr)
@@ -275,14 +302,14 @@ if (sessione) {
     form.reset()
     form.data.value = oggi()
     form.quantita.value = "1"
-    form.prodotto_attivo.checked = true
-    listinoToccato = false
     avvisoModale("")
     form.fornitore_id.disabled = false
     form.prodotto_id.disabled = false
+    form.tipo.value = "carico"
     form.tipo.disabled = false
-    document.querySelector("#campo-tipo").hidden = false
-    document.querySelector("#titolo-modale").textContent = "Nuovo movimento"
+    bottoneNuovoFornitore.hidden = false
+    bottoneNuovoProdotto.hidden = false
+    document.querySelector("#titolo-modale").textContent = "Registra acquisto"
     salvaBottone.textContent = "Salva"
     riempiFornitori()
     riempiProdotti()
@@ -310,12 +337,12 @@ if (sessione) {
     form.tipo.value = "scarico"
     form.data.value = oggi()
     form.quantita.value = "1"
-    listinoToccato = false
     avvisoModale("")
     document.querySelector("#titolo-modale").textContent = "Scarica dal magazzino"
-    document.querySelector("#campo-tipo").hidden = true
     form.tipo.disabled = true
     salvaBottone.textContent = "Scarica"
+    bottoneNuovoFornitore.hidden = true
+    bottoneNuovoProdotto.hidden = true
     riempiFornitori(prodotto.fornitore_id)
     form.fornitore_id.value = prodotto.fornitore_id
     form.fornitore_id.disabled = true
@@ -327,33 +354,19 @@ if (sessione) {
     form.quantita.focus()
   }
 
-  function cambiaTipo() {
-    if (form.tipo.value !== "carico") {
-      if (form.fornitore_id.value === NUOVO_FORNITORE) form.fornitore_id.value = ""
-      if (form.prodotto_id.value === NUOVO_PRODOTTO) form.prodotto_id.value = ""
-    }
-    aggiornaCampi()
-  }
-
   function cambiaFornitore() {
-    listinoToccato = false
     riempiProdotti()
-    if (eCarico() && form.fornitore_id.value === NUOVO_FORNITORE) {
-      form.prodotto_id.value = NUOVO_PRODOTTO
-    } else if (eCarico() && !prodottiDelFornitore().length && form.fornitore_id.value) {
-      form.prodotto_id.value = NUOVO_PRODOTTO
-    }
-    mostraAnagraficaFornitore()
     cambiaProdotto()
   }
 
   function cambiaProdotto() {
     const prodotto = prodottoScelto()
-    listinoToccato = false
     if (eCarico() && prodotto) {
       form.prezzo_acquisto.value = Number(prodotto.prezzo || 0).toFixed(2)
+      form.giacenza_minima.value = String(Number(prodotto.giacenza_minima ?? 5))
+    } else if (eCarico()) {
+      form.giacenza_minima.value = "5"
     }
-    mostraAnagraficaProdotto()
     aggiornaDisponibile()
   }
 
@@ -363,7 +376,7 @@ if (sessione) {
 
   function prodottiDelFornitore() {
     const id = form.fornitore_id.value
-    if (!id || id === NUOVO_FORNITORE) return []
+    if (!id) return []
     return prodotti.filter((prodotto) => prodotto.fornitore_id === id)
   }
 
@@ -371,55 +384,39 @@ if (sessione) {
     return prodotti.find((prodotto) => prodotto.id === form.prodotto_id.value) || null
   }
 
-  function fornitoreScelto() {
-    return fornitori.find((fornitore) => fornitore.id === form.fornitore_id.value) || null
-  }
-
-  function giaAcquistatoDalFornitore(fornitoreId) {
-    const ids = new Set(prodotti.filter((prodotto) => prodotto.fornitore_id === fornitoreId).map((prodotto) => prodotto.id))
-    return movimenti.some((movimento) => movimento.tipo === "carico" && ids.has(movimento.prodotto_id))
-  }
-
-  function giaAcquistatoProdotto(prodottoId) {
-    return movimenti.some((movimento) => movimento.tipo === "carico" && movimento.prodotto_id === prodottoId)
+  function nomeFornitore(fornitoreId) {
+    return fornitori.find((fornitore) => fornitore.id === fornitoreId)?.nome || ""
   }
 
   function riempiFornitori(selezionato = form.fornitore_id.value) {
     riempiSelect(form.fornitore_id, fornitori, (fornitore) => fornitore.nome, selezionato)
-    if (eCarico()) aggiungiVoce(form.fornitore_id, NUOVO_FORNITORE, "Nuovo fornitore...")
     if (selezionato) form.fornitore_id.value = selezionato
   }
 
   function riempiProdotti(selezionato = "") {
-    riempiSelect(form.prodotto_id, prodottiDelFornitore(), etichettaProdotto, selezionato)
-    if (eCarico() && form.fornitore_id.value) {
-      aggiungiVoce(form.prodotto_id, NUOVO_PRODOTTO, "Nuovo prodotto...")
-    }
-    if (selezionato) form.prodotto_id.value = selezionato
-  }
-
-  function aggiungiVoce(select, valore, testo) {
-    const opzione = document.createElement("option")
-    opzione.value = valore
-    opzione.textContent = testo
-    const dopo = select.options[1] || null
-    select.insertBefore(opzione, dopo)
+    const delFornitore = prodottiDelFornitore()
+    const scelta = selezionato || (delFornitore.length === 1 ? delFornitore[0].id : "")
+    riempiSelect(form.prodotto_id, delFornitore, etichettaProdotto, scelta)
+    bottoneNuovoProdotto.disabled = !eCarico() || !form.fornitore_id.value
   }
 
   function aggiornaCampi() {
     const carico = eCarico()
     document.querySelector("#campo-prezzo").hidden = !carico
+    document.querySelector("#campo-giacenza-minima").hidden = !carico
     document.querySelector("#campo-cantiere").hidden = carico
     document.querySelector("#campo-lavoro").hidden = carico
     form.prezzo_acquisto.required = carico
+    form.giacenza_minima.required = carico
     form.cantiere_id.required = !carico
     form.lavoro_id.required = !carico
+    bottoneNuovoFornitore.hidden = !carico
+    bottoneNuovoProdotto.hidden = !carico
+    bottoneNuovoProdotto.disabled = !carico || !form.fornitore_id.value
     if (!scaricoRapido) {
       riempiFornitori()
       riempiProdotti(form.prodotto_id.value)
     }
-    mostraAnagraficaFornitore()
-    mostraAnagraficaProdotto()
     aggiornaDisponibile()
     if (!carico) riempiLavori()
     if (!carico && !cantieri.length) avvisoModale("Prima inserisci un cantiere.")
@@ -447,68 +444,12 @@ if (sessione) {
     }
   }
 
-  function mostraAnagraficaFornitore() {
-    const id = form.fornitore_id.value
-    const nuovo = id === NUOVO_FORNITORE
-    const primaVolta = Boolean(id) && !nuovo && !giaAcquistatoDalFornitore(id)
-    const visibile = eCarico() && (nuovo || primaVolta)
-    schedaFornitore.hidden = !visibile
-    form.fornitore_nome.required = visibile
-    if (!visibile) return
-    document.querySelector("#titolo-fornitore").textContent = nuovo ? "Nuovo fornitore" : "Anagrafica fornitore"
-    document.querySelector("#testo-fornitore").textContent = nuovo
-      ? "Lo salvo in anagrafica insieme a questo carico."
-      : "È la prima volta che acquisti da questo fornitore. Controlla i dati: restano in anagrafica."
-    const fornitore = nuovo ? null : fornitoreScelto()
-    form.fornitore_nome.value = fornitore?.nome || ""
-    form.fornitore_partita_iva.value = fornitore?.partita_iva || ""
-    form.fornitore_telefono.value = fornitore?.telefono || ""
-    form.fornitore_email.value = fornitore?.email || ""
-    form.fornitore_indirizzo.value = fornitore?.indirizzo || ""
-    form.fornitore_citta.value = fornitore?.citta || ""
-    form.fornitore_note.value = fornitore?.note || ""
-  }
-
-  function mostraAnagraficaProdotto() {
-    const id = form.prodotto_id.value
-    const nuovo = id === NUOVO_PRODOTTO
-    const primaVolta = Boolean(id) && !nuovo && !giaAcquistatoProdotto(id)
-    const visibile = eCarico() && (nuovo || primaVolta)
-    schedaProdotto.hidden = !visibile
-    form.prodotto_descrizione.required = visibile
-    if (!visibile) return
-    document.querySelector("#titolo-prodotto").textContent = nuovo ? "Nuovo prodotto" : "Anagrafica prodotto"
-    document.querySelector("#testo-prodotto").textContent = nuovo
-      ? "Lo salvo nel listino di questo fornitore. Il prezzo di listino puoi copiarlo dal prezzo di acquisto."
-      : "È la prima volta che acquisti questo prodotto. Controlla il listino: resta in anagrafica."
-    const prodotto = nuovo ? null : prodottoScelto()
-    form.prodotto_codice.value = prodotto?.codice || ""
-    form.prodotto_descrizione.value = prodotto?.descrizione || ""
-    form.prodotto_unita.value = prodotto?.unita_misura || "pz"
-    form.prodotto_prezzo.value = prodotto ? Number(prodotto.prezzo || 0) : (form.prezzo_acquisto.value || "0")
-    form.prodotto_maggiorazione.value = prodotto ? Number(prodotto.maggiorazione || 0) : "0"
-    form.prodotto_giacenza_minima.value = prodotto ? Number(prodotto.giacenza_minima ?? 5) : "5"
-    form.prodotto_note.value = prodotto?.note || ""
-    form.prodotto_attivo.checked = prodotto ? Boolean(prodotto.attivo) : true
-    listinoToccato = !nuovo
-  }
-
-  function proponiListino() {
-    if (!eCarico() || form.prodotto_id.value !== NUOVO_PRODOTTO || listinoToccato) return
-    if (schedaProdotto.hidden) return
-    form.prodotto_prezzo.value = form.prezzo_acquisto.value || "0"
-  }
-
   function aggiornaDisponibile() {
     const prodotto = prodottoScelto()
     const elemento = document.querySelector("#disponibile")
-    if (form.prodotto_id.value === NUOVO_PRODOTTO) {
-      elemento.textContent = "Prodotto nuovo: non è ancora in magazzino."
-      return
-    }
     if (!prodotto) {
-      elemento.textContent = form.fornitore_id.value && form.fornitore_id.value !== NUOVO_FORNITORE
-        ? "Questo fornitore non ha ancora prodotti."
+      elemento.textContent = form.fornitore_id.value
+        ? "Questo fornitore non ha ancora prodotti. Premi Nuovo per aggiungerne uno."
         : ""
       return
     }
@@ -528,69 +469,97 @@ if (sessione) {
     elemento.textContent = testo
   }
 
-  function datiFornitore() {
-    return {
-      nome: form.fornitore_nome.value.trim(),
-      partita_iva: vuoto(form.fornitore_partita_iva.value),
-      telefono: vuoto(form.fornitore_telefono.value),
-      email: vuoto(form.fornitore_email.value),
-      indirizzo: vuoto(form.fornitore_indirizzo.value),
-      citta: vuoto(form.fornitore_citta.value),
-      note: vuoto(form.fornitore_note.value)
+  function avvisoPopup(elemento, testo) {
+    if (!testo) {
+      elemento.hidden = true
+      elemento.textContent = ""
+      return
     }
+    elemento.hidden = false
+    elemento.className = "avviso errore"
+    elemento.textContent = testo
   }
 
-  function datiProdotto(fornitoreId) {
-    return {
-      fornitore_id: fornitoreId,
-      codice: vuoto(form.prodotto_codice.value),
-      descrizione: form.prodotto_descrizione.value.trim(),
-      unita_misura: form.prodotto_unita.value || "pz",
-      prezzo: Number(form.prodotto_prezzo.value || 0),
-      maggiorazione: Number(form.prodotto_maggiorazione.value || 0),
-      giacenza_minima: Number(form.prodotto_giacenza_minima.value || 0),
-      note: vuoto(form.prodotto_note.value),
-      attivo: form.prodotto_attivo.checked
-    }
+  function apriFornitore() {
+    if (!eCarico()) return
+    formFornitore.reset()
+    avvisoPopup(document.querySelector("#avviso-fornitore"), "")
+    modaleFornitore.showModal()
+    formFornitore.nome.focus()
   }
 
-  async function risolviFornitore() {
-    if (!eCarico() || schedaFornitore.hidden) return form.fornitore_id.value
-    if (!form.fornitore_nome.value.trim()) {
-      throw new Error("Scrivi il nome del fornitore.")
+  function apriProdotto() {
+    if (!eCarico() || !form.fornitore_id.value) return
+    formProdotto.reset()
+    formProdotto.attivo.checked = true
+    formProdotto.prezzo.value = form.prezzo_acquisto.value || "0"
+    document.querySelector("#fornitore-scelto").textContent = `Fornitore: ${nomeFornitore(form.fornitore_id.value)}`
+    avvisoPopup(document.querySelector("#avviso-prodotto"), "")
+    modaleProdotto.showModal()
+    formProdotto.descrizione.focus()
+  }
+
+  async function salvaFornitore(evento) {
+    evento.preventDefault()
+    const bottone = formFornitore.querySelector("button[type=submit]")
+    const dati = {
+      nome: formFornitore.nome.value.trim(),
+      partita_iva: vuoto(formFornitore.partita_iva.value),
+      telefono: vuoto(formFornitore.telefono.value),
+      email: vuoto(formFornitore.email.value),
+      indirizzo: vuoto(formFornitore.indirizzo.value),
+      citta: vuoto(formFornitore.citta.value),
+      note: vuoto(formFornitore.note.value)
     }
-    if (form.fornitore_id.value === NUOVO_FORNITORE) {
-      const creato = controlla(await supabase.from("fornitori").insert(datiFornitore()).select("*").single())
+    bottone.disabled = true
+    try {
+      const creato = controlla(await supabase.from("fornitori").insert(dati).select("*").single())
       fornitori.push(creato)
       fornitori.sort((a, b) => a.nome.localeCompare(b.nome, "it"))
       riempiFornitori(creato.id)
-      riempiProdotti(form.prodotto_id.value)
-      return creato.id
+      riempiProdotti()
+      cambiaProdotto()
+      modaleFornitore.close()
+    } catch (errore) {
+      avvisoPopup(document.querySelector("#avviso-fornitore"), spiegaErrore(errore))
+    } finally {
+      bottone.disabled = false
     }
-    const id = form.fornitore_id.value
-    controlla(await supabase.from("fornitori").update(datiFornitore()).eq("id", id))
-    const trovato = fornitori.find((fornitore) => fornitore.id === id)
-    if (trovato) Object.assign(trovato, datiFornitore())
-    return id
   }
 
-  async function risolviProdotto(fornitoreId) {
-    if (!eCarico() || schedaProdotto.hidden) return form.prodotto_id.value
-    if (!form.prodotto_descrizione.value.trim()) {
-      throw new Error("Scrivi la descrizione del prodotto.")
+  async function salvaProdotto(evento) {
+    evento.preventDefault()
+    const bottone = formProdotto.querySelector("button[type=submit]")
+    const fornitoreId = form.fornitore_id.value
+    const dati = {
+      fornitore_id: fornitoreId,
+      codice: vuoto(formProdotto.codice.value),
+      descrizione: formProdotto.descrizione.value.trim(),
+      unita_misura: formProdotto.unita_misura.value || "pz",
+      prezzo: Number(formProdotto.prezzo.value || 0),
+      maggiorazione: Number(formProdotto.maggiorazione.value || 0),
+      giacenza_minima: Number(formProdotto.giacenza_minima.value || 0),
+      note: vuoto(formProdotto.note.value),
+      attivo: formProdotto.attivo.checked
     }
-    if (form.prodotto_id.value === NUOVO_PRODOTTO) {
-      const creato = controlla(await supabase.from("prodotti").insert(datiProdotto(fornitoreId)).select("id, fornitore_id, descrizione, codice, unita_misura, prezzo, maggiorazione, giacenza_minima, note, attivo, fornitori(nome)").single())
+    bottone.disabled = true
+    try {
+      const creato = controlla(await supabase.from("prodotti")
+        .insert(dati)
+        .select("id, fornitore_id, descrizione, codice, unita_misura, prezzo, maggiorazione, giacenza_minima, note, attivo, fornitori(nome)")
+        .single())
       prodotti.push(creato)
       prodotti.sort((a, b) => a.descrizione.localeCompare(b.descrizione, "it"))
       riempiProdotti(creato.id)
-      return creato.id
+      form.prezzo_acquisto.value = Number(creato.prezzo || 0).toFixed(2)
+      form.giacenza_minima.value = String(Number(creato.giacenza_minima ?? 5))
+      aggiornaDisponibile()
+      modaleProdotto.close()
+    } catch (errore) {
+      avvisoPopup(document.querySelector("#avviso-prodotto"), spiegaErrore(errore))
+    } finally {
+      bottone.disabled = false
     }
-    const id = form.prodotto_id.value
-    controlla(await supabase.from("prodotti").update(datiProdotto(fornitoreId)).eq("id", id))
-    const trovato = prodotti.find((prodotto) => prodotto.id === id)
-    if (trovato) Object.assign(trovato, datiProdotto(fornitoreId))
-    return id
   }
 
   async function salva(evento) {
@@ -626,8 +595,7 @@ if (sessione) {
     form.prodotto_id.disabled = false
     form.tipo.disabled = false
     try {
-      const fornitoreId = await risolviFornitore()
-      const prodottoId = await risolviProdotto(fornitoreId)
+      const prodottoId = form.prodotto_id.value
       const dati = {
         prodotto_id: prodottoId,
         data: form.data.value,
@@ -639,7 +607,13 @@ if (sessione) {
         note: vuoto(form.note.value)
       }
       controlla(await supabase.from("movimenti_magazzino").insert(dati))
-      avviso(carico ? "Carico registrato." : "Scarico registrato.")
+      if (carico) {
+        const minima = Number(form.giacenza_minima.value || 0)
+        controlla(await supabase.from("prodotti").update({ giacenza_minima: minima }).eq("id", prodottoId))
+        const prodotto = prodotti.find((voce) => voce.id === prodottoId)
+        if (prodotto) prodotto.giacenza_minima = minima
+      }
+      avviso(carico ? "Acquisto registrato." : "Scarico registrato.")
       scaricoRapido = false
       modale.close()
     } catch (errore) {
@@ -648,7 +622,7 @@ if (sessione) {
         form.prodotto_id.disabled = true
         form.tipo.disabled = true
       }
-      avvisoModale(errore?.message && !errore.code ? errore.message : spiegaErrore(errore))
+      avvisoModale(spiegaErrore(errore))
     } finally {
       salvaBottone.disabled = false
     }

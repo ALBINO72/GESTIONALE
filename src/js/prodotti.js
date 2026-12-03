@@ -1,6 +1,6 @@
 // Catalogo prodotti a tutto schermo. Il prezzo salvato qui è il listino.
 import {
-  avviso, bottone, cella, chiedi, contesto, controlla, entra, euro, parametro,
+  avviso, bottone, cellaFiltro, cercaCon, chiedi, contesto, controlla, entra, euro, parametro,
   riempiSelect, rigaVuota, spiegaErrore, supabase, uno, vuoto
 } from "./comune.js"
 
@@ -14,14 +14,11 @@ if (sessione) {
   const titoloPagina = document.querySelector("h1")
   const cerca = document.querySelector("#cerca")
   const salvaBottone = form.querySelector("button[type=submit]")
-  const bottoneNuovo = document.querySelector("#nuovo")
   const filtroFornitore = parametro("fornitore")
   let elenco = []
   let fornitori = []
   let puoSalvare = true
 
-  bottoneNuovo.hidden = false
-  bottoneNuovo.addEventListener("click", apriNuovo)
   document.querySelector("#chiudi").addEventListener("click", () => modale.close())
   modale.addEventListener("click", (evento) => {
     if (evento.target === modale) modale.close()
@@ -75,7 +72,7 @@ if (sessione) {
     if (!ago) return elenco
     return elenco.filter((prodotto) => {
       const fornitore = uno(prodotto.fornitori)
-      return `${prodotto.codice || ""} ${prodotto.descrizione} ${fornitore?.nome || ""}`.toLowerCase().includes(ago)
+      return `${prodotto.codice || ""} ${prodotto.descrizione} ${fornitore?.nome || ""} ${euro(prodotto.prezzo)}`.toLowerCase().includes(ago)
     })
   }
 
@@ -83,14 +80,20 @@ if (sessione) {
     if (!righe.length) {
       rigaVuota(corpo, 5, elenco.length
         ? "Nessun prodotto corrisponde alla ricerca."
-        : "Nessun prodotto ancora. Premi Nuovo per aggiungerne uno.")
+        : "Nessun prodotto ancora. Si aggiungono dal Magazzino.")
       return
     }
     corpo.replaceChildren()
     for (const prodotto of righe) {
       const tr = document.createElement("tr")
-      const descrizione = document.createElement("td")
-      descrizione.textContent = prodotto.descrizione
+      const filtraTesto = cercaCon(cerca)
+      const attivo = (testo) => {
+        const valore = String(testo ?? "").trim()
+        return valore !== "" && cerca.value.trim() === valore
+      }
+      const fornitore = uno(prodotto.fornitori)?.nome
+      const prezzo = euro(prodotto.prezzo)
+      const descrizione = cellaFiltro(prodotto.descrizione, filtraTesto, attivo(prodotto.descrizione))
       if (!prodotto.attivo) {
         const spento = document.createElement("span")
         spento.className = "pill"
@@ -104,21 +107,14 @@ if (sessione) {
         bottone("Elimina", () => elimina(prodotto), "pericolo")
       )
       tr.append(
-        cella(prodotto.codice),
+        cellaFiltro(prodotto.codice, filtraTesto, attivo(prodotto.codice)),
         descrizione,
-        cella(uno(prodotto.fornitori)?.nome),
-        cella(euro(prodotto.prezzo)),
+        cellaFiltro(fornitore, filtraTesto, attivo(fornitore)),
+        cellaFiltro(prezzo, filtraTesto, attivo(prezzo)),
         azioni
       )
       corpo.append(tr)
     }
-  }
-
-  function apriNuovo() {
-    pulisci()
-    if (!puoSalvare) avvisoModale("Prima inserisci un fornitore.", "info")
-    modale.showModal()
-    form.descrizione.focus()
   }
 
   function compila(prodotto) {
@@ -184,13 +180,9 @@ if (sessione) {
     }
     salvaBottone.disabled = true
     try {
-      if (campoId.value) {
-        controlla(await supabase.from("prodotti").update(dati).eq("id", campoId.value))
-        avviso("Prodotto aggiornato.")
-      } else {
-        controlla(await supabase.from("prodotti").insert(dati))
-        avviso("Prodotto salvato.")
-      }
+      if (!campoId.value) return
+      controlla(await supabase.from("prodotti").update(dati).eq("id", campoId.value))
+      avviso("Prodotto aggiornato.")
       modale.close()
     } catch (errore) {
       avvisoModale(spiegaErrore(errore))
@@ -200,7 +192,7 @@ if (sessione) {
   }
 
   async function elimina(prodotto) {
-    if (!chiedi(`Eliminare ${prodotto.descrizione}? I preventivi già fatti tengono il testo e il prezzo copiati.`)) return
+    if (!await chiedi(`Eliminare ${prodotto.descrizione}? I preventivi già fatti tengono il testo e il prezzo copiati.`)) return
     try {
       controlla(await supabase.from("prodotti").delete().eq("id", prodotto.id))
       avviso("Prodotto eliminato.")

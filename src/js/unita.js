@@ -1,6 +1,6 @@
 // Pagina Unità: elenco a tutta pagina. Se arrivi da un cantiere, vedi solo le sue.
 import {
-  avviso, bottone, cella, chiedi, collegamento, contesto, controlla, entra,
+  avviso, bottone, cellaFiltro, cercaCon, chiedi, collegamento, contesto, controlla, entra,
   parametro, riempiSelect, rigaVuota, spiegaErrore, supabase, TIPOLOGIE, uno, vuoto
 } from "./comune.js"
 
@@ -69,7 +69,8 @@ if (sessione) {
     if (!ago) return elenco
     return elenco.filter((unita) => {
       const cantiere = uno(unita.cantieri)
-      return `${unita.nome} ${cantiere?.nome || ""}`.toLowerCase().includes(ago)
+      const nome = `${unita.nome} (${TIPOLOGIE[unita.tipologia] || unita.tipologia})`
+      return `${nome} ${cantiere?.nome || ""} ${unita.piano || ""}`.toLowerCase().includes(ago)
     })
   }
 
@@ -91,10 +92,17 @@ if (sessione) {
         collegamento("Lavori", `lavori.html?unita=${unita.id}#unita=${unita.id}`),
         bottone("Elimina", () => elimina(unita), "pericolo")
       )
+      const filtraTesto = cercaCon(cerca)
+      const attivo = (testo) => {
+        const valore = String(testo ?? "").trim()
+        return valore !== "" && cerca.value.trim() === valore
+      }
+      const nome = `${unita.nome} (${TIPOLOGIE[unita.tipologia] || unita.tipologia})`
+      const cantiere = uno(unita.cantieri)?.nome
       tr.append(
-        cella(`${unita.nome} (${TIPOLOGIE[unita.tipologia] || unita.tipologia})`),
-        cella(uno(unita.cantieri)?.nome),
-        cella(unita.piano),
+        cellaFiltro(nome, filtraTesto, attivo(nome)),
+        cellaFiltro(cantiere, filtraTesto, attivo(cantiere)),
+        cellaFiltro(unita.piano, filtraTesto, attivo(unita.piano)),
         azioni
       )
       corpo.append(tr)
@@ -174,7 +182,7 @@ if (sessione) {
   }
 
   async function elimina(unita) {
-    if (!chiedi(`Eliminare l'unità ${unita.nome}?`)) return
+    if (!await chiedi(`Eliminare l'unità ${unita.nome}?`)) return
     try {
       controlla(await supabase.from("unita").delete().eq("id", unita.id))
       avviso("Unità eliminata.")

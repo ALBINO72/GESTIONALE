@@ -198,10 +198,18 @@ function riga(titolo, classe, carte) {
   return blocco
 }
 
+function conRitornoHome(href) {
+  const [pagina, hash = ""] = href.split("#")
+  const unisci = (base) => base.includes("da=home") ? base : `${base}${base.includes("?") ? "&" : "?"}da=home`
+  const query = unisci(pagina)
+  const ancora = hash ? unisci(hash.includes("?") ? hash : `?${hash}`) : ""
+  return ancora ? `${query}#${ancora.replace(/^\?/, "")}` : query
+}
+
 function scheda(href, numero, etichetta, soldi) {
   const link = document.createElement("a")
   link.className = "carta"
-  link.href = href
+  link.href = conRitornoHome(href)
   const forte = document.createElement("strong")
   forte.textContent = String(numero)
   const testo = document.createElement("span")

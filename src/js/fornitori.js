@@ -1,6 +1,6 @@
 // Pagina Fornitori: elenco a tutto schermo. Il modulo si apre nel riquadro.
 import {
-  avviso, bottone, cella, chiedi, collegamento, controlla, entra, indirizzo,
+  avviso, bottone, cellaFiltro, cercaCon, chiedi, collegamento, controlla, entra, indirizzo,
   rigaVuota, spiegaErrore, supabase, vuoto
 } from "./comune.js"
 
@@ -14,11 +14,8 @@ if (sessione) {
   const titoloForm = document.querySelector("#titolo-form")
   const cerca = document.querySelector("#cerca")
   const salvaBottone = form.querySelector("button[type=submit]")
-  const bottoneNuovo = document.querySelector("#nuovo")
   let elenco = []
 
-  bottoneNuovo.hidden = false
-  bottoneNuovo.addEventListener("click", apriNuovo)
   document.querySelector("#chiudi").addEventListener("click", () => modale.close())
   document.querySelector("#chiudi-scheda").addEventListener("click", () => scheda.close())
   modale.addEventListener("click", (evento) => {
@@ -47,14 +44,16 @@ if (sessione) {
   function filtra(testo) {
     const ago = testo.trim().toLowerCase()
     if (!ago) return elenco
-    return elenco.filter((fornitore) => `${fornitore.nome} ${fornitore.citta || ""}`.toLowerCase().includes(ago))
+    return elenco.filter((fornitore) => {
+      return `${fornitore.nome} ${fornitore.citta || ""} ${fornitore.telefono || ""} ${fornitore.email || ""}`.toLowerCase().includes(ago)
+    })
   }
 
   function disegna(righe) {
     if (!righe.length) {
       rigaVuota(corpo, 5, elenco.length
         ? "Nessun fornitore corrisponde alla ricerca."
-        : "Nessun fornitore ancora. Premi Nuovo per aggiungerne uno.")
+        : "Nessun fornitore ancora. Si aggiungono da Registra acquisto nel Magazzino.")
       return
     }
     corpo.replaceChildren()
@@ -68,21 +67,20 @@ if (sessione) {
         collegamento("Prodotti", indirizzo("prodotti.html", { fornitore: fornitore.id })),
         bottone("Elimina", () => elimina(fornitore), "pericolo")
       )
+      const filtraTesto = cercaCon(cerca)
+      const attivo = (testo) => {
+        const valore = String(testo ?? "").trim()
+        return valore !== "" && cerca.value.trim() === valore
+      }
       tr.append(
-        cella(fornitore.nome),
-        cella(fornitore.telefono),
-        cella(fornitore.email),
-        cella(fornitore.citta),
+        cellaFiltro(fornitore.nome, filtraTesto, attivo(fornitore.nome)),
+        cellaFiltro(fornitore.telefono, filtraTesto, attivo(fornitore.telefono)),
+        cellaFiltro(fornitore.email, filtraTesto, attivo(fornitore.email)),
+        cellaFiltro(fornitore.citta, filtraTesto, attivo(fornitore.citta)),
         azioni
       )
       corpo.append(tr)
     }
-  }
-
-  function apriNuovo() {
-    pulisci()
-    modale.showModal()
-    form.nome.focus()
   }
 
   function visualizza(fornitore) {
@@ -126,8 +124,8 @@ if (sessione) {
   function pulisci() {
     campoId.value = ""
     form.reset()
-    titoloForm.textContent = "Nuovo fornitore"
-    salvaBottone.textContent = "Salva"
+    titoloForm.textContent = "Modifica fornitore"
+    salvaBottone.textContent = "Aggiorna"
     avvisoModale("")
   }
 
@@ -154,15 +152,11 @@ if (sessione) {
       citta: vuoto(form.citta.value),
       note: vuoto(form.note.value)
     }
+    if (!campoId.value) return
     salvaBottone.disabled = true
     try {
-      if (campoId.value) {
-        controlla(await supabase.from("fornitori").update(dati).eq("id", campoId.value))
-        avviso("Fornitore aggiornato.")
-      } else {
-        controlla(await supabase.from("fornitori").insert(dati))
-        avviso("Fornitore salvato.")
-      }
+      controlla(await supabase.from("fornitori").update(dati).eq("id", campoId.value))
+      avviso("Fornitore aggiornato.")
       modale.close()
     } catch (errore) {
       avvisoModale(spiegaErrore(errore))
@@ -172,7 +166,7 @@ if (sessione) {
   }
 
   async function elimina(fornitore) {
-    if (!chiedi(`Eliminare ${fornitore.nome}? Se ha dei prodotti, eliminali prima.`)) return
+    if (!await chiedi(`Eliminare ${fornitore.nome}? Se ha dei prodotti, eliminali prima.`)) return
     try {
       controlla(await supabase.from("fornitori").delete().eq("id", fornitore.id))
       avviso("Fornitore eliminato.")

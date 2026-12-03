@@ -1,6 +1,6 @@
 // Elenco fatture, con quanto è già stato pagato.
 import {
-  avviso, cella, collegamento, controlla, dataIt, entra, euro, indirizzo, numeroFattura,
+  agganciaFiltro, avviso, cellaFiltro, cercaCon, collegamento, controlla, dataIt, entra, euro, indirizzo, numeroFattura,
   parametro, pillola, rigaVuota, spiegaErrore, STATI_FATTURA, supabase, uno
 } from "./comune.js"
 import { arrotonda, totali } from "./totali.js"
@@ -70,7 +70,15 @@ if (sessione) {
       }
       if (!testoCerca) return true
       const pezzi = pezziFattura(fattura)
-      const insieme = [pezzi.cliente, pezzi.lavoro].join(" ").toLowerCase()
+      const insieme = [
+        numeroFattura(fattura.numero, fattura.anno),
+        dataIt(fattura.data),
+        pezzi.cliente,
+        pezzi.lavoro,
+        STATI_FATTURA[fattura.stato] || "",
+        euro(totali(fattura.fattura_righe || [], fattura.iva_percentuale).totale),
+        euro(arrotonda((fattura.pagamenti || []).reduce((somma, pagamento) => somma + Number(pagamento.importo), 0)))
+      ].join(" ").toLowerCase()
       return insieme.includes(testoCerca)
     })
     if (!righe.length) {
@@ -85,18 +93,29 @@ if (sessione) {
       const conto = totali(fattura.fattura_righe || [], fattura.iva_percentuale)
       const pagato = arrotonda((fattura.pagamenti || []).reduce((somma, pagamento) => somma + Number(pagamento.importo), 0))
       const tr = document.createElement("tr")
+      const filtraTesto = cercaCon(cerca)
+      const attivo = (testo) => {
+        const valore = String(testo ?? "").trim()
+        return valore !== "" && cerca.value.trim() === valore
+      }
+      const numero = numeroFattura(fattura.numero, fattura.anno)
+      const data = dataIt(fattura.data)
+      const totale = euro(conto.totale)
+      const pagatoTesto = euro(pagato)
+      const etichettaStato = STATI_FATTURA[fattura.stato] || fattura.stato
       const stato = document.createElement("td")
       stato.append(pillola(fattura.stato, STATI_FATTURA))
+      agganciaFiltro(stato, () => filtraTesto(etichettaStato), attivo(etichettaStato))
       const azioni = document.createElement("td")
       azioni.className = "azioni-riga"
       azioni.append(collegamento("Apri", indirizzo("fattura.html", { id: fattura.id }), ""))
       tr.append(
-        cella(numeroFattura(fattura.numero, fattura.anno)),
-        cella(dataIt(fattura.data)),
-        cella(pezzi.cliente),
-        cella(pezzi.lavoro),
-        cella(euro(conto.totale)),
-        cella(euro(pagato)),
+        cellaFiltro(numero, filtraTesto, attivo(numero)),
+        cellaFiltro(data, filtraTesto, attivo(data)),
+        cellaFiltro(pezzi.cliente, filtraTesto, attivo(pezzi.cliente)),
+        cellaFiltro(pezzi.lavoro, filtraTesto, attivo(pezzi.lavoro)),
+        cellaFiltro(totale, filtraTesto, attivo(totale)),
+        cellaFiltro(pagatoTesto, filtraTesto, attivo(pagatoTesto)),
         stato,
         azioni
       )

@@ -149,6 +149,69 @@ body:has(> .barra) {
   line-height: 1.5;
 }
 
+#dialogo-conferma {
+  width: min(440px, calc(100% - 24px));
+  border: 0;
+  border-radius: 16px;
+  padding: 0;
+  background: var(--bianco);
+  color: var(--inchiostro);
+  box-shadow: var(--ombra);
+}
+
+#dialogo-conferma::backdrop {
+  background: rgba(27, 40, 48, 0.45);
+}
+
+#dialogo-conferma .conferma {
+  display: grid;
+  gap: 16px;
+  padding: 20px;
+}
+
+#dialogo-conferma h2,
+#dialogo-conferma .conferma-testo {
+  margin: 0;
+}
+
+#dialogo-conferma .conferma-testo {
+  white-space: pre-wrap;
+  line-height: 1.5;
+}
+
+#dialogo-conferma .azioni {
+  justify-content: flex-end;
+}
+
+.testata > .con-torna {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-width: 0;
+}
+
+.torna-home {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  min-height: 44px;
+  background: transparent;
+  border: 0;
+  text-decoration: none;
+  flex: 0 0 auto;
+}
+
+.torna-home svg {
+  width: 30px;
+  height: 30px;
+  display: block;
+}
+
+.torna-home:hover {
+  opacity: 0.65;
+}
+
 #esci {
   margin-top: auto;
   width: 100%;
@@ -319,6 +382,19 @@ th, td {
   text-align: left;
   border-bottom: 1px solid var(--linea);
   vertical-align: top;
+}
+
+td.cella-filtro {
+  cursor: pointer;
+}
+
+td.cella-filtro:hover {
+  box-shadow: inset 0 -2px 0 var(--acqua);
+}
+
+td.cella-filtro.is-filtro {
+  background: #d7efe8;
+  font-weight: 700;
 }
 
 th {

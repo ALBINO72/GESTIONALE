@@ -243,7 +243,7 @@ if (sessione && fatturaId) {
     const importo = Number(document.querySelector("#importo").value)
     const pagato = arrotonda((fattura.pagamenti || []).reduce((somma, pagamento) => somma + Number(pagamento.importo), 0))
     const resta = arrotonda((conto?.totale || 0) - pagato)
-    if (importo > resta + 0.009 && !chiedi(`L'importo è maggiore del resto (${euro(resta)}). Registrarlo lo stesso?`)) return
+    if (importo > resta + 0.009 && !await chiedi(`L'importo è maggiore del resto (${euro(resta)}). Registrarlo lo stesso?`)) return
     try {
       controlla(await supabase.from("pagamenti").insert({
         fattura_id: fatturaId,
@@ -261,7 +261,7 @@ if (sessione && fatturaId) {
   }
 
   async function togliPagamento(pagamento) {
-    if (!chiedi("Togliere questo pagamento?")) return
+    if (!await chiedi("Togliere questo pagamento?")) return
     try {
       controlla(await supabase.from("pagamenti").delete().eq("id", pagamento.id))
       await carica()
@@ -271,7 +271,7 @@ if (sessione && fatturaId) {
   }
 
   async function annulla() {
-    if (!chiedi("Annullare la fattura? Il numero resta occupato e non si riusa.")) return
+    if (!await chiedi("Annullare la fattura? Il numero resta occupato e non si riusa.")) return
     try {
       await annullaFattura(fatturaId)
       avviso("Fattura annullata.")

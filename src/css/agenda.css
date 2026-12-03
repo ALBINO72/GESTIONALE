@@ -542,6 +542,26 @@ body[data-pagina="agenda"] main {
   margin: 0;
 }
 
+.colonna-evidenzia {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.segna-evidenzia {
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #c62828;
+  color: white;
+  font-size: 0.75rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
 .testo {
   min-height: 44px;
   resize: vertical;
@@ -555,6 +575,22 @@ body[data-pagina="agenda"] main {
 .azioni-appunto button {
   min-height: 40px;
   padding: 8px 10px;
+}
+
+.azioni-appunto button.solo-icona {
+  width: 40px;
+  padding: 8px;
+}
+
+.azioni-appunto button.solo-icona svg {
+  width: 20px;
+  height: 20px;
+  display: block;
+}
+
+.azioni-appunto button[data-azione="google"] svg {
+  width: 22px;
+  height: 22px;
 }
 
 @media (max-width: 700px) {

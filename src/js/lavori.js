@@ -1,7 +1,7 @@
 // Elenco lavori a tutta pagina. Se arrivi da un'unità, vedi solo i suoi.
 // Computazioni apre l'elenco delle computazioni di quel lavoro.
 import {
-  avviso, bottone, cella, collegamento, contesto, controlla, dataIt, entra, indirizzo, oggi, parametro,
+  agganciaFiltro, avviso, bottone, cellaFiltro, cercaCon, collegamento, contesto, controlla, dataIt, entra, indirizzo, oggi, parametro,
   pillola, riempiSelect, rigaVuota, spiegaErrore, STATI_LAVORO, supabase, uno, vuoto
 } from "./comune.js"
 
@@ -14,69 +14,83 @@ if (sessione) {
   const titoloForm = document.querySelector("#titolo-form")
   const titoloPagina = document.querySelector("h1")
   const cerca = document.querySelector("#cerca")
-  const filtroCantiereSelect = document.querySelector("#filtro-cantiere")
-  const filtroUnitaSelect = document.querySelector("#filtro-unita")
-  const filtroStatoSelect = document.querySelector("#filtro-stato")
+  const pulsantiStato = [...document.querySelectorAll(".filtri-stato button")]
   const salvaBottone = form.querySelector("button[type=submit]")
   const bottoneNuovo = document.querySelector("#nuovo")
-  const filtroUnitaUrl = parametro("unita")
-  let filtroCantiere = ""
-  let filtroUnita = filtroUnitaUrl
+  const modaleCliente = document.querySelector("#modale-cliente")
+  const formCliente = document.querySelector("#modulo-cliente")
+  const modaleCantiere = document.querySelector("#modale-cantiere")
+  const formCantiere = document.querySelector("#modulo-cantiere")
+  const modaleUnita = document.querySelector("#modale-unita")
+  const formUnita = document.querySelector("#modulo-unita")
+  const filtroUnita = parametro("unita")
   let filtroStato = parametro("stato")
+  if (!STATI_LAVORO[filtroStato]) filtroStato = ""
   let elenco = []
+  let clienti = []
+  let cantieri = []
   let unita = []
 
-  if ([...filtroStatoSelect.options].some((opzione) => opzione.value === filtroStato)) {
-    filtroStatoSelect.value = filtroStato
-  } else {
-    filtroStato = ""
-    filtroStatoSelect.value = ""
-  }
-
-  bottoneNuovo.hidden = false
   bottoneNuovo.addEventListener("click", apriNuovo)
   document.querySelector("#chiudi").addEventListener("click", () => modale.close())
+  document.querySelector("#nuovo-cliente").addEventListener("click", apriCliente)
+  document.querySelector("#nuovo-cantiere").addEventListener("click", apriCantiere)
+  document.querySelector("#nuovo-unita").addEventListener("click", apriUnita)
+  document.querySelector("#chiudi-cliente").addEventListener("click", () => modaleCliente.close())
+  document.querySelector("#chiudi-cantiere").addEventListener("click", () => modaleCantiere.close())
+  document.querySelector("#chiudi-unita").addEventListener("click", () => modaleUnita.close())
   modale.addEventListener("click", (evento) => {
     if (evento.target === modale) modale.close()
   })
+  modaleCliente.addEventListener("click", (evento) => {
+    if (evento.target === modaleCliente) modaleCliente.close()
+  })
+  modaleCantiere.addEventListener("click", (evento) => {
+    if (evento.target === modaleCantiere) modaleCantiere.close()
+  })
+  modaleUnita.addEventListener("click", (evento) => {
+    if (evento.target === modaleUnita) modaleUnita.close()
+  })
   modale.addEventListener("close", () => {
+    if (modaleCliente.open) modaleCliente.close()
+    if (modaleCantiere.open) modaleCantiere.close()
+    if (modaleUnita.open) modaleUnita.close()
     pulisci()
     carica()
   })
   form.addEventListener("submit", salva)
+  formCliente.addEventListener("submit", salvaCliente)
+  formCantiere.addEventListener("submit", salvaCantiere)
+  formUnita.addEventListener("submit", salvaUnita)
+  form.cliente_id.addEventListener("change", () => aggiornaCantieri(""))
+  form.cantiere_id.addEventListener("change", () => aggiornaUnita(""))
   cerca.addEventListener("input", () => disegna(filtra(cerca.value)))
-  filtroCantiereSelect.addEventListener("change", () => {
-    filtroCantiere = filtroCantiereSelect.value
-    if (filtroUnita && !unitaDelCantiere(filtroCantiere).has(filtroUnita)) {
-      filtroUnita = ""
-      filtroUnitaSelect.value = ""
-    }
-    aggiornaFrecce()
-    aggiornaTitolo()
-    disegna(filtra(cerca.value))
-  })
-  filtroUnitaSelect.addEventListener("change", () => {
-    filtroUnita = filtroUnitaSelect.value
-    aggiornaFrecce()
-    aggiornaTitolo()
-    disegna(filtra(cerca.value))
-  })
-  filtroStatoSelect.addEventListener("change", () => {
-    filtroStato = filtroStatoSelect.value
-    aggiornaFrecce()
-    aggiornaTitolo()
-    disegna(filtra(cerca.value))
-  })
+  for (const pulsante of pulsantiStato) {
+    pulsante.addEventListener("click", () => applicaStato(pulsante.dataset.stato))
+  }
+  aggiornaPulsanti()
   await prepara()
+
+  function applicaStato(stato) {
+    filtroStato = filtroStato === stato ? "" : stato
+    aggiornaPulsanti()
+    aggiornaTitolo()
+    disegna(filtra(cerca.value))
+  }
+
+  function aggiornaPulsanti() {
+    for (const pulsante of pulsantiStato) {
+      pulsante.classList.toggle("attivo", pulsante.dataset.stato === filtroStato)
+    }
+  }
 
   async function prepara() {
     try {
-      unita = controlla(await supabase.from("unita").select("id, nome, cantieri(nome)").order("nome")) || []
-      riempiSelect(form.unita_id, unita, (voce) => {
-        const cantiere = uno(voce.cantieri)
-        return cantiere ? `${voce.nome} — ${cantiere.nome}` : voce.nome
-      }, filtroUnitaUrl)
-      if (!unita.length) salvaBottone.disabled = true
+      clienti = controlla(await supabase.from("clienti").select("id, nome").order("nome")) || []
+      cantieri = controlla(await supabase.from("cantieri").select("id, nome, cliente_id").order("nome")) || []
+      unita = controlla(await supabase.from("unita").select("id, nome, cantiere_id, cantieri(id, nome, cliente_id)").order("nome")) || []
+      riempiSelect(form.cliente_id, clienti, (cliente) => cliente.nome)
+      aggiornaCantieri("")
       await carica()
     } catch (errore) {
       avviso(spiegaErrore(errore), "errore")
@@ -86,60 +100,13 @@ if (sessione) {
   async function carica() {
     try {
       elenco = controlla(await supabase.from("lavori")
-        .select("*, unita(id, nome, cantieri(id, nome))")
+        .select("*, unita(id, nome, cantiere_id, cantieri(id, nome, cliente_id))")
         .order("data_richiesta", { ascending: false })) || []
-      riempiOpzioniFiltri()
-      if (filtroUnita && ![...filtroUnitaSelect.options].some((opzione) => opzione.value === filtroUnita)) {
-        filtroUnita = ""
-      }
-      filtroUnitaSelect.value = filtroUnita
-      filtroCantiereSelect.value = filtroCantiere
-      aggiornaFrecce()
       aggiornaTitolo()
       disegna(filtra(cerca.value))
     } catch (errore) {
       avviso(spiegaErrore(errore), "errore")
     }
-  }
-
-  function riempiOpzioniFiltri() {
-    const cantieri = new Map()
-    const unitaViste = new Map()
-    for (const lavoro of elenco) {
-      const voce = uno(lavoro.unita)
-      const cantiere = uno(voce?.cantieri)
-      if (cantiere?.id) cantieri.set(cantiere.id, cantiere.nome || "Senza nome")
-      if (voce?.id) unitaViste.set(voce.id, voce.nome || "Senza nome")
-    }
-    riempiOpzioni(filtroCantiereSelect, [...cantieri.entries()].sort((a, b) => a[1].localeCompare(b[1], "it")))
-    riempiOpzioni(filtroUnitaSelect, [...unitaViste.entries()].sort((a, b) => a[1].localeCompare(b[1], "it")))
-  }
-
-  function riempiOpzioni(select, voci) {
-    const attuale = select.value
-    select.replaceChildren()
-    const tutti = document.createElement("option")
-    tutti.value = ""
-    tutti.textContent = "Tutti"
-    select.append(tutti)
-    for (const [valore, testo] of voci) {
-      const opzione = document.createElement("option")
-      opzione.value = valore
-      opzione.textContent = testo
-      select.append(opzione)
-    }
-    if ([...select.options].some((opzione) => opzione.value === attuale)) select.value = attuale
-    else select.value = ""
-  }
-
-  function unitaDelCantiere(cantiereId) {
-    const ids = new Set()
-    if (!cantiereId) return ids
-    for (const lavoro of elenco) {
-      const voce = uno(lavoro.unita)
-      if (uno(voce?.cantieri)?.id === cantiereId && voce?.id) ids.add(voce.id)
-    }
-    return ids
   }
 
   function titoloStato(stato) {
@@ -150,17 +117,10 @@ if (sessione) {
     return ""
   }
 
-  function aggiornaFrecce() {
-    document.querySelector("#freccia-cantiere").classList.toggle("attivo", Boolean(filtroCantiere))
-    document.querySelector("#freccia-unita").classList.toggle("attivo", Boolean(filtroUnita))
-    document.querySelector("#freccia-stato").classList.toggle("attivo", Boolean(filtroStato))
-  }
-
   function aggiornaTitolo() {
     const scelta = unita.find((voce) => voce.id === filtroUnita)
-    const nomeCantiere = [...filtroCantiereSelect.options].find((opzione) => opzione.value === filtroCantiere)?.textContent
     const nomeStato = titoloStato(filtroStato)
-    if (!filtroUnita && !filtroCantiere && !filtroStato) {
+    if (!filtroUnita && !filtroStato) {
       titoloPagina.textContent = "Lavori"
       document.title = "Lavori · Albino"
       contesto("")
@@ -168,8 +128,6 @@ if (sessione) {
     }
     if (filtroUnita) {
       titoloPagina.textContent = scelta ? `Lavori di ${scelta.nome}` : "Lavori dell'unità"
-    } else if (filtroCantiere) {
-      titoloPagina.textContent = nomeCantiere ? `Lavori di ${nomeCantiere}` : "Lavori del cantiere"
     } else {
       titoloPagina.textContent = nomeStato ? `Lavori ${nomeStato}` : "Lavori"
     }
@@ -183,16 +141,15 @@ if (sessione) {
       const voce = uno(lavoro.unita)
       const cantiere = uno(voce?.cantieri)
       if (filtroStato && lavoro.stato !== filtroStato) return false
-      if (filtroCantiere && cantiere?.id !== filtroCantiere) return false
       if (filtroUnita && lavoro.unita_id !== filtroUnita) return false
       if (!ago) return true
-      return `${lavoro.titolo} ${cantiere?.nome || ""} ${voce?.nome || ""}`.toLowerCase().includes(ago)
+      return `${lavoro.titolo} ${cantiere?.nome || ""} ${voce?.nome || ""} ${dataIt(lavoro.data_richiesta)}`.toLowerCase().includes(ago)
     })
   }
 
   function disegna(righe) {
     if (!righe.length) {
-      const vuotoElenco = filtroUnita || filtroCantiere || filtroStato
+      const vuotoElenco = filtroUnita || filtroStato
         ? "Nessun lavoro con questo filtro."
         : "Nessun lavoro ancora. Premi Nuovo per aggiungerne uno."
       rigaVuota(corpo, 6, elenco.length ? "Nessun lavoro corrisponde alla ricerca." : vuotoElenco)
@@ -202,8 +159,16 @@ if (sessione) {
     for (const lavoro of righe) {
       const tr = document.createElement("tr")
       const voce = uno(lavoro.unita)
+      const cantiere = uno(voce?.cantieri)
+      const filtraTesto = cercaCon(cerca)
+      const attivo = (testo) => {
+        const valore = String(testo ?? "").trim()
+        return valore !== "" && cerca.value.trim() === valore
+      }
+      const data = dataIt(lavoro.data_richiesta)
       const stato = document.createElement("td")
       stato.append(pillola(lavoro.stato, STATI_LAVORO))
+      agganciaFiltro(stato, () => applicaStato(lavoro.stato), filtroStato === lavoro.stato)
       const azioni = document.createElement("td")
       azioni.className = "azioni-riga"
       azioni.append(
@@ -211,10 +176,10 @@ if (sessione) {
         collegamento("Preventivi", `computazioni.html?lavoro=${lavoro.id}#lavoro=${lavoro.id}`, "")
       )
       tr.append(
-        cella(dataIt(lavoro.data_richiesta)),
-        cella(lavoro.titolo),
-        cella(uno(voce?.cantieri)?.nome),
-        cella(voce?.nome),
+        cellaFiltro(data, filtraTesto, attivo(data)),
+        cellaFiltro(lavoro.titolo, filtraTesto, attivo(lavoro.titolo)),
+        cellaFiltro(cantiere?.nome, filtraTesto, attivo(cantiere?.nome)),
+        cellaFiltro(voce?.nome, filtraTesto, attivo(voce?.nome)),
         stato,
         azioni
       )
@@ -222,19 +187,48 @@ if (sessione) {
     }
   }
 
+  function nomeCliente(clienteId) {
+    return clienti.find((cliente) => cliente.id === clienteId)?.nome || ""
+  }
+
+  function nomeCantiere(cantiereId) {
+    return cantieri.find((cantiere) => cantiere.id === cantiereId)?.nome || ""
+  }
+
+  function aggiornaCantieri(selezionato = "") {
+    const delCliente = cantieri.filter((cantiere) => cantiere.cliente_id === form.cliente_id.value)
+    riempiSelect(form.cantiere_id, delCliente, (cantiere) => cantiere.nome, selezionato)
+    document.querySelector("#nuovo-cantiere").disabled = !form.cliente_id.value
+    aggiornaUnita("")
+  }
+
+  function aggiornaUnita(selezionato = "") {
+    const delCantiere = unita.filter((voce) => voce.cantiere_id === form.cantiere_id.value)
+    const scelta = selezionato || (delCantiere.length === 1 ? delCantiere[0].id : "")
+    riempiSelect(form.unita_id, delCantiere, (voce) => voce.nome, scelta)
+    document.querySelector("#nuovo-unita").disabled = !form.cantiere_id.value
+  }
+
   function apriNuovo() {
     pulisci()
-    if (!unita.length) {
-      avvisoModale("Prima inserisci un'unità.")
-      salvaBottone.disabled = true
+    const voce = unita.find((riga) => riga.id === filtroUnita)
+    const cantiere = uno(voce?.cantieri)
+    if (cantiere?.cliente_id) {
+      form.cliente_id.value = cantiere.cliente_id
+      aggiornaCantieri(cantiere.id || voce.cantiere_id)
+      aggiornaUnita(voce.id)
     }
     modale.showModal()
-    form.titolo.focus()
+    form.cliente_id.focus()
   }
 
   function compila(lavoro) {
+    const voce = uno(lavoro.unita)
+    const cantiere = uno(voce?.cantieri)
     campoId.value = lavoro.id
-    form.unita_id.value = lavoro.unita_id
+    form.cliente_id.value = cantiere?.cliente_id || ""
+    aggiornaCantieri(cantiere?.id || voce?.cantiere_id || "")
+    aggiornaUnita(lavoro.unita_id)
     form.titolo.value = lavoro.titolo || ""
     form.descrizione.value = lavoro.descrizione || ""
     form.stato.value = lavoro.stato || "possibile"
@@ -250,11 +244,144 @@ if (sessione) {
     campoId.value = ""
     form.reset()
     form.data_richiesta.value = oggi()
-    if (filtroUnita) form.unita_id.value = filtroUnita
+    aggiornaCantieri("")
     titoloForm.textContent = "Nuovo lavoro"
     salvaBottone.textContent = "Salva"
-    salvaBottone.disabled = unita.length === 0
+    salvaBottone.disabled = false
     avvisoModale("")
+  }
+
+  function avvisoPopup(elemento, testo) {
+    if (!testo) {
+      elemento.hidden = true
+      elemento.textContent = ""
+      return
+    }
+    elemento.hidden = false
+    elemento.className = "avviso errore"
+    elemento.textContent = testo
+  }
+
+  function apriCliente() {
+    formCliente.reset()
+    avvisoPopup(document.querySelector("#avviso-cliente"), "")
+    modaleCliente.showModal()
+    formCliente.nome.focus()
+  }
+
+  function apriCantiere() {
+    if (!form.cliente_id.value) return
+    formCantiere.reset()
+    document.querySelector("#cliente-scelto").textContent = `Cliente: ${nomeCliente(form.cliente_id.value)}`
+    avvisoPopup(document.querySelector("#avviso-cantiere"), "")
+    modaleCantiere.showModal()
+    formCantiere.nome.focus()
+  }
+
+  function apriUnita() {
+    if (!form.cantiere_id.value) return
+    formUnita.reset()
+    document.querySelector("#cantiere-scelto").textContent = `Cantiere: ${nomeCantiere(form.cantiere_id.value)}`
+    avvisoPopup(document.querySelector("#avviso-unita"), "")
+    modaleUnita.showModal()
+    formUnita.nome.focus()
+  }
+
+  async function salvaCliente(evento) {
+    evento.preventDefault()
+    const bottone = formCliente.querySelector("button[type=submit]")
+    const dati = {
+      nome: formCliente.nome.value.trim(),
+      tipo: formCliente.tipo.value,
+      codice_fiscale: vuoto(formCliente.codice_fiscale.value),
+      partita_iva: vuoto(formCliente.partita_iva.value),
+      telefono: vuoto(formCliente.telefono.value),
+      email: vuoto(formCliente.email.value),
+      indirizzo: vuoto(formCliente.indirizzo.value),
+      cap: vuoto(formCliente.cap.value),
+      citta: vuoto(formCliente.citta.value),
+      note: vuoto(formCliente.note.value)
+    }
+    bottone.disabled = true
+    try {
+      const creato = controlla(await supabase.from("clienti").insert(dati).select("id, nome").single())
+      clienti.push(creato)
+      clienti.sort((a, b) => a.nome.localeCompare(b.nome, "it"))
+      riempiSelect(form.cliente_id, clienti, (cliente) => cliente.nome, creato.id)
+      aggiornaCantieri("")
+      modaleCliente.close()
+    } catch (errore) {
+      avvisoPopup(document.querySelector("#avviso-cliente"), spiegaErrore(errore))
+    } finally {
+      bottone.disabled = false
+    }
+  }
+
+  async function salvaCantiere(evento) {
+    evento.preventDefault()
+    const bottone = formCantiere.querySelector("button[type=submit]")
+    const clienteId = form.cliente_id.value
+    const dati = {
+      cliente_id: clienteId,
+      nome: formCantiere.nome.value.trim(),
+      indirizzo: vuoto(formCantiere.indirizzo.value),
+      cap: vuoto(formCantiere.cap.value),
+      citta: vuoto(formCantiere.citta.value),
+      stato: formCantiere.stato.value,
+      note: vuoto(formCantiere.note.value)
+    }
+    bottone.disabled = true
+    try {
+      const creato = controlla(await supabase.from("cantieri").insert(dati).select("id, nome, cliente_id").single())
+      const unitaCreata = controlla(await supabase.from("unita").insert({
+        cantiere_id: creato.id,
+        nome: creato.nome,
+        tipologia: "appartamento"
+      }).select("id, nome, cantiere_id").single())
+      cantieri.push(creato)
+      cantieri.sort((a, b) => a.nome.localeCompare(b.nome, "it"))
+      unita.push({
+        ...unitaCreata,
+        cantieri: { id: creato.id, nome: creato.nome, cliente_id: creato.cliente_id }
+      })
+      aggiornaCantieri(creato.id)
+      aggiornaUnita(unitaCreata.id)
+      modaleCantiere.close()
+    } catch (errore) {
+      avvisoPopup(document.querySelector("#avviso-cantiere"), spiegaErrore(errore))
+    } finally {
+      bottone.disabled = false
+    }
+  }
+
+  async function salvaUnita(evento) {
+    evento.preventDefault()
+    const bottone = formUnita.querySelector("button[type=submit]")
+    const cantiereId = form.cantiere_id.value
+    const cantiere = cantieri.find((voce) => voce.id === cantiereId)
+    const dati = {
+      cantiere_id: cantiereId,
+      nome: formUnita.nome.value.trim(),
+      piano: vuoto(formUnita.piano.value),
+      tipologia: formUnita.tipologia.value,
+      note: vuoto(formUnita.note.value)
+    }
+    bottone.disabled = true
+    try {
+      const creata = controlla(await supabase.from("unita").insert(dati).select("id, nome, cantiere_id").single())
+      unita.push({
+        ...creata,
+        cantieri: cantiere
+          ? { id: cantiere.id, nome: cantiere.nome, cliente_id: cantiere.cliente_id }
+          : null
+      })
+      aggiornaUnita(creata.id)
+      modaleUnita.close()
+    } catch (errore) {
+      avvisoPopup(document.querySelector("#avviso-unita"), spiegaErrore(errore))
+    } finally {
+      bottone.disabled = false
+    }
   }
 
   function avvisoModale(testo, tipo = "errore") {
@@ -290,7 +417,7 @@ if (sessione) {
       }
     } catch (errore) {
       avvisoModale(spiegaErrore(errore))
-      salvaBottone.disabled = unita.length === 0
+      salvaBottone.disabled = false
     }
   }
 }
