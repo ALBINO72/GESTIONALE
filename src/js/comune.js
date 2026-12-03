@@ -331,6 +331,7 @@ function preparaBarra(utenteDentro) {
   }
   aggiornaTitoloFinestra()
   aggiornaBadgeAgenda()
+  preparaPanino()
   const esci = document.querySelector("#esci")
   if (esci) {
     esci.hidden = !utenteDentro
@@ -348,6 +349,50 @@ function preparaBarra(utenteDentro) {
       location.href = "login.html"
     }
   }
+}
+
+function preparaPanino() {
+  const barra = document.querySelector(".barra")
+  if (!barra || document.querySelector("#panino")) return
+  const bottone = document.createElement("button")
+  bottone.id = "panino"
+  bottone.type = "button"
+  bottone.className = "panino"
+  bottone.setAttribute("aria-label", "Apri il menu")
+  bottone.setAttribute("aria-expanded", "false")
+  bottone.innerHTML = "<span></span><span></span><span></span>"
+  bottone.addEventListener("click", () => {
+    const aperto = document.body.classList.toggle("menu-aperto")
+    bottone.setAttribute("aria-expanded", aperto ? "true" : "false")
+    bottone.setAttribute("aria-label", aperto ? "Chiudi il menu" : "Apri il menu")
+  })
+  barra.prepend(bottone)
+  document.querySelector("#menu")?.addEventListener("click", (evento) => {
+    if (!evento.target.closest("a")) return
+    document.body.classList.remove("menu-aperto")
+    bottone.setAttribute("aria-expanded", "false")
+    bottone.setAttribute("aria-label", "Apri il menu")
+  })
+  document.addEventListener("click", (evento) => {
+    if (!document.body.classList.contains("menu-aperto")) return
+    if (evento.target.closest(".barra")) return
+    document.body.classList.remove("menu-aperto")
+    bottone.setAttribute("aria-expanded", "false")
+    bottone.setAttribute("aria-label", "Apri il menu")
+  })
+  document.addEventListener("keydown", (evento) => {
+    if (evento.key !== "Escape") return
+    document.body.classList.remove("menu-aperto")
+    bottone.setAttribute("aria-expanded", "false")
+    bottone.setAttribute("aria-label", "Apri il menu")
+  })
+  window.addEventListener("resize", () => {
+    if (window.innerWidth > 860) {
+      document.body.classList.remove("menu-aperto")
+      bottone.setAttribute("aria-expanded", "false")
+      bottone.setAttribute("aria-label", "Apri il menu")
+    }
+  })
 }
 
 function aggiornaTitoloFinestra() {
@@ -394,6 +439,7 @@ export async function aggiornaBadgeAgenda() {
   badge.addEventListener("click", (evento) => {
     evento.preventDefault()
     evento.stopPropagation()
+    document.body.classList.remove("menu-aperto")
     apriElencoEvidenziati(data)
   })
   link.append(badge)

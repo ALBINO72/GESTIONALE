@@ -453,10 +453,16 @@ th {
   gap: 12px;
 }
 
+.panino {
+  display: none;
+}
+
 @media (max-width: 860px) {
   .due-colonne, .gruppo-stretto { grid-template-columns: 1fr; }
   main { width: min(1100px, calc(100% - 20px)); }
   .foglio { padding: 16px; }
+  .scheda { padding: 12px; }
+  table { font-size: 0.88rem; }
 
   body:has(> .barra) {
     padding-right: 0;
@@ -467,22 +473,86 @@ th {
     top: 0;
     right: auto;
     bottom: auto;
+    z-index: 40;
     width: auto;
-    height: auto;
+    height: 56px;
     flex-direction: row;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     align-items: center;
-    padding: 12px 16px;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 6px 12px;
+    overflow: visible;
+  }
+
+  .panino {
+    display: inline-flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 5px;
+    width: 44px;
+    min-height: 44px;
+    padding: 10px;
+    background: transparent;
+    color: white;
+  }
+
+  .panino span {
+    display: block;
+    width: 22px;
+    height: 2px;
+    border-radius: 2px;
+    background: white;
+    transition: transform 0.15s ease, opacity 0.15s ease;
+  }
+
+  body.menu-aperto .panino span:nth-child(1) {
+    transform: translateY(7px) rotate(45deg);
+  }
+
+  body.menu-aperto .panino span:nth-child(2) {
+    opacity: 0;
+  }
+
+  body.menu-aperto .panino span:nth-child(3) {
+    transform: translateY(-7px) rotate(-45deg);
   }
 
   #menu {
-    flex-direction: row;
-    flex-wrap: wrap;
-    flex: 1 1 auto;
+    display: none;
+  }
+
+  body.menu-aperto #menu {
+    display: flex;
+    position: fixed;
+    top: 56px;
+    right: 0;
+    bottom: 0;
+    z-index: 50;
+    width: min(280px, 88vw);
+    flex-direction: column;
+    flex-wrap: nowrap;
+    gap: 4px;
+    padding: 12px;
+    overflow: auto;
+    background: var(--acqua-scura);
+    box-shadow: var(--ombra);
+  }
+
+  body.menu-aperto::before {
+    content: "";
+    position: fixed;
+    z-index: 35;
+    top: 56px;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    background: rgba(27, 40, 48, 0.45);
   }
 
   #menu a {
-    border-radius: 999px;
+    border-radius: 10px;
+    width: 100%;
   }
 
   #esci {

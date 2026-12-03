@@ -82,8 +82,8 @@ La chiave privata sta in `src-tauri/chiavi/` e non va messa su GitHub.
 3. Quando fai una versione nuova, cambia `version` in `src-tauri/tauri.conf.json` e `VERSIONE` in `src/js/config.js`, poi:
 
 ```powershell
-git tag v0.1.2
-git push origin v0.1.2
+git tag v0.1.3
+git push origin v0.1.3
 ```
 
 GitHub crea l'installer. I programmi già installati, da Home > Controlla aggiornamenti, scaricano quella release.

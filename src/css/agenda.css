@@ -357,10 +357,109 @@ body[data-pagina="agenda"] main {
   text-overflow: ellipsis;
 }
 
+@media (max-width: 860px) {
+  .viste-riga {
+    flex-wrap: nowrap;
+    width: 100%;
+    gap: 4px;
+  }
+
+  .viste-riga > button,
+  .viste button {
+    flex: 0 0 auto;
+    min-height: 30px;
+    padding: 4px 6px;
+    font-size: 0.72rem;
+    line-height: 1.1;
+    white-space: nowrap;
+  }
+
+  .viste {
+    display: flex;
+    flex: 0 0 auto;
+    min-width: 0;
+  }
+}
+
 @media (max-width: 900px) {
   .lista.vista-settimana {
-    grid-template-columns: repeat(7, minmax(140px, 1fr));
+    grid-template-columns: repeat(7, minmax(120px, 1fr));
     overflow-x: auto;
+  }
+}
+
+@media (max-width: 700px) {
+  body[data-pagina="agenda"] main {
+    width: calc(100% - 16px);
+    margin-left: 8px;
+    margin-right: 8px;
+  }
+
+  .titolo-agenda h1 {
+    font-size: 1.45rem;
+  }
+
+  .data-lunga {
+    font-size: 0.92rem;
+    padding: 6px 10px;
+    white-space: normal;
+    text-align: center;
+  }
+
+  .lista-testa.is-giorno,
+  .lista-testa.is-periodo {
+    grid-template-columns: 1fr;
+    justify-items: center;
+    gap: 10px;
+  }
+
+  .lista-testa.is-giorno .testa-centro,
+  .lista-testa.is-giorno .data-gruppo,
+  .lista-testa.is-giorno #conteggio,
+  .lista-testa.is-periodo .testa-centro,
+  .lista-testa.is-periodo #conteggio,
+  .lista-testa.is-periodo #nav-settimana {
+    grid-column: 1;
+    justify-self: center;
+  }
+
+  .nome-giorno {
+    font-size: 0.68rem;
+  }
+
+  .cella-mese {
+    min-height: 64px;
+    padding: 3px;
+    gap: 2px;
+  }
+
+  .cella-mese strong {
+    font-size: 0.78rem;
+  }
+
+  .cella-mese span {
+    font-size: 0.62rem;
+  }
+
+  .colonna-giorno {
+    min-height: 180px;
+  }
+
+  #dialogo-nuovo,
+  #dialogo-evidenzia {
+    width: calc(100% - 16px);
+  }
+
+  #modulo-altro .griglia-altro {
+    grid-template-columns: 1fr;
+  }
+
+  #modulo-altro .altro-testo {
+    min-height: 180px;
+  }
+
+  #modulo-altro .altro-testo textarea {
+    min-height: 140px;
   }
 }
 
