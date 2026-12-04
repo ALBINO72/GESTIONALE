@@ -1,6 +1,6 @@
 {
   "name": "albino",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "private": true,
   "description": "Gestionale per una ditta di termoidraulica",
   "scripts": {

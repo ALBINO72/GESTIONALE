@@ -75,9 +75,117 @@ body[data-pagina="clienti"] main {
   overflow: auto;
 }
 
+/* Scheda che si apre solo dal telefono, toccando il nome. */
+#scheda {
+  width: min(420px, calc(100% - 24px));
+  border: 0;
+  border-radius: 16px;
+  padding: 0;
+  background: var(--bianco);
+  color: var(--inchiostro);
+  box-shadow: var(--ombra);
+}
+
+#scheda::backdrop {
+  background: rgba(27, 40, 48, 0.45);
+}
+
+#scheda .corpo {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px 16px 14px;
+  max-height: calc(100vh - 32px);
+}
+
+#scheda h2 {
+  margin: 0;
+  color: var(--acqua-scura);
+}
+
+#scheda dl {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  overflow: auto;
+  min-height: 0;
+}
+
+#scheda .coppia {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+#scheda dt {
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+#scheda dd {
+  margin: 0;
+  word-break: break-word;
+}
+
+#scheda .azioni-icone {
+  display: flex;
+  flex-wrap: nowrap;
+  justify-content: center;
+  gap: 10px;
+  margin: 0;
+  padding-top: 12px;
+  border-top: 1px solid rgba(14, 107, 103, 0.12);
+}
+
+#scheda .azioni-icone button,
+#scheda .azioni-icone .bottone {
+  width: 42px;
+  min-width: 42px;
+  height: 42px;
+  min-height: 42px;
+  padding: 0;
+  border-radius: 12px;
+  box-shadow: none;
+}
+
+#scheda .azioni-icone svg {
+  width: 18px;
+  height: 18px;
+  display: block;
+}
+
 @media (max-width: 860px) {
   .azioni-barra {
     grid-column: 2;
     grid-row: 1;
+  }
+
+  /* In elenco restano solo nome e telefono. Tipo, città e pulsanti stanno nel riquadro. */
+  body[data-pagina="clienti"] .elenco th:nth-child(2),
+  body[data-pagina="clienti"] .elenco td:nth-child(2),
+  body[data-pagina="clienti"] .elenco th:nth-child(4),
+  body[data-pagina="clienti"] .elenco td:nth-child(4),
+  body[data-pagina="clienti"] .elenco th:nth-child(5),
+  body[data-pagina="clienti"] .elenco td:nth-child(5) {
+    display: none;
+  }
+
+  body[data-pagina="clienti"] .elenco th:nth-child(3),
+  body[data-pagina="clienti"] .elenco td:nth-child(3) {
+    width: 1%;
+    white-space: nowrap;
+    text-align: right;
+  }
+
+  body[data-pagina="clienti"] td.apri-scheda {
+    color: var(--acqua-scura);
+    font-weight: 700;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
   }
 }

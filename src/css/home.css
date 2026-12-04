@@ -42,15 +42,6 @@ body[data-pagina="home"] main#contenuto {
   box-shadow: 0 8px 20px rgba(10, 78, 75, 0.05);
 }
 
-.titolo-home .occhiello {
-  margin: 0 0 1px;
-  color: var(--rame);
-  font-size: 0.7rem;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-}
-
 .titolo-home h1 {
   margin: 0;
   color: var(--acqua-scura);

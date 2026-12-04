@@ -30,8 +30,8 @@ if (sessione) {
 
 function prepara() {
   const utente = document.querySelector("#utente")
-  const nome = sessione.user.email || "Agenda personale e condivisa"
-  utente.textContent = `${nome} · i tuoi appunti e quelli condivisi con te`
+  const nome = sessione.user.email || ""
+  utente.textContent = nome ? `Utente · ${nome}` : "Utente"
 
   document.querySelector("#ieri").addEventListener("click", () => vaiAlGiorno(passo(-1)))
   document.querySelector("#domani").addEventListener("click", () => vaiAlGiorno(passo(1)))

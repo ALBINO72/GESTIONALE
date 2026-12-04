@@ -100,6 +100,27 @@ body:has(> .barra) .filtri-stato button.attivo {
   box-shadow: -8px 0 24px rgba(10, 78, 75, 0.18);
 }
 
+.logo-app {
+  display: flex;
+  justify-content: center;
+  flex: 0 0 auto;
+  margin-bottom: 4px;
+  text-decoration: none;
+}
+
+.logo-app img {
+  width: 84px;
+  height: 84px;
+  object-fit: cover;
+  border-radius: 16px;
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.22);
+}
+
+/* Sul computer il logo sta solo nella barra della finestra, non nel menu. */
+@media (min-width: 861px) {
+  .logo-app { display: none; }
+}
+
 #menu {
   display: flex;
   flex-direction: column;
@@ -665,13 +686,27 @@ dialog::backdrop {
     overflow: visible;
   }
 
+  .logo-app {
+    order: 1;
+    margin-bottom: 0;
+  }
+
+  .logo-app img {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    box-shadow: none;
+  }
+
   .panino {
+    order: 2;
     display: inline-flex;
     flex-direction: column;
     justify-content: center;
     gap: 5px;
     width: 44px;
     min-height: 44px;
+    margin-left: auto;
     padding: 10px;
     background: transparent;
     color: white;
@@ -736,7 +771,6 @@ dialog::backdrop {
   }
 
   #esci {
-    margin-top: 0;
-    width: auto;
+    display: none;
   }
 }

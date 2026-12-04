@@ -413,9 +413,24 @@ export function mostraConfigurazione() {
   `
 }
 
+function preparaLogo() {
+  const barra = document.querySelector(".barra")
+  if (!barra || barra.querySelector(".logo-app")) return
+  const link = document.createElement("a")
+  link.className = "logo-app"
+  link.href = "index.html"
+  link.setAttribute("aria-label", "Albino, vai al riepilogo")
+  const immagine = document.createElement("img")
+  immagine.src = "LOGO.png"
+  immagine.alt = ""
+  link.append(immagine)
+  barra.insertBefore(link, barra.querySelector("#menu"))
+}
+
 function preparaBarra(utenteDentro) {
   const menu = document.querySelector("#menu")
   if (!menu) return
+  preparaLogo()
   const pagina = document.body.dataset.pagina
   menu.replaceChildren()
   for (const [id, href, testo] of PAGINE) {

@@ -8,6 +8,27 @@ body {
 
 main { margin: 24px auto; }
 
+.logo-login {
+  display: none;
+}
+
+.nome-programma {
+  text-align: center;
+}
+
+@media (max-width: 860px) {
+  .logo-login {
+    display: block;
+    width: 112px;
+    height: 112px;
+    object-fit: cover;
+    border-radius: 20px;
+    margin: 0 auto;
+  }
+
+  .nome-programma { display: none; }
+}
+
 .login-scheda {
   max-width: 420px;
   margin: 0 auto;

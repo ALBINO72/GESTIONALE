@@ -1,24 +1,40 @@
 // Pagina Clienti: elenco a tutto schermo. I nuovi clienti si creano da Lavori.
 import {
-  avviso, bottone, cellaFiltro, cercaCon, chiedi, collegamento, contesto, controlla, entra, indirizzo,
+  avviso, bottone, cella, cellaFiltro, cercaCon, chiedi, collegamento, contesto, controlla, entra, indirizzo,
   parametro, rigaVuota, spiegaErrore, supabase, vuoto
 } from "./comune.js"
+
+const ICONA = {
+  modifica: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16.5V20h3.5L19 8.5 15.5 5 4 16.5zM16 4.5l3.5 3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>`,
+  cantieri: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V9l8-5 8 5v11M9 20v-6h6v6" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>`,
+  preventivi: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l5 5v13a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM14 3v6h6M8 13h8M8 17h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>`,
+  elimina: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V5h6v2M7 7l1 13h8l1-13M10 11v6M14 11v6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`
+}
 
 const sessione = await entra()
 if (sessione) {
   const form = document.querySelector("#modulo")
   const modale = document.querySelector("#modale")
+  const scheda = document.querySelector("#scheda")
   const corpo = document.querySelector("#righe")
   const campoId = document.querySelector("#id")
   const titoloForm = document.querySelector("#titolo-form")
   const cerca = document.querySelector("#cerca")
   const salvaBottone = form.querySelector("button[type=submit]")
   const filtroTipo = parametro("tipo")
+  const schermoStretto = window.matchMedia("(max-width: 860px)")
   let elenco = []
 
   document.querySelector("#chiudi").addEventListener("click", () => modale.close())
   modale.addEventListener("click", (evento) => {
     if (evento.target === modale) modale.close()
+  })
+  scheda.addEventListener("click", (evento) => {
+    if (evento.target === scheda) scheda.close()
+  })
+  schermoStretto.addEventListener("change", () => {
+    if (scheda.open) scheda.close()
+    disegna(filtra(cerca.value))
   })
   modale.addEventListener("close", () => {
     pulisci()
@@ -78,8 +94,11 @@ if (sessione) {
       const filtraTesto = cercaCon(cerca)
       const attivo = (testo) => cerca.value.trim() === String(testo ?? "").trim() && String(testo ?? "").trim() !== ""
       const tipo = cliente.tipo === "azienda" ? "Azienda" : "Privato"
+      const nome = schermoStretto.matches
+        ? cellaApri(cliente.nome, () => visualizza(cliente))
+        : cellaFiltro(cliente.nome, filtraTesto, attivo(cliente.nome))
       tr.append(
-        cellaFiltro(cliente.nome, filtraTesto, attivo(cliente.nome)),
+        nome,
         cellaFiltro(tipo, filtraTesto, attivo(tipo)),
         cellaFiltro(cliente.telefono, filtraTesto, attivo(cliente.telefono)),
         cellaFiltro(cliente.citta, filtraTesto, attivo(cliente.citta)),
@@ -87,6 +106,75 @@ if (sessione) {
       )
       corpo.append(tr)
     }
+  }
+
+  function cellaApri(testo, alClick) {
+    const td = cella(testo)
+    td.classList.add("apri-scheda")
+    td.tabIndex = 0
+    td.setAttribute("role", "button")
+    td.title = "Apri la scheda"
+    td.addEventListener("click", alClick)
+    td.addEventListener("keydown", (evento) => {
+      if (evento.key !== "Enter" && evento.key !== " ") return
+      evento.preventDefault()
+      alClick()
+    })
+    return td
+  }
+
+  function visualizza(cliente) {
+    document.querySelector("#scheda-titolo").textContent = cliente.nome || "Cliente"
+    const dati = document.querySelector("#scheda-dati")
+    dati.replaceChildren()
+    const tipo = cliente.tipo === "azienda" ? "Azienda" : "Privato"
+    voce(dati, "Tipo", tipo)
+    voce(dati, "Telefono", cliente.telefono)
+    voce(dati, "Email", cliente.email)
+    voce(dati, "Codice fiscale", cliente.codice_fiscale)
+    voce(dati, "Partita IVA", cliente.partita_iva)
+    voce(dati, "Indirizzo", cliente.indirizzo)
+    voce(dati, "CAP", cliente.cap)
+    voce(dati, "Città", cliente.citta)
+    voce(dati, "Note", cliente.note)
+    const azioniScheda = document.querySelector("#scheda-azioni")
+    azioniScheda.replaceChildren(
+      azioneIcona("Modifica", ICONA.modifica, () => {
+        scheda.close()
+        compila(cliente)
+      }),
+      azioneIcona("Cantieri", ICONA.cantieri, null, `cantieri.html?cliente=${cliente.id}#cliente=${cliente.id}`),
+      azioneIcona("Preventivi", ICONA.preventivi, null, indirizzo("offerte.html", { cliente: cliente.id })),
+      azioneIcona("Elimina", ICONA.elimina, () => elimina(cliente), "", "pericolo")
+    )
+    scheda.showModal()
+  }
+
+  function voce(dati, etichetta, valore) {
+    const coppia = document.createElement("div")
+    coppia.className = "coppia"
+    const titolo = document.createElement("dt")
+    titolo.textContent = etichetta
+    const testo = document.createElement("dd")
+    testo.textContent = valore || "—"
+    coppia.append(titolo, testo)
+    dati.append(coppia)
+  }
+
+  function azioneIcona(etichetta, svg, alClick, href = "", classe = "secondario") {
+    const elemento = href ? document.createElement("a") : document.createElement("button")
+    if (href) {
+      elemento.href = href
+      elemento.className = `bottone ${classe}`.trim()
+    } else {
+      elemento.type = "button"
+      elemento.className = classe
+      elemento.addEventListener("click", alClick)
+    }
+    elemento.title = etichetta
+    elemento.setAttribute("aria-label", etichetta)
+    elemento.innerHTML = svg
+    return elemento
   }
 
   function compila(cliente) {
@@ -159,6 +247,7 @@ if (sessione) {
     if (!await chiedi(`Eliminare ${cliente.nome}? I cantieri collegati vengono eliminati. Se c'è una fattura, l'operazione viene rifiutata.`)) return
     try {
       controlla(await supabase.from("clienti").delete().eq("id", cliente.id))
+      if (scheda.open) scheda.close()
       avviso("Cliente eliminato.")
       await carica()
     } catch (errore) {
