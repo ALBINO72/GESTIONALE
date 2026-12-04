@@ -287,32 +287,53 @@ body[data-pagina="home"] main#contenuto {
 }
 
 @media (max-width: 700px) {
+  /* Sul telefono la pagina scorre: ogni scheda è alta quanto il suo testo.
+     Sul PC resta la regola che fa stare tutto in un solo schermo. */
   body[data-pagina="home"] {
     height: auto;
     min-height: 100vh;
     overflow: auto;
   }
 
-  body[data-pagina="home"] main {
+  body[data-pagina="home"] main#contenuto {
     height: auto;
     margin-bottom: 24px;
   }
 
   #conteggi {
+    flex: none;
     grid-template-rows: none;
-    gap: 10px;
+    gap: 12px;
+    min-height: auto;
   }
 
   .blocco {
     grid-template-rows: auto auto;
+    height: auto;
+    min-height: auto;
+    gap: 8px;
+    padding: 10px 12px;
   }
 
   .riga {
     height: auto;
+    min-height: auto;
+    gap: 8px;
   }
 
   #conteggi .carta {
     height: auto;
+    min-height: auto;
+    padding: 12px 14px;
+  }
+
+  #conteggi .carta strong {
+    font-size: 1.35rem;
+  }
+
+  #conteggi .carta span,
+  #conteggi .carta em {
+    font-size: 0.92rem;
   }
 
   .testata {
