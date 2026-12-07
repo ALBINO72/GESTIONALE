@@ -39,3 +39,71 @@ body[data-pagina="offerte"] main {
 .filtri input {
   width: min(280px, 100%);
 }
+
+.filtri .nuovo {
+  white-space: nowrap;
+}
+
+dialog.modale {
+  width: min(640px, calc(100% - 24px));
+  border: 0;
+  border-radius: 16px;
+  padding: 0;
+  background: var(--bianco);
+  color: var(--inchiostro);
+  box-shadow: var(--ombra);
+}
+
+dialog.modale-sopra {
+  width: min(560px, calc(100% - 24px));
+}
+
+dialog.modale::backdrop {
+  background: rgba(27, 40, 48, 0.45);
+}
+
+dialog.modale-sopra::backdrop {
+  background: rgba(27, 40, 48, 0.62);
+}
+
+dialog.modale form {
+  padding: 20px;
+  max-height: calc(100vh - 48px);
+  overflow: auto;
+}
+
+.scelta-con-nuovo {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+  align-items: end;
+}
+
+.scelta-con-nuovo > button {
+  white-space: nowrap;
+}
+
+.cliente-scelto {
+  margin: 0;
+  color: var(--muted);
+}
+
+.riga-accettata {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin: 0;
+  color: var(--muted);
+}
+
+a.pulsantino {
+  min-height: 32px;
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: #e7eeed;
+  color: var(--inchiostro);
+  text-decoration: none;
+  font-size: 0.85rem;
+  box-shadow: none;
+}

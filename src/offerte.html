@@ -21,6 +21,7 @@
         <h1>Preventivi</h1>
       </div>
       <div class="filtri">
+        <button id="nuovo" class="nuovo" type="button">Nuovo</button>
         <label>Stato
           <select id="filtro">
             <option value="">Tutte</option>
@@ -59,6 +60,186 @@
       </div>
     </section>
   </main>
+  <dialog id="modale" class="modale">
+    <form id="modulo" class="modulo">
+      <h2>Nuovo preventivo</h2>
+      <p class="cliente-scelto">Scegli cliente, cantiere, unità e lavoro. Poi si apre la computazione, dove aggiungi i prodotti.</p>
+      <div class="scelta-con-nuovo">
+        <label>Cliente
+          <select name="cliente_id" required></select>
+        </label>
+        <button id="nuovo-cliente" class="secondario" type="button">Nuovo</button>
+      </div>
+      <div class="scelta-con-nuovo">
+        <label>Cantiere
+          <select name="cantiere_id" required></select>
+        </label>
+        <button id="nuovo-cantiere" class="secondario" type="button" disabled>Nuovo</button>
+      </div>
+      <div class="scelta-con-nuovo">
+        <label>Unità
+          <select name="unita_id" required></select>
+        </label>
+        <button id="nuovo-unita" class="secondario" type="button" disabled>Nuovo</button>
+      </div>
+      <div class="scelta-con-nuovo">
+        <label>Lavoro
+          <select name="lavoro_id" required></select>
+        </label>
+        <button id="nuovo-lavoro" class="secondario" type="button" disabled>Nuovo</button>
+      </div>
+      <p id="riga-accettata" class="riga-accettata" hidden>
+        <span>Questo lavoro ha già un'offerta accettata.</span>
+        <a id="vedi-accettata" class="pulsantino" href="#">Vedi offerta accettata</a>
+      </p>
+      <p id="avviso-modale" class="avviso" hidden></p>
+      <div class="azioni">
+        <button type="submit">Apri computazione</button>
+        <button id="chiudi" class="secondario" type="button">Chiudi</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="modale-cliente" class="modale modale-sopra">
+    <form id="modulo-cliente" class="modulo">
+      <h2>Nuovo cliente</h2>
+      <label>Nome
+        <input name="nome" required maxlength="200" autocomplete="organization">
+      </label>
+      <label>Tipo
+        <select name="tipo">
+          <option value="privato">Privato</option>
+          <option value="azienda">Azienda</option>
+        </select>
+      </label>
+      <div class="gruppo-stretto">
+        <label>Codice fiscale
+          <input name="codice_fiscale" maxlength="16" autocomplete="off">
+        </label>
+        <label>Partita IVA
+          <input name="partita_iva" maxlength="20" autocomplete="off">
+        </label>
+      </div>
+      <label>Telefono
+        <input name="telefono" type="tel" maxlength="40" autocomplete="tel">
+      </label>
+      <label>Email
+        <input name="email" type="email" maxlength="200" autocomplete="email">
+      </label>
+      <label>Indirizzo
+        <input name="indirizzo" maxlength="200" autocomplete="street-address">
+      </label>
+      <div class="gruppo-stretto">
+        <label>CAP
+          <input name="cap" maxlength="10" autocomplete="postal-code">
+        </label>
+        <label>Città
+          <input name="citta" maxlength="80" autocomplete="address-level2">
+        </label>
+      </div>
+      <label>Note
+        <textarea name="note" maxlength="2000"></textarea>
+      </label>
+      <p id="avviso-cliente" class="avviso" hidden></p>
+      <div class="azioni">
+        <button type="submit">Salva cliente</button>
+        <button id="chiudi-cliente" class="secondario" type="button">Chiudi</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="modale-cantiere" class="modale modale-sopra">
+    <form id="modulo-cantiere" class="modulo">
+      <h2>Nuovo cantiere</h2>
+      <p id="cliente-scelto" class="cliente-scelto"></p>
+      <label>Nome del cantiere
+        <input name="nome" required maxlength="200" placeholder="Via Roma 12">
+      </label>
+      <label>Stato
+        <select name="stato" required>
+          <option value="da_fare">Da fare</option>
+          <option value="in_corso">In corso</option>
+          <option value="chiuso">Chiuso</option>
+        </select>
+      </label>
+      <label>Indirizzo
+        <input name="indirizzo" maxlength="200">
+      </label>
+      <div class="gruppo-stretto">
+        <label>CAP
+          <input name="cap" maxlength="10">
+        </label>
+        <label>Città
+          <input name="citta" maxlength="80">
+        </label>
+      </div>
+      <label>Note
+        <textarea name="note" maxlength="2000"></textarea>
+      </label>
+      <p class="cliente-scelto">Salvando, creo anche un'unità con lo stesso nome, così puoi scegliere subito il lavoro.</p>
+      <p id="avviso-cantiere" class="avviso" hidden></p>
+      <div class="azioni">
+        <button type="submit">Salva cantiere</button>
+        <button id="chiudi-cantiere" class="secondario" type="button">Chiudi</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="modale-unita" class="modale modale-sopra">
+    <form id="modulo-unita" class="modulo">
+      <h2>Nuova unità</h2>
+      <p id="cantiere-scelto" class="cliente-scelto"></p>
+      <label>Nome
+        <input name="nome" required maxlength="200" placeholder="Interno 3">
+      </label>
+      <label>Piano
+        <input name="piano" maxlength="40" placeholder="2">
+      </label>
+      <label>Tipologia
+        <select name="tipologia">
+          <option value="appartamento">Appartamento</option>
+          <option value="villa">Villa</option>
+          <option value="negozio">Negozio</option>
+          <option value="ufficio">Ufficio</option>
+          <option value="centrale termica">Centrale termica</option>
+          <option value="altro">Altro</option>
+        </select>
+      </label>
+      <label>Note
+        <textarea name="note" maxlength="2000"></textarea>
+      </label>
+      <p id="avviso-unita" class="avviso" hidden></p>
+      <div class="azioni">
+        <button type="submit">Salva unità</button>
+        <button id="chiudi-unita" class="secondario" type="button">Chiudi</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="modale-lavoro" class="modale modale-sopra">
+    <form id="modulo-lavoro" class="modulo">
+      <h2>Nuovo lavoro</h2>
+      <p id="unita-scelta" class="cliente-scelto"></p>
+      <label>Titolo
+        <input name="titolo" required maxlength="200" placeholder="Sostituzione caldaia">
+      </label>
+      <label>Descrizione
+        <textarea name="descrizione" maxlength="4000"></textarea>
+      </label>
+      <label>Stato
+        <select name="stato" required>
+          <option value="possibile">Possibile</option>
+          <option value="da_fare">Da fare</option>
+          <option value="in_corso">In corso</option>
+          <option value="ultimato">Ultimato</option>
+        </select>
+      </label>
+      <label>Data richiesta
+        <input name="data_richiesta" type="date" required>
+      </label>
+      <p id="avviso-lavoro" class="avviso" hidden></p>
+      <div class="azioni">
+        <button type="submit">Salva lavoro</button>
+        <button id="chiudi-lavoro" class="secondario" type="button">Chiudi</button>
+      </div>
+    </form>
+  </dialog>
   <script type="module" src="js/offerte.js"></script>
 </body>
 </html>

@@ -10,7 +10,7 @@ export const SUPABASE_ANON_KEY = "sb_publishable_rGdb3ceW3YoTNeJmmYrE4g_lkzv3N80
 export const GOOGLE_CLIENT_ID = ""
 
 // Deve restare uguale a "version" in src-tauri/tauri.conf.json
-export const VERSIONE = "0.1.6"
+export const VERSIONE = "0.1.7"
 
 export const DITTA = {
   nome: "La tua ditta di termoidraulica",
