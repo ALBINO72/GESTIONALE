@@ -19,9 +19,9 @@ update lavori set stato = case
   when stato in ('completato', 'fatturato') then 'ultimato'
   else 'possibile'
 end
-where stato not in ('possibile', 'da_fare', 'in_corso', 'ultimato');
+where stato not in ('possibile', 'da_fare', 'in_corso', 'ultimato', 'annullato', 'sospeso', 'rifiutato');
 alter table lavori add constraint lavori_stato_check
-  check (stato in ('possibile', 'da_fare', 'in_corso', 'ultimato'));
+  check (stato in ('possibile', 'da_fare', 'in_corso', 'ultimato', 'annullato', 'sospeso', 'rifiutato'));
 alter table lavori alter column stato set default 'possibile';
 
 create or replace function public.emetti_offerta(p_computazione uuid, p_note text default null)

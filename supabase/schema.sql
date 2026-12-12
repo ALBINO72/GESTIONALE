@@ -64,7 +64,7 @@ create table lavori (
   titolo text not null check (length(trim(titolo)) > 0),
   descrizione text,
   stato text not null default 'possibile'
-    check (stato in ('possibile', 'da_fare', 'in_corso', 'ultimato')),
+    check (stato in ('possibile', 'da_fare', 'in_corso', 'ultimato', 'annullato', 'sospeso', 'rifiutato')),
   data_richiesta date not null default current_date,
   creato_il timestamptz not null default now()
 );
@@ -86,6 +86,9 @@ create table prodotti (
   id uuid primary key default gen_random_uuid(),
   fornitore_id uuid not null references fornitori (id) on delete restrict,
   codice text,
+  categoria text,
+  serie text,
+  anno smallint check (anno is null or (anno >= 1900 and anno <= 2100)),
   descrizione text not null check (length(trim(descrizione)) > 0),
   unita_misura text not null default 'pz',
   prezzo numeric(12, 2) not null default 0 check (prezzo >= 0),
