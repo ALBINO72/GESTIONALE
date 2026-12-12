@@ -9,7 +9,6 @@
     { "source": "/cantieri", "destination": "/cantieri.html" },
     { "source": "/unita", "destination": "/unita.html" },
     { "source": "/lavori", "destination": "/lavori.html" },
-    { "source": "/lavoro", "destination": "/lavoro.html" },
     { "source": "/computazione", "destination": "/computazione.html" },
     { "source": "/computazioni", "destination": "/computazioni.html" },
     { "source": "/offerte", "destination": "/offerte.html" },

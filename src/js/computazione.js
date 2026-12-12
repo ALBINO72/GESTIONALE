@@ -1,9 +1,9 @@
 // Computazione: elenco a tutta pagina. Aggiungi e modifica aprono lo stesso modale.
 import { DITTA } from "./config.js"
 import {
-  avviso, bottone, cella, chiedi, controlla, entra, euro, indirizzo, numeroOfferta, parametro,
+  avviso, bottone, cella, chiedi, conRitorno, controlla, entra, euro, indirizzo, invioNonChiude, mostraSchedaProdotto, numeroOfferta, oggi, parametro,
   pillola, quantita, riempiSelect, rigaVuota, spiegaErrore,
-  STATI_COMPUTAZIONE, supabase, uno
+  STATI_COMPUTAZIONE, supabase, uno, vuoto
 } from "./comune.js"
 import { scriviTotali } from "./documenti.js"
 import { eliminaBozza, emettiOfferta } from "./flusso.js"
@@ -21,12 +21,28 @@ if (sessione && computazioneId) {
   const modaleTesta = document.querySelector("#modale-testa")
   const bottoneTesta = document.querySelector("#intestazione")
   const bottoneAggiungi = document.querySelector("#aggiungi")
+  const bottoneDuplica = document.querySelector("#duplica")
+  const modaleDuplica = document.querySelector("#modale-duplica")
+  const formDuplica = document.querySelector("#modulo-duplica")
+  const modaleCliente = document.querySelector("#modale-cliente")
+  const formCliente = document.querySelector("#modulo-cliente")
+  const modaleCantiere = document.querySelector("#modale-cantiere")
+  const formCantiere = document.querySelector("#modulo-cantiere")
+  const modaleUnita = document.querySelector("#modale-unita")
+  const formUnita = document.querySelector("#modulo-unita")
+  const modaleLavoro = document.querySelector("#modale-lavoro")
+  const formLavoro = document.querySelector("#modulo-lavoro")
+  let clienti = []
+  let cantieri = []
+  let unita = []
+  let lavori = []
   const modaleRiga = document.querySelector("#modale-riga")
   const formRiga = document.querySelector("#modulo-riga")
   const titoloModale = document.querySelector("#titolo-modale-riga")
   const salvaRiga = document.querySelector("#salva-riga")
   const campoFornitore = document.querySelector("#riga-fornitore")
   const campoProdotto = document.querySelector("#riga-prodotto")
+  const schedaProdotto = document.querySelector("#riga-scheda")
   const campoDescrizione = document.querySelector("#riga-descrizione")
   const campoQuantita = document.querySelector("#riga-quantita")
   const campoACorpo = document.querySelector("#riga-a-corpo")
@@ -50,8 +66,10 @@ if (sessione && computazioneId) {
   })
   modaleTesta.addEventListener("close", carica)
   formTesta.addEventListener("submit", salvaTesta)
+  invioNonChiude(formTesta)
   bottoneAggiungi.addEventListener("click", apriNuovo)
   formRiga.addEventListener("submit", salvaRigaModale)
+  invioNonChiude(formRiga)
   document.querySelector("#chiudi-riga").addEventListener("click", () => modaleRiga.close())
   modaleRiga.addEventListener("click", (evento) => {
     if (evento.target === modaleRiga) modaleRiga.close()
@@ -68,6 +86,37 @@ if (sessione && computazioneId) {
   document.querySelector("#salva-bozza").addEventListener("click", salvaBozza)
   document.querySelector("#emetti").addEventListener("click", emetti)
   document.querySelector("#elimina-bozza").addEventListener("click", annullaBozza)
+  bottoneDuplica.addEventListener("click", apriDuplica)
+  formDuplica.addEventListener("submit", duplica)
+  invioNonChiude(formDuplica)
+  document.querySelector("#chiudi-duplica").addEventListener("click", () => modaleDuplica.close())
+  modaleDuplica.addEventListener("click", (evento) => {
+    if (evento.target === modaleDuplica) modaleDuplica.close()
+  })
+  formDuplica.cliente_id.addEventListener("change", () => aggiornaCantieri(""))
+  formDuplica.cantiere_id.addEventListener("change", () => aggiornaUnita(""))
+  formDuplica.unita_id.addEventListener("change", () => aggiornaLavori(""))
+  document.querySelector("#nuovo-cliente").addEventListener("click", apriCliente)
+  document.querySelector("#nuovo-cantiere").addEventListener("click", apriCantiere)
+  document.querySelector("#nuovo-unita").addEventListener("click", apriUnita)
+  document.querySelector("#nuovo-lavoro").addEventListener("click", apriLavoro)
+  document.querySelector("#chiudi-cliente").addEventListener("click", () => modaleCliente.close())
+  document.querySelector("#chiudi-cantiere").addEventListener("click", () => modaleCantiere.close())
+  document.querySelector("#chiudi-unita").addEventListener("click", () => modaleUnita.close())
+  document.querySelector("#chiudi-lavoro").addEventListener("click", () => modaleLavoro.close())
+  formCliente.addEventListener("submit", salvaCliente)
+  formCantiere.addEventListener("submit", salvaCantiere)
+  formUnita.addEventListener("submit", salvaUnita)
+  formLavoro.addEventListener("submit", salvaLavoro)
+  invioNonChiude(formCliente)
+  invioNonChiude(formCantiere)
+  invioNonChiude(formUnita)
+  invioNonChiude(formLavoro)
+  for (const dialogo of [modaleCliente, modaleCantiere, modaleUnita, modaleLavoro]) {
+    dialogo.addEventListener("click", (evento) => {
+      if (evento.target === dialogo) dialogo.close()
+    })
+  }
   await prepara()
 
   async function prepara() {
@@ -88,13 +137,14 @@ if (sessione && computazioneId) {
         *,
         computazione_righe (*, prodotti (codice, fornitore_id, fornitori (nome))),
         offerte (id, numero, revisione, stato),
-        lavori (id)
+        lavori (id, unita (id, cantiere_id, cantieri (id, cliente_id)))
       `).eq("id", computazioneId).maybeSingle())
 
       if (!computazione) {
         avviso("Computazione non trovata.", "errore")
         bottoneTesta.hidden = true
         bottoneAggiungi.hidden = true
+        bottoneDuplica.hidden = true
         return
       }
 
@@ -109,6 +159,7 @@ if (sessione && computazioneId) {
       const bozza = computazione.stato === "bozza"
       bottoneTesta.hidden = !bozza
       bottoneAggiungi.hidden = !bozza
+      bottoneDuplica.hidden = false
       document.querySelector("#salva-bozza").hidden = !bozza
       document.querySelector("#emetti").hidden = !bozza
       document.querySelector("#elimina-bozza").hidden = !bozza
@@ -116,7 +167,7 @@ if (sessione && computazioneId) {
       const vai = document.querySelector("#vai-offerta")
       if (offerta) {
         vai.hidden = false
-        vai.href = indirizzo("offerta.html", { id: offerta.id })
+        vai.href = conRitorno("offerta.html", { id: offerta.id })
         vai.textContent = `Apri ${numeroOfferta(offerta.numero, offerta.revisione)}`
       } else {
         vai.hidden = true
@@ -202,6 +253,7 @@ if (sessione && computazioneId) {
       campoProdotto.disabled = true
       riempiSelect(campoProdotto, [], () => "")
       campoProdotto.value = ""
+      mostraSchedaProdotto(schedaProdotto, null)
       aggiornaCampoACorpo()
       return
     }
@@ -217,13 +269,17 @@ if (sessione && computazioneId) {
       const nome = prodotto.codice ? `${prodotto.codice} — ${prodotto.descrizione}` : prodotto.descrizione
       return prodotto.attivo === false ? `${nome} (non in uso)` : nome
     }, prodottoScelto)
-    if (!prodottiRiga.length) return
+    if (!prodottiRiga.length) {
+      mostraSchedaProdotto(schedaProdotto, null)
+      return
+    }
     if (!campoProdotto.value) campoProdotto.value = prodottiRiga[0].id
     await applicaProdottoRiga(forzaListino)
   }
 
   async function applicaProdottoRiga(forzaListino) {
     const prodotto = prodottiRiga.find((voce) => voce.id === campoProdotto.value)
+    mostraSchedaProdotto(schedaProdotto, prodotto)
     if (!prodotto) return
     const stesso = rigaAperta && prodotto.id === rigaAperta.prodotto_id
     if (forzaListino || !stesso) {
@@ -257,6 +313,7 @@ if (sessione && computazioneId) {
     campoProdotto.disabled = true
     riempiSelect(campoProdotto, [], () => "")
     campoDescrizione.value = ""
+    mostraSchedaProdotto(schedaProdotto, null)
     campoQuantita.value = "1"
     campoACorpo.checked = false
     campoPrezzo.value = ""
@@ -286,6 +343,7 @@ if (sessione && computazioneId) {
       prodottiRiga = []
       campoProdotto.disabled = true
       riempiSelect(campoProdotto, [], () => "")
+      mostraSchedaProdotto(schedaProdotto, null)
     }
     aggiornaCampoACorpo()
     modaleRiga.showModal()
@@ -494,8 +552,8 @@ if (sessione && computazioneId) {
       await salvaTestaSilenzioso()
       const offertaId = await emettiOfferta(computazioneId, document.querySelector("#note").value.trim())
       location.href = scelta === "salva"
-        ? indirizzo("offerte.html", { salvata: "1" })
-        : indirizzo("offerta.html", { id: offertaId })
+        ? conRitorno("offerte.html", { salvata: "1" })
+        : conRitorno("offerta.html", { id: offertaId })
     } catch (errore) {
       avviso(spiegaErrore(errore), "errore")
     }
@@ -507,6 +565,274 @@ if (sessione && computazioneId) {
       note: document.querySelector("#note").value.trim() || null,
       iva_percentuale: Number(document.querySelector("#iva").value || DITTA.iva)
     }).eq("id", computazioneId))
+  }
+
+  async function apriDuplica() {
+    avvisoDuplica("")
+    try {
+      await caricaDestinazioni()
+      const lavoro = uno(computazione.lavori)
+      const voceUnita = uno(lavoro?.unita)
+      const cantiere = uno(voceUnita?.cantieri)
+      formDuplica.cliente_id.value = cantiere?.cliente_id || ""
+      aggiornaCantieri(cantiere?.id || "")
+      aggiornaUnita(voceUnita?.id || "")
+      aggiornaLavori(lavoro?.id || "")
+      formDuplica.iva.value = Number(computazione.iva_percentuale ?? DITTA.iva)
+      modaleDuplica.showModal()
+      formDuplica.cliente_id.focus()
+    } catch (errore) {
+      avviso(spiegaErrore(errore), "errore")
+    }
+  }
+
+  async function caricaDestinazioni() {
+    clienti = controlla(await supabase.from("clienti").select("id, nome").order("nome")) || []
+    cantieri = controlla(await supabase.from("cantieri").select("id, nome, cliente_id").order("nome")) || []
+    unita = controlla(await supabase.from("unita").select("id, nome, cantiere_id").order("nome")) || []
+    lavori = controlla(await supabase.from("lavori").select("id, titolo, unita_id").order("titolo")) || []
+    riempiSelect(formDuplica.cliente_id, clienti, (cliente) => cliente.nome)
+  }
+
+  function nomeDi(elenco, id) {
+    return elenco.find((voce) => voce.id === id)?.nome || elenco.find((voce) => voce.id === id)?.titolo || ""
+  }
+
+  function aggiornaCantieri(selezionato = "") {
+    const delCliente = cantieri.filter((cantiere) => cantiere.cliente_id === formDuplica.cliente_id.value)
+    riempiSelect(formDuplica.cantiere_id, delCliente, (cantiere) => cantiere.nome, selezionato)
+    document.querySelector("#nuovo-cantiere").disabled = !formDuplica.cliente_id.value
+    aggiornaUnita("")
+  }
+
+  function aggiornaUnita(selezionato = "") {
+    const delCantiere = unita.filter((voce) => voce.cantiere_id === formDuplica.cantiere_id.value)
+    const scelta = selezionato || (delCantiere.length === 1 ? delCantiere[0].id : "")
+    riempiSelect(formDuplica.unita_id, delCantiere, (voce) => voce.nome, scelta)
+    document.querySelector("#nuovo-unita").disabled = !formDuplica.cantiere_id.value
+    aggiornaLavori("")
+  }
+
+  function aggiornaLavori(selezionato = "") {
+    const dellUnita = lavori.filter((lavoro) => lavoro.unita_id === formDuplica.unita_id.value)
+    const scelta = selezionato || (dellUnita.length === 1 ? dellUnita[0].id : "")
+    riempiSelect(formDuplica.lavoro_id, dellUnita, (lavoro) => lavoro.titolo, scelta)
+    document.querySelector("#nuovo-lavoro").disabled = !formDuplica.unita_id.value
+  }
+
+  function avvisoPopup(elemento, testo) {
+    if (!testo) {
+      elemento.hidden = true
+      elemento.textContent = ""
+      return
+    }
+    elemento.hidden = false
+    elemento.className = "avviso errore"
+    elemento.textContent = testo
+  }
+
+  function avvisoDuplica(testo) {
+    avvisoPopup(document.querySelector("#avviso-duplica"), testo)
+  }
+
+  function apriCliente() {
+    formCliente.reset()
+    avvisoPopup(document.querySelector("#avviso-cliente"), "")
+    modaleCliente.showModal()
+    formCliente.nome.focus()
+  }
+
+  function apriCantiere() {
+    if (!formDuplica.cliente_id.value) return
+    formCantiere.reset()
+    document.querySelector("#cliente-scelto").textContent = `Cliente: ${nomeDi(clienti, formDuplica.cliente_id.value)}`
+    avvisoPopup(document.querySelector("#avviso-cantiere"), "")
+    modaleCantiere.showModal()
+    formCantiere.nome.focus()
+  }
+
+  function apriUnita() {
+    if (!formDuplica.cantiere_id.value) return
+    formUnita.reset()
+    document.querySelector("#cantiere-scelto").textContent = `Cantiere: ${nomeDi(cantieri, formDuplica.cantiere_id.value)}`
+    avvisoPopup(document.querySelector("#avviso-unita"), "")
+    modaleUnita.showModal()
+    formUnita.nome.focus()
+  }
+
+  function apriLavoro() {
+    if (!formDuplica.unita_id.value) return
+    formLavoro.reset()
+    formLavoro.data_richiesta.value = oggi()
+    document.querySelector("#unita-scelta").textContent = `Unità: ${nomeDi(unita, formDuplica.unita_id.value)}`
+    avvisoPopup(document.querySelector("#avviso-lavoro"), "")
+    modaleLavoro.showModal()
+    formLavoro.titolo.focus()
+  }
+
+  async function salvaCliente(evento) {
+    evento.preventDefault()
+    const bottoneSalva = formCliente.querySelector("button[type=submit]")
+    const dati = {
+      nome: formCliente.nome.value.trim(),
+      tipo: formCliente.tipo.value,
+      codice_fiscale: vuoto(formCliente.codice_fiscale.value),
+      partita_iva: vuoto(formCliente.partita_iva.value),
+      telefono: vuoto(formCliente.telefono.value),
+      email: vuoto(formCliente.email.value),
+      indirizzo: vuoto(formCliente.indirizzo.value),
+      cap: vuoto(formCliente.cap.value),
+      citta: vuoto(formCliente.citta.value),
+      note: vuoto(formCliente.note.value)
+    }
+    bottoneSalva.disabled = true
+    try {
+      const creato = controlla(await supabase.from("clienti").insert(dati).select("id, nome").single())
+      clienti.push(creato)
+      clienti.sort((a, b) => a.nome.localeCompare(b.nome, "it"))
+      riempiSelect(formDuplica.cliente_id, clienti, (cliente) => cliente.nome, creato.id)
+      aggiornaCantieri("")
+      modaleCliente.close()
+    } catch (errore) {
+      avvisoPopup(document.querySelector("#avviso-cliente"), spiegaErrore(errore))
+    } finally {
+      bottoneSalva.disabled = false
+    }
+  }
+
+  async function salvaCantiere(evento) {
+    evento.preventDefault()
+    const bottoneSalva = formCantiere.querySelector("button[type=submit]")
+    const dati = {
+      cliente_id: formDuplica.cliente_id.value,
+      nome: formCantiere.nome.value.trim(),
+      indirizzo: vuoto(formCantiere.indirizzo.value),
+      cap: vuoto(formCantiere.cap.value),
+      citta: vuoto(formCantiere.citta.value),
+      stato: formCantiere.stato.value,
+      note: vuoto(formCantiere.note.value)
+    }
+    bottoneSalva.disabled = true
+    try {
+      const creato = controlla(await supabase.from("cantieri").insert(dati).select("id, nome, cliente_id").single())
+      const unitaCreata = controlla(await supabase.from("unita").insert({
+        cantiere_id: creato.id,
+        nome: creato.nome,
+        tipologia: "appartamento"
+      }).select("id, nome, cantiere_id").single())
+      cantieri.push(creato)
+      cantieri.sort((a, b) => a.nome.localeCompare(b.nome, "it"))
+      unita.push(unitaCreata)
+      aggiornaCantieri(creato.id)
+      aggiornaUnita(unitaCreata.id)
+      modaleCantiere.close()
+    } catch (errore) {
+      avvisoPopup(document.querySelector("#avviso-cantiere"), spiegaErrore(errore))
+    } finally {
+      bottoneSalva.disabled = false
+    }
+  }
+
+  async function salvaUnita(evento) {
+    evento.preventDefault()
+    const bottoneSalva = formUnita.querySelector("button[type=submit]")
+    const dati = {
+      cantiere_id: formDuplica.cantiere_id.value,
+      nome: formUnita.nome.value.trim(),
+      piano: vuoto(formUnita.piano.value),
+      tipologia: formUnita.tipologia.value,
+      note: vuoto(formUnita.note.value)
+    }
+    bottoneSalva.disabled = true
+    try {
+      const creata = controlla(await supabase.from("unita").insert(dati).select("id, nome, cantiere_id").single())
+      unita.push(creata)
+      aggiornaUnita(creata.id)
+      modaleUnita.close()
+    } catch (errore) {
+      avvisoPopup(document.querySelector("#avviso-unita"), spiegaErrore(errore))
+    } finally {
+      bottoneSalva.disabled = false
+    }
+  }
+
+  async function salvaLavoro(evento) {
+    evento.preventDefault()
+    const bottoneSalva = formLavoro.querySelector("button[type=submit]")
+    const dati = {
+      unita_id: formDuplica.unita_id.value,
+      titolo: formLavoro.titolo.value.trim(),
+      descrizione: vuoto(formLavoro.descrizione.value),
+      stato: formLavoro.stato.value,
+      data_richiesta: formLavoro.data_richiesta.value
+    }
+    bottoneSalva.disabled = true
+    try {
+      const creato = controlla(await supabase.from("lavori").insert(dati).select("id, titolo, unita_id").single())
+      lavori.push(creato)
+      lavori.sort((a, b) => a.titolo.localeCompare(b.titolo, "it"))
+      aggiornaLavori(creato.id)
+      modaleLavoro.close()
+    } catch (errore) {
+      avvisoPopup(document.querySelector("#avviso-lavoro"), spiegaErrore(errore))
+    } finally {
+      bottoneSalva.disabled = false
+    }
+  }
+
+  async function duplica(evento) {
+    evento.preventDefault()
+    const lavoroId = formDuplica.lavoro_id.value
+    if (!lavoroId) {
+      avvisoDuplica("Scegli il lavoro dove mettere la copia.")
+      return
+    }
+    const iva = Number(formDuplica.iva.value)
+    if (!(iva >= 0) || iva > 100 || Number.isNaN(iva)) {
+      avvisoDuplica("L'IVA deve essere un numero fra 0 e 100.")
+      return
+    }
+    const conferma = document.querySelector("#conferma-duplica")
+    conferma.disabled = true
+    let creata = null
+    try {
+      const gia = controlla(await supabase.from("computazioni").select("revisione, stato").eq("lavoro_id", lavoroId)) || []
+      if (gia.some((voce) => voce.stato === "bozza")) {
+        avvisoDuplica("Questo lavoro ha già una computazione in bozza. Scegline un altro, oppure creane uno nuovo con Nuovo.")
+        return
+      }
+      const revisione = gia.reduce((massimo, voce) => Math.max(massimo, Number(voce.revisione) || 0), -1) + 1
+      const titolo = `Copia di ${computazione.titolo || "Computazione"}`.slice(0, 200)
+      creata = controlla(await supabase.from("computazioni").insert({
+        lavoro_id: lavoroId,
+        revisione,
+        titolo,
+        note: computazione.note || null,
+        stato: "bozza",
+        iva_percentuale: iva
+      }).select("id").single())
+      if (righe.length) {
+        controlla(await supabase.from("computazione_righe").insert(righe.map((riga) => ({
+          computazione_id: creata.id,
+          prodotto_id: riga.prodotto_id,
+          descrizione: riga.descrizione,
+          quantita: riga.quantita,
+          prezzo_unitario: riga.prezzo_unitario,
+          prezzo_acquisto: riga.prezzo_acquisto,
+          maggiorazione: riga.maggiorazione,
+          unita_misura: riga.unita_misura || "pz",
+          ordine: riga.ordine
+        }))))
+      }
+      location.href = indirizzo("computazione.html", { id: creata.id })
+    } catch (errore) {
+      if (creata?.id) {
+        await supabase.from("computazioni").delete().eq("id", creata.id)
+      }
+      avvisoDuplica(spiegaErrore(errore))
+    } finally {
+      conferma.disabled = false
+    }
   }
 
   async function annullaBozza() {

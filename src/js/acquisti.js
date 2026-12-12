@@ -2,7 +2,7 @@
 // Uno stesso giorno e uno stesso fornitore formano un acquisto.
 // Apri mostra i prodotti; da lì puoi correggere una riga digitata male.
 import {
-  avviso, bottone, cella, cellaFiltro, cercaCon, chiedi, contesto, controlla, dataIt, entra, euro, indirizzo, parametro,
+  avviso, bottone, cella, cellaFiltro, cercaCon, chiedi, contesto, controlla, dataIt, entra, euro, indirizzo, invioNonChiude, parametro,
   quantita, rigaVuota, spiegaErrore, supabase, uno, vuoto
 } from "./comune.js"
 
@@ -29,6 +29,7 @@ if (sessione) {
   })
   document.querySelector("#chiudi-modale").addEventListener("click", () => modale.close())
   form.addEventListener("submit", salvaRiga)
+  invioNonChiude(form)
   cerca.addEventListener("input", () => disegna(filtra(cerca.value)))
   await carica()
 

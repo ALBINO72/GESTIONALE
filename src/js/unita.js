@@ -1,6 +1,6 @@
 // Pagina Unità: elenco a tutta pagina. Se arrivi da un cantiere, vedi solo le sue.
 import {
-  avviso, bottone, cellaFiltro, cercaCon, chiedi, collegamento, contesto, controlla, entra,
+  avviso, bottone, cellaFiltro, cercaCon, chiedi, collegamento, contesto, controlla, entra, invioNonChiude, mostraFreccia,
   parametro, riempiSelect, rigaVuota, spiegaErrore, supabase, TIPOLOGIE, uno, vuoto
 } from "./comune.js"
 
@@ -30,6 +30,7 @@ if (sessione) {
     carica()
   })
   form.addEventListener("submit", salva)
+  invioNonChiude(form)
   cerca.addEventListener("input", () => disegna(filtra(cerca.value)))
   await prepara()
 
@@ -46,6 +47,16 @@ if (sessione) {
         titoloPagina.textContent = cantiere ? `Unità di ${cantiere.nome}` : "Unità del cantiere"
         document.title = `${titoloPagina.textContent} · Albino`
         contesto("Solo le unità di questo cantiere", "unita.html")
+        const indietro = parametro("ritorno")
+        const versoCantieri = /^cantieri\.html([?#].*)?$/.test(indietro) ? indietro : "cantieri.html"
+        const freccia = document.querySelector("main .torna-home")
+        if (freccia) {
+          freccia.href = versoCantieri
+          freccia.title = "Torna ai cantieri"
+          freccia.setAttribute("aria-label", "Torna ai cantieri")
+        } else {
+          mostraFreccia(versoCantieri, "Torna ai cantieri")
+        }
       }
       await carica()
     } catch (errore) {

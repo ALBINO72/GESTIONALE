@@ -7,8 +7,8 @@
   <meta name="theme-color" content="#0a4e4b">
   <title>Magazzino · Albino</title>
   <link rel="icon" href="LOGO.png">
-  <link rel="stylesheet" href="css/base.css?v=4">
-  <link rel="stylesheet" href="css/magazzino.css">
+  <link rel="stylesheet" href="css/base.css?v=5">
+  <link rel="stylesheet" href="css/magazzino.css?v=3">
 </head>
 <body data-pagina="magazzino">
   <header class="barra">
@@ -62,6 +62,17 @@
           <select name="prodotto_id" required></select>
         </label>
         <button id="nuovo-prodotto" class="secondario" type="button" disabled>Nuovo</button>
+      </div>
+      <div id="campi-scheda" class="scheda-acquisto">
+        <label>Categoria
+          <select id="categoria-acquisto"></select>
+        </label>
+        <label>Serie
+          <input name="serie" maxlength="80">
+        </label>
+        <label>Anno
+          <input name="anno" type="number" min="1900" max="2100" step="1" inputmode="numeric">
+        </label>
       </div>
       <p id="disponibile" class="muted"></p>
       <div class="gruppo-acquisto">
@@ -133,6 +144,17 @@
       <p id="fornitore-scelto" class="fornitore-scelto"></p>
       <label>Codice
         <input name="codice" maxlength="80">
+      </label>
+      <div class="gruppo-stretto">
+        <label>Categoria
+          <select id="categoria-prodotto"></select>
+        </label>
+        <label>Serie
+          <input name="serie" maxlength="80">
+        </label>
+      </div>
+      <label>Anno
+        <input name="anno" type="number" min="1900" max="2100" step="1" inputmode="numeric">
       </label>
       <label>Descrizione
         <input name="descrizione" required maxlength="300">

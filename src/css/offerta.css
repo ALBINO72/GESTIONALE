@@ -4,7 +4,61 @@
   gap: 10px 12px;
 }
 
+.azioni .torna-home {
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0;
+}
+
+.azioni .torna-home svg {
+  width: 40px;
+  height: 40px;
+}
+
 #blocco-fattura { max-width: 220px; }
+
+#modale-duplica,
+dialog.modale-sopra {
+  width: min(420px, calc(100% - 32px));
+}
+
+#modale-duplica form,
+dialog.modale-sopra form {
+  padding: 28px 26px;
+  max-height: calc(100vh - 48px);
+  overflow: auto;
+}
+
+#modale-duplica h2,
+dialog.modale-sopra h2 {
+  margin: 0;
+}
+
+.scelta-con-nuovo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: end;
+}
+
+.scelta-con-nuovo > label {
+  min-width: 0;
+}
+
+.scelta-con-nuovo > button {
+  white-space: nowrap;
+}
+
+.cliente-scelto {
+  margin: 0;
+  color: var(--muted);
+  overflow-wrap: break-word;
+}
+
+dialog.modale-sopra::backdrop {
+  background: rgba(27, 40, 48, 0.62);
+}
 
 .azioni #stato {
   margin: 0 0 0 auto;

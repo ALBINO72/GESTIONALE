@@ -1,7 +1,7 @@
 // Catalogo prodotti a tutto schermo. Il prezzo salvato qui è il listino.
 import {
-  avviso, bottone, cellaFiltro, cercaCon, chiedi, contesto, controlla, entra, euro, parametro,
-  riempiSelect, rigaVuota, spiegaErrore, supabase, uno, vuoto
+  avviso, bottone, cellaFiltro, cercaCon, chiedi, collegaCategoria, contesto, controlla, entra, euro, invioNonChiude, leggiAnno, parametro,
+  riempiCategorie, riempiSelect, rigaVuota, spiegaErrore, supabase, uno, vuoto
 } from "./comune.js"
 
 const sessione = await entra()
@@ -16,8 +16,10 @@ if (sessione) {
   const salvaBottone = form.querySelector("button[type=submit]")
   const filtroFornitore = parametro("fornitore")
   let elenco = []
+  let schede = []
   let fornitori = []
   let puoSalvare = true
+  const categoria = collegaCategoria(document.querySelector("#categoria-scelta"))
 
   document.querySelector("#chiudi").addEventListener("click", () => modale.close())
   modale.addEventListener("click", (evento) => {
@@ -28,7 +30,11 @@ if (sessione) {
     carica()
   })
   form.addEventListener("submit", salva)
-  cerca.addEventListener("input", () => disegna(filtra(cerca.value)))
+  invioNonChiude(form)
+  cerca.addEventListener("input", () => {
+    aggiornaContesto()
+    disegna(filtra(cerca.value))
+  })
   await prepara()
 
   async function prepara() {
@@ -45,11 +51,11 @@ if (sessione) {
       if (filtroFornitore) {
         titoloPagina.textContent = fornitore ? `Prodotti di ${fornitore.nome}` : "Prodotti del fornitore"
         document.title = `${titoloPagina.textContent} · Albino`
-        contesto("Solo i prodotti di questo fornitore", "prodotti.html")
         if (torna) torna.hidden = false
       } else if (torna) {
         torna.hidden = true
       }
+      aggiornaContesto()
       await carica()
     } catch (errore) {
       avviso(spiegaErrore(errore), "errore")
@@ -61,10 +67,25 @@ if (sessione) {
       let query = supabase.from("prodotti").select("*, fornitori(nome)").order("descrizione")
       if (filtroFornitore) query = query.eq("fornitore_id", filtroFornitore)
       elenco = controlla(await query) || []
+      schede = controlla(await supabase.from("prodotti").select("categoria")) || []
+      riempiCategorie(document.querySelector("#categoria-scelta"), schede)
+      aggiornaContesto()
       disegna(filtra(cerca.value))
     } catch (errore) {
       avviso(spiegaErrore(errore), "errore")
     }
+  }
+
+  function aggiornaContesto() {
+    if (cerca.value.trim()) {
+      contesto("Elenco filtrato", "prodotti.html")
+      return
+    }
+    if (filtroFornitore) {
+      contesto("Solo i prodotti di questo fornitore", "prodotti.html")
+      return
+    }
+    contesto("")
   }
 
   function filtra(testo) {
@@ -72,13 +93,13 @@ if (sessione) {
     if (!ago) return elenco
     return elenco.filter((prodotto) => {
       const fornitore = uno(prodotto.fornitori)
-      return `${prodotto.codice || ""} ${prodotto.descrizione} ${fornitore?.nome || ""} ${euro(prodotto.prezzo)}`.toLowerCase().includes(ago)
+      return `${prodotto.codice || ""} ${prodotto.descrizione} ${prodotto.categoria || ""} ${prodotto.serie || ""} ${prodotto.anno ?? ""} ${fornitore?.nome || ""} ${euro(prodotto.prezzo)}`.toLowerCase().includes(ago)
     })
   }
 
   function disegna(righe) {
     if (!righe.length) {
-      rigaVuota(corpo, 5, elenco.length
+      rigaVuota(corpo, 8, elenco.length
         ? "Nessun prodotto corrisponde alla ricerca."
         : "Nessun prodotto ancora. Si aggiungono dal Magazzino.")
       return
@@ -109,6 +130,9 @@ if (sessione) {
       tr.append(
         cellaFiltro(prodotto.codice, filtraTesto, attivo(prodotto.codice)),
         descrizione,
+        cellaFiltro(prodotto.categoria, filtraTesto, attivo(prodotto.categoria)),
+        cellaFiltro(prodotto.serie, filtraTesto, attivo(prodotto.serie)),
+        cellaFiltro(prodotto.anno, filtraTesto, attivo(prodotto.anno)),
         cellaFiltro(fornitore, filtraTesto, attivo(fornitore)),
         cellaFiltro(prezzo, filtraTesto, attivo(prezzo)),
         azioni
@@ -121,6 +145,10 @@ if (sessione) {
     campoId.value = prodotto.id
     form.fornitore_id.value = prodotto.fornitore_id
     form.codice.value = prodotto.codice || ""
+    riempiCategorie(document.querySelector("#categoria-scelta"), schede, prodotto.categoria)
+    categoria.mostra(prodotto.categoria)
+    form.serie.value = prodotto.serie || ""
+    form.anno.value = prodotto.anno ?? ""
     form.descrizione.value = prodotto.descrizione || ""
     form.unita_misura.value = prodotto.unita_misura || "pz"
     form.prezzo.value = Number(prodotto.prezzo || 0)
@@ -143,6 +171,7 @@ if (sessione) {
     form.maggiorazione.value = "0"
     form.giacenza_minima.value = "5"
     if (filtroFornitore) form.fornitore_id.value = filtroFornitore
+    categoria.aggiorna()
     titoloForm.textContent = "Nuovo prodotto"
     salvaBottone.textContent = "Salva"
     salvaBottone.disabled = !puoSalvare
@@ -167,9 +196,17 @@ if (sessione) {
       avvisoModale("Prima inserisci un fornitore.", "info")
       return
     }
+    const anno = leggiAnno(form.anno.value)
+    if (anno === undefined) {
+      avvisoModale("L'anno va lasciato vuoto, oppure è un numero fra 1900 e 2100.")
+      return
+    }
     const dati = {
       fornitore_id: form.fornitore_id.value,
       codice: vuoto(form.codice.value),
+      categoria: categoria.leggi(),
+      serie: vuoto(form.serie.value),
+      anno,
       descrizione: form.descrizione.value.trim(),
       unita_misura: form.unita_misura.value,
       prezzo: Number(form.prezzo.value || 0),

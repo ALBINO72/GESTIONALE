@@ -32,9 +32,40 @@ body[data-elenco="computazione"] main {
 
 #stato { margin: 0; }
 
+.azioni-testata {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
 .testata .nuovo {
   background: var(--acqua);
   color: white;
+}
+
+.scelta-con-nuovo {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+  align-items: end;
+}
+
+.scelta-con-nuovo > button {
+  white-space: nowrap;
+}
+
+.cliente-scelto {
+  margin: 0;
+  color: var(--muted);
+}
+
+dialog.modale-sopra {
+  width: min(560px, calc(100% - 24px));
+}
+
+dialog.modale-sopra::backdrop {
+  background: rgba(27, 40, 48, 0.62);
 }
 
 .con-aiuto {

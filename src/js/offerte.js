@@ -1,7 +1,7 @@
 // Elenco di tutte le offerte, dalla più recente.
 // Nuovo apre il modale: cliente, cantiere, unità e lavoro, poi la computazione.
 import {
-  agganciaFiltro, avviso, cellaFiltro, cercaCon, collegamento, contesto, controlla, dataIt, entra, euro, indirizzo, numeroOfferta, offertaAccettata, oggi, parametro, riempiSelect, sceltaCon,
+  agganciaFiltro, avviso, cellaFiltro, cercaCon, collegamento, conRitorno, contesto, controlla, dataIt, entra, euro, indirizzo, invioNonChiude, numeroOfferta, offertaAccettata, oggi, parametro, riempiSelect, sceltaCon,
   pillola, rigaVuota, spiegaErrore, STATI_OFFERTA, supabase, uno, vuoto
 } from "./comune.js"
 import { nuovaComputazione } from "./flusso.js"
@@ -69,6 +69,11 @@ if (sessione) {
   formCantiere.addEventListener("submit", salvaCantiere)
   formUnita.addEventListener("submit", salvaUnita)
   formLavoro.addEventListener("submit", salvaLavoro)
+  invioNonChiude(form)
+  invioNonChiude(formCliente)
+  invioNonChiude(formCantiere)
+  invioNonChiude(formUnita)
+  invioNonChiude(formLavoro)
   form.cliente_id.addEventListener("change", () => aggiornaCantieri(""))
   form.cantiere_id.addEventListener("change", () => aggiornaUnita(""))
   form.unita_id.addEventListener("change", () => aggiornaLavori(""))
@@ -180,7 +185,7 @@ if (sessione) {
       agganciaFiltro(stato, sceltaCon(filtro, offerta.stato), filtro.value === offerta.stato)
       const azioni = document.createElement("td")
       azioni.className = "azioni-riga"
-      azioni.append(collegamento("Apri", indirizzo("offerta.html", { id: offerta.id }), ""))
+      azioni.append(collegamento("Apri", conRitorno("offerta.html", { id: offerta.id }), ""))
       tr.append(
         cellaFiltro(numero, filtraTesto, attivo(numero)),
         cellaFiltro(data, filtraTesto, attivo(data)),
@@ -253,7 +258,7 @@ if (sessione) {
       return
     }
     riga.hidden = false
-    link.href = indirizzo("offerta.html", { id: offerta.id })
+    link.href = conRitorno("offerta.html", { id: offerta.id })
     link.textContent = `Vedi ${numeroOfferta(offerta.numero, offerta.revisione)}`
   }
 

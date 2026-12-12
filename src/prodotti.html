@@ -7,8 +7,8 @@
   <meta name="theme-color" content="#0a4e4b">
   <title>Prodotti · Albino</title>
   <link rel="icon" href="LOGO.png">
-  <link rel="stylesheet" href="css/base.css?v=4">
-  <link rel="stylesheet" href="css/prodotti.css">
+  <link rel="stylesheet" href="css/base.css?v=5">
+  <link rel="stylesheet" href="css/prodotti.css?v=2">
 </head>
 <body data-pagina="prodotti">
   <header class="barra">
@@ -26,7 +26,7 @@
       </div>
       <div class="filtri">
         <label>Cerca
-          <input id="cerca" type="search" placeholder="Codice, descrizione, fornitore">
+          <input id="cerca" type="search" placeholder="Codice, descrizione, categoria, serie, fornitore">
         </label>
       </div>
     </div>
@@ -38,6 +38,9 @@
             <tr>
               <th>Codice</th>
               <th>Descrizione</th>
+              <th>Categoria</th>
+              <th>Serie</th>
+              <th>Anno</th>
               <th>Fornitore</th>
               <th>Prezzo</th>
               <th></th>
@@ -57,6 +60,17 @@
       </label>
       <label>Codice
         <input name="codice" maxlength="80">
+      </label>
+      <div class="gruppo-stretto">
+        <label>Categoria
+          <select id="categoria-scelta"></select>
+        </label>
+        <label>Serie
+          <input name="serie" maxlength="80">
+        </label>
+      </div>
+      <label>Anno
+        <input name="anno" type="number" min="1900" max="2100" step="1" inputmode="numeric">
       </label>
       <label>Descrizione
         <input name="descrizione" required maxlength="300">

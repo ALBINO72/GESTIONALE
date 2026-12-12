@@ -1,8 +1,8 @@
 // Magazzino: giacenze dei prodotti. I movimenti si vedono in Acquisti.
 // Nel carico scegli fornitore e prodotto; i nuovi si aggiungono con popup.
 import {
-  avviso, bottone, cella, cellaFiltro, cercaCon, contesto, controlla, dataIt, entra, euro, indirizzo, oggi, parametro,
-  quantita, riempiSelect, rigaVuota, spiegaErrore, supabase, uno, vuoto
+  avviso, bottone, cella, cellaFiltro, cercaCon, collegaCategoria, contesto, controlla, dataIt, entra, euro, indirizzo, invioNonChiude, leggiAnno, oggi, parametro,
+  quantita, riempiCategorie, riempiSelect, rigaVuota, spiegaErrore, supabase, uno, vuoto
 } from "./comune.js"
 
 const sessione = await entra()
@@ -15,6 +15,8 @@ if (sessione) {
   const formFornitore = document.querySelector("#modulo-fornitore")
   const modaleProdotto = document.querySelector("#modale-prodotto")
   const formProdotto = document.querySelector("#modulo-prodotto")
+  const categoriaAcquisto = collegaCategoria(document.querySelector("#categoria-acquisto"))
+  const categoriaNuovo = collegaCategoria(document.querySelector("#categoria-prodotto"))
   const corpoGiacenze = document.querySelector("#giacenze")
   const corpoUso = document.querySelector("#uso-righe")
   const corpoPrezzi = document.querySelector("#prezzi-righe")
@@ -88,13 +90,17 @@ if (sessione) {
   form.addEventListener("submit", salva)
   formFornitore.addEventListener("submit", salvaFornitore)
   formProdotto.addEventListener("submit", salvaProdotto)
+  invioNonChiude(form)
+  invioNonChiude(formFornitore)
+  invioNonChiude(formProdotto)
   cerca.addEventListener("input", disegna)
   await prepara()
 
   async function prepara() {
     try {
       fornitori = controlla(await supabase.from("fornitori").select("*").order("nome")) || []
-      prodotti = controlla(await supabase.from("prodotti").select("id, fornitore_id, descrizione, codice, unita_misura, prezzo, maggiorazione, giacenza_minima, note, attivo, fornitori(nome)").order("descrizione")) || []
+      prodotti = controlla(await supabase.from("prodotti").select("*, fornitori(nome)").order("descrizione")) || []
+      aggiornaElenchiCategoria()
       cantieri = controlla(await supabase.from("cantieri").select("id, nome, clienti(nome)").order("nome")) || []
       lavori = controlla(await supabase.from("lavori").select("id, titolo, unita_id, unita(cantieri(id))").order("titolo")) || []
       riempiSelect(form.cantiere_id, cantieri, (cantiere) => {
@@ -354,6 +360,11 @@ if (sessione) {
     form.quantita.focus()
   }
 
+  function aggiornaElenchiCategoria() {
+    riempiCategorie(document.querySelector("#categoria-acquisto"), prodotti)
+    riempiCategorie(document.querySelector("#categoria-prodotto"), prodotti)
+  }
+
   function cambiaFornitore() {
     riempiProdotti()
     cambiaProdotto()
@@ -367,7 +378,17 @@ if (sessione) {
     } else if (eCarico()) {
       form.giacenza_minima.value = "5"
     }
+    compilaScheda(prodotto)
     aggiornaDisponibile()
+  }
+
+  function compilaScheda(prodotto) {
+    const box = document.querySelector("#campi-scheda")
+    box.hidden = !eCarico()
+    if (!eCarico()) return
+    categoriaAcquisto.mostra(prodotto?.categoria || "")
+    form.serie.value = prodotto?.serie || ""
+    form.anno.value = prodotto?.anno ?? ""
   }
 
   function eCarico() {
@@ -418,6 +439,7 @@ if (sessione) {
       riempiProdotti(form.prodotto_id.value)
     }
     aggiornaDisponibile()
+    compilaScheda(carico ? prodottoScelto() : null)
     if (!carico) riempiLavori()
     if (!carico && !cantieri.length) avvisoModale("Prima inserisci un cantiere.")
     else if (!carico && !avvisoBloccante()) avvisoModale("")
@@ -491,6 +513,7 @@ if (sessione) {
   function apriProdotto() {
     if (!eCarico() || !form.fornitore_id.value) return
     formProdotto.reset()
+    categoriaNuovo.aggiorna()
     formProdotto.attivo.checked = true
     formProdotto.prezzo.value = form.prezzo_acquisto.value || "0"
     document.querySelector("#fornitore-scelto").textContent = `Fornitore: ${nomeFornitore(form.fornitore_id.value)}`
@@ -531,9 +554,17 @@ if (sessione) {
     evento.preventDefault()
     const bottone = formProdotto.querySelector("button[type=submit]")
     const fornitoreId = form.fornitore_id.value
+    const anno = leggiAnno(formProdotto.anno.value)
+    if (anno === undefined) {
+      avvisoPopup(document.querySelector("#avviso-prodotto"), "L'anno va lasciato vuoto, oppure è un numero fra 1900 e 2100.")
+      return
+    }
     const dati = {
       fornitore_id: fornitoreId,
       codice: vuoto(formProdotto.codice.value),
+      categoria: categoriaNuovo.leggi(),
+      serie: vuoto(formProdotto.serie.value),
+      anno,
       descrizione: formProdotto.descrizione.value.trim(),
       unita_misura: formProdotto.unita_misura.value || "pz",
       prezzo: Number(formProdotto.prezzo.value || 0),
@@ -546,11 +577,13 @@ if (sessione) {
     try {
       const creato = controlla(await supabase.from("prodotti")
         .insert(dati)
-        .select("id, fornitore_id, descrizione, codice, unita_misura, prezzo, maggiorazione, giacenza_minima, note, attivo, fornitori(nome)")
+        .select("*, fornitori(nome)")
         .single())
       prodotti.push(creato)
       prodotti.sort((a, b) => a.descrizione.localeCompare(b.descrizione, "it"))
+      aggiornaElenchiCategoria()
       riempiProdotti(creato.id)
+      cambiaProdotto()
       form.prezzo_acquisto.value = Number(creato.prezzo || 0).toFixed(2)
       form.giacenza_minima.value = String(Number(creato.giacenza_minima ?? 5))
       aggiornaDisponibile()
@@ -590,6 +623,19 @@ if (sessione) {
       avvisoModale("Scegli il lavoro dove è stato usato.")
       return
     }
+    let scheda = null
+    if (carico) {
+      const anno = leggiAnno(form.anno.value)
+      if (anno === undefined) {
+        avvisoModale("L'anno va lasciato vuoto, oppure è un numero fra 1900 e 2100.")
+        return
+      }
+      scheda = {
+        categoria: categoriaAcquisto.leggi(),
+        serie: vuoto(form.serie.value),
+        anno
+      }
+    }
     salvaBottone.disabled = true
     form.fornitore_id.disabled = false
     form.prodotto_id.disabled = false
@@ -606,13 +652,24 @@ if (sessione) {
         lavoro_id: carico ? null : form.lavoro_id.value,
         note: vuoto(form.note.value)
       }
-      controlla(await supabase.from("movimenti_magazzino").insert(dati))
       if (carico) {
         const minima = Number(form.giacenza_minima.value || 0)
-        controlla(await supabase.from("prodotti").update({ giacenza_minima: minima }).eq("id", prodottoId))
+        controlla(await supabase.from("prodotti").update({
+          giacenza_minima: minima,
+          categoria: scheda.categoria,
+          serie: scheda.serie,
+          anno: scheda.anno
+        }).eq("id", prodottoId))
         const prodotto = prodotti.find((voce) => voce.id === prodottoId)
-        if (prodotto) prodotto.giacenza_minima = minima
+        if (prodotto) {
+          prodotto.giacenza_minima = minima
+          prodotto.categoria = scheda.categoria
+          prodotto.serie = scheda.serie
+          prodotto.anno = scheda.anno
+        }
       }
+      controlla(await supabase.from("movimenti_magazzino").insert(dati))
+      if (carico) aggiornaElenchiCategoria()
       avviso(carico ? "Acquisto registrato." : "Scarico registrato.")
       scaricoRapido = false
       modale.close()

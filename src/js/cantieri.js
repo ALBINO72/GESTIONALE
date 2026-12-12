@@ -1,6 +1,6 @@
 // Pagina Cantieri: elenco a tutta pagina. I nuovi cantieri si creano da Lavori.
 import {
-  agganciaFiltro, avviso, bottone, cellaFiltro, cercaCon, chiedi, collegamento, contesto, controlla, entra,
+  agganciaFiltro, avviso, bottone, cellaFiltro, cercaCon, chiedi, collegamento, conRitorno, contesto, controlla, entra, invioNonChiude,
   parametro, pillola, riempiSelect, rigaVuota, spiegaErrore, STATI_CANTIERE, supabase, uno, vuoto
 } from "./comune.js"
 
@@ -29,7 +29,11 @@ if (sessione) {
     carica()
   })
   form.addEventListener("submit", salva)
-  cerca.addEventListener("input", () => disegna(filtra(cerca.value)))
+  invioNonChiude(form)
+  cerca.addEventListener("input", () => {
+    aggiornaTitolo()
+    disegna(filtra(cerca.value))
+  })
   for (const pulsante of pulsantiStato) {
     pulsante.addEventListener("click", () => applicaStato(pulsante.dataset.stato))
   }
@@ -62,18 +66,22 @@ if (sessione) {
 
   function aggiornaTitolo() {
     const cliente = clienti.find((voce) => voce.id === filtroCliente)
+    const ricerca = cerca.value.trim()
     if (!filtroCliente && !filtroStato) {
       titoloPagina.textContent = "Cantieri"
       document.title = "Cantieri · Albino"
+    } else {
+      const pezzoStato = testoStato(filtroStato)
+      const nome = cliente?.nome
+      titoloPagina.textContent = nome
+        ? `Cantieri${pezzoStato} di ${nome}`
+        : (pezzoStato ? `Cantieri${pezzoStato}` : "Cantieri del cliente")
+      document.title = `${titoloPagina.textContent} · Albino`
+    }
+    if (!filtroCliente && !filtroStato && !ricerca) {
       contesto("")
       return
     }
-    const pezzoStato = testoStato(filtroStato)
-    const nome = cliente?.nome
-    titoloPagina.textContent = nome
-      ? `Cantieri${pezzoStato} di ${nome}`
-      : (pezzoStato ? `Cantieri${pezzoStato}` : "Cantieri del cliente")
-    document.title = `${titoloPagina.textContent} · Albino`
     contesto("Elenco filtrato", "cantieri.html")
   }
 
@@ -135,7 +143,7 @@ if (sessione) {
       const azioni = document.createElement("td")
       azioni.className = "azioni-riga"
       azioni.append(
-        collegamento("Unità", `unita.html?cantiere=${cantiere.id}#cantiere=${cantiere.id}`),
+        collegamento("Unità", conRitorno("unita.html", { cantiere: cantiere.id })),
         bottone("Modifica", () => compila(cantiere)),
         collegamento("Usato", `usato.html?cantiere=${cantiere.id}`),
         bottone("Elimina", () => elimina(cantiere), "pericolo")

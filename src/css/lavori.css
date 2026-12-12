@@ -31,7 +31,9 @@ body[data-pagina="lavori"] main {
 
 .filtri-stato {
   display: flex;
+  flex-wrap: wrap;
   justify-content: center;
+  max-width: 640px;
 }
 
 .filtri-stato button {

@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Anteprima telefono · Albino</title>
+  <link rel="stylesheet" href="css/base.css?v=4">
+  <link rel="stylesheet" href="css/agenda.css">
+</head>
+<body data-pagina="agenda">
+  <header class="barra">
+    <button id="panino" class="panino" type="button" aria-label="Apri il menu" aria-expanded="false">
+      <span></span><span></span><span></span>
+    </button>
+    <a class="logo-app" href="index.html" aria-label="Albino, vai al riepilogo"><img src="LOGO.png" alt=""></a>
+    <nav id="menu">
+      <a href="#" class="attivo">Agenda <span class="badge-agenda">2</span></a>
+      <a href="#">Riepilogo gestione</a>
+      <a href="#">Fornitori</a>
+      <a href="#">Prodotti</a>
+      <a href="#">Magazzino</a>
+      <a href="#">Clienti</a>
+      <a href="#">Cantieri</a>
+      <a href="#">Lavori</a>
+      <a href="#">Preventivi</a>
+      <a href="#">Fatture</a>
+      <a href="#">Acquisti</a>
+    </nav>
+    <button id="esci" class="chiaro" type="button">Esci</button>
+  </header>
+  <main>
+    <div class="testata">
+      <div class="titolo-agenda">
+        <h1>Agenda</h1>
+        <p class="intro">Utente · esempio@ditta.it</p>
+      </div>
+      <div class="viste-riga">
+        <button type="button">Nuovo</button>
+        <button class="secondario" type="button">Cerca</button>
+        <div class="viste">
+          <button type="button" class="attivo">Giorno</button>
+          <button type="button">Settimana</button>
+          <button type="button">Mese</button>
+        </div>
+        <button class="secondario" type="button">Oggi</button>
+      </div>
+    </div>
+    <section class="scheda">
+      <div class="lista-testa is-giorno">
+        <div class="testa-centro"><h2>Promemoria del giorno</h2></div>
+        <p class="data-lunga">giovedì 3 dicembre 2026</p>
+        <span class="pill">2</span>
+      </div>
+      <p class="muted">Questa è solo l’anteprima dello schermo del telefono. I pulsanti non salvano nulla.</p>
+    </section>
+  </main>
+  <script>
+    const bottone = document.querySelector("#panino")
+    bottone.addEventListener("click", () => {
+      const aperto = document.body.classList.toggle("menu-aperto")
+      bottone.setAttribute("aria-expanded", aperto ? "true" : "false")
+    })
+    document.querySelector("#menu").addEventListener("click", (evento) => {
+      if (!evento.target.closest("a")) return
+      evento.preventDefault()
+      document.body.classList.remove("menu-aperto")
+    })
+  </script>
+</body>
+</html>

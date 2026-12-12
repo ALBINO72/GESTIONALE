@@ -1,6 +1,6 @@
 // Fattura nata dall'offerta accettata. Gli extra e i pagamenti si aggiungono qui.
 import {
-  avviso, bottone, chiedi, controlla, dataIt, entra, euro, indirizzo, METODI, numeroFattura,
+  avviso, bottone, chiedi, controlla, dataIt, entra, euro, indirizzo, invioNonChiude, METODI, mostraSchedaProdotto, numeroFattura,
   numeroOfferta, oggi, parametro, pillola, riempiSelect, spiegaErrore,
   STATI_FATTURA, supabase, uno, vuoto
 } from "./comune.js"
@@ -22,6 +22,7 @@ if (sessione && fatturaId) {
     if (evento.target === modaleExtra) modaleExtra.close()
   })
   document.querySelector("#modulo-extra").addEventListener("submit", aggiungiExtra)
+  invioNonChiude(document.querySelector("#modulo-extra"))
   document.querySelector("#modulo-pagamento").addEventListener("submit", registraPagamento)
   document.querySelector("#annulla").addEventListener("click", annulla)
   document.querySelector("#stampa").addEventListener("click", () => window.print())
@@ -142,14 +143,17 @@ if (sessione && fatturaId) {
     if (!fornitoreId) {
       prodotti = []
       riempiSelect(document.querySelector("#prodotto"), [], () => "")
+      mostraSchedaProdotto(document.querySelector("#scheda-prodotto"), null)
       return
     }
     prodotti = controlla(await supabase.from("prodotti").select("*").eq("fornitore_id", fornitoreId).eq("attivo", true).order("descrizione")) || []
     riempiSelect(document.querySelector("#prodotto"), prodotti, (prodotto) => prodotto.descrizione)
+    compilaProdotto()
   }
 
   function compilaProdotto() {
     const prodotto = prodotti.find((voce) => voce.id === document.querySelector("#prodotto").value)
+    mostraSchedaProdotto(document.querySelector("#scheda-prodotto"), prodotto)
     if (!prodotto) return
     document.querySelector("#descrizione").value = prodotto.descrizione
     document.querySelector("#prezzo").value = Number(prodotto.prezzo || 0)
@@ -160,6 +164,7 @@ if (sessione && fatturaId) {
     document.querySelector("#modulo-extra").reset()
     prodotti = []
     riempiSelect(document.querySelector("#prodotto"), [], () => "")
+    mostraSchedaProdotto(document.querySelector("#scheda-prodotto"), null)
     modaleExtra.showModal()
     document.querySelector("#descrizione").focus()
   }

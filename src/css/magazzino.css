@@ -49,6 +49,16 @@ body[data-pagina="magazzino"] main {
   gap: 12px;
 }
 
+.scheda-acquisto {
+  display: grid;
+  grid-template-columns: 1fr 1fr 0.7fr;
+  gap: 12px;
+}
+
+@media (max-width: 860px) {
+  .scheda-acquisto { grid-template-columns: 1fr; }
+}
+
 .testata {
   display: flex;
   flex-wrap: wrap;

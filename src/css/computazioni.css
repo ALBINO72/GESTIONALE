@@ -15,13 +15,6 @@ body[data-elenco="computazioni"] main {
   margin-bottom: 16px;
 }
 
-.azioni-barra {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  justify-content: flex-end;
-}
-
 .testata {
   display: flex;
   flex-wrap: wrap;
@@ -30,8 +23,22 @@ body[data-elenco="computazioni"] main {
   justify-content: space-between;
 }
 
-.testata label {
-  width: min(360px, 100%);
+.azioni-testata {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 12px;
+  align-items: end;
+  justify-content: flex-end;
+}
+
+.azioni-testata .nuovo {
+  white-space: nowrap;
+  flex: 0 0 auto;
+}
+
+.azioni-testata label {
+  width: 280px;
+  max-width: 100%;
 }
 
 .elenco {
@@ -66,9 +73,3 @@ body[data-elenco="computazioni"] main {
   overflow: auto;
 }
 
-@media (max-width: 860px) {
-  .azioni-barra {
-    grid-column: 2;
-    grid-row: 1;
-  }
-}

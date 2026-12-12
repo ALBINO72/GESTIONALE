@@ -1,7 +1,7 @@
 // Elenco lavori a tutta pagina. Se arrivi da un'unità, vedi solo i suoi.
 // Computazioni apre l'elenco delle computazioni di quel lavoro.
 import {
-  agganciaFiltro, avviso, bottone, cellaFiltro, cercaCon, collegamento, contesto, controlla, dataIt, entra, indirizzo, oggi, parametro,
+  agganciaFiltro, avviso, bottone, cellaFiltro, cercaCon, collegamento, conRitorno, contesto, controlla, dataIt, entra, indirizzo, invioNonChiude, oggi, parametro,
   pillola, riempiSelect, rigaVuota, spiegaErrore, STATI_LAVORO, supabase, uno, vuoto
 } from "./comune.js"
 
@@ -62,9 +62,16 @@ if (sessione) {
   formCliente.addEventListener("submit", salvaCliente)
   formCantiere.addEventListener("submit", salvaCantiere)
   formUnita.addEventListener("submit", salvaUnita)
+  invioNonChiude(form)
+  invioNonChiude(formCliente)
+  invioNonChiude(formCantiere)
+  invioNonChiude(formUnita)
   form.cliente_id.addEventListener("change", () => aggiornaCantieri(""))
   form.cantiere_id.addEventListener("change", () => aggiornaUnita(""))
-  cerca.addEventListener("input", () => disegna(filtra(cerca.value)))
+  cerca.addEventListener("input", () => {
+    aggiornaTitolo()
+    disegna(filtra(cerca.value))
+  })
   for (const pulsante of pulsantiStato) {
     pulsante.addEventListener("click", () => applicaStato(pulsante.dataset.stato))
   }
@@ -114,24 +121,30 @@ if (sessione) {
     if (stato === "da_fare") return "da fare"
     if (stato === "in_corso") return "in corso"
     if (stato === "ultimato") return "chiusi"
+    if (stato === "annullato") return "annullati"
+    if (stato === "sospeso") return "sospesi"
+    if (stato === "rifiutato") return "rifiutati"
     return ""
   }
 
   function aggiornaTitolo() {
     const scelta = unita.find((voce) => voce.id === filtroUnita)
     const nomeStato = titoloStato(filtroStato)
+    const ricerca = cerca.value.trim()
     if (!filtroUnita && !filtroStato) {
       titoloPagina.textContent = "Lavori"
       document.title = "Lavori · Albino"
+    } else if (filtroUnita) {
+      titoloPagina.textContent = scelta ? `Lavori di ${scelta.nome}` : "Lavori dell'unità"
+      document.title = `${titoloPagina.textContent} · Albino`
+    } else {
+      titoloPagina.textContent = nomeStato ? `Lavori ${nomeStato}` : "Lavori"
+      document.title = `${titoloPagina.textContent} · Albino`
+    }
+    if (!filtroUnita && !filtroStato && !ricerca) {
       contesto("")
       return
     }
-    if (filtroUnita) {
-      titoloPagina.textContent = scelta ? `Lavori di ${scelta.nome}` : "Lavori dell'unità"
-    } else {
-      titoloPagina.textContent = nomeStato ? `Lavori ${nomeStato}` : "Lavori"
-    }
-    document.title = `${titoloPagina.textContent} · Albino`
     contesto("Elenco filtrato", "lavori.html")
   }
 
@@ -173,7 +186,7 @@ if (sessione) {
       azioni.className = "azioni-riga"
       azioni.append(
         bottone("Modifica", () => compila(lavoro)),
-        collegamento("Preventivi", `computazioni.html?lavoro=${lavoro.id}#lavoro=${lavoro.id}`, "")
+        collegamento("Preventivi", conRitorno("computazioni.html", { lavoro: lavoro.id }), "")
       )
       tr.append(
         cellaFiltro(data, filtraTesto, attivo(data)),
@@ -412,8 +425,9 @@ if (sessione) {
         avviso("Lavoro aggiornato.")
         modale.close()
       } else {
-        const creato = controlla(await supabase.from("lavori").insert(dati).select("id").single())
-        location.href = indirizzo("lavoro.html", { id: creato.id })
+        controlla(await supabase.from("lavori").insert(dati))
+        avviso("Lavoro inserito.")
+        modale.close()
       }
     } catch (errore) {
       avvisoModale(spiegaErrore(errore))

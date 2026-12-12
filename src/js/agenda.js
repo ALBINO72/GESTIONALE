@@ -1,7 +1,7 @@
 // Agenda: un elenco di appunti per ogni giorno.
 // Privato = solo tu. Selezionati = le persone che spunti. Tutti = chiunque entri in Albino.
 import {
-  aggiornaBadgeAgenda, avviso, chiedi, controlla, dataIt, entra, oggi, registraProfilo, spiegaErrore, supabase
+  aggiornaBadgeAgenda, avviso, chiedi, controlla, dataIt, entra, invioNonChiude, oggi, registraProfilo, spiegaErrore, supabase
 } from "./comune.js"
 import { aggiornaSuGoogle, idGooglePronto, mettiSuGoogle, togliDaGoogle } from "./google-agenda.js"
 
@@ -63,12 +63,14 @@ function prepara() {
   document.querySelector("#vuoto-apri").addEventListener("click", apriVuoto)
   document.querySelector("#vuoto-annulla").addEventListener("click", chiudiVuoto)
   document.querySelector("#modulo-nuovo").addEventListener("submit", salvaNuovo)
+  invioNonChiude(document.querySelector("#modulo-nuovo"))
   document.querySelector("#modulo-nuovo").addEventListener("change", (evento) => {
     if (evento.target.name === "visibilita") mostraDestinatari()
   })
 
   document.querySelector("#nuovo-apri").addEventListener("click", apriAltraData)
   document.querySelector("#modulo-altro").addEventListener("submit", salvaAltraData)
+  invioNonChiude(document.querySelector("#modulo-altro"))
   document.querySelector("#modulo-altro").addEventListener("change", (evento) => {
     if (evento.target.name === "visibilita-altro") mostraDestinatariAltro()
   })
@@ -88,9 +90,13 @@ function prepara() {
       salvaRiga(evento.target.closest(".appunto"))
     }
   })
+  document.querySelector("#lista").addEventListener("input", (evento) => {
+    if (evento.target.classList.contains("testo")) adattaTesto(evento.target)
+  })
   document.querySelector("#lista").addEventListener("focusout", (evento) => {
     if (evento.target.classList.contains("testo")) salvaRiga(evento.target.closest(".appunto"))
   })
+  window.addEventListener("resize", () => adattaTesti())
 
   vaiAlGiorno(giornoIniziale())
   caricaPersone()
@@ -326,6 +332,16 @@ function disegnaLista() {
     return
   }
   for (const appunto of appunti) lista.append(rigaAppunto(appunto))
+  adattaTesti(lista)
+}
+
+function adattaTesto(area) {
+  area.style.height = "0px"
+  area.style.height = `${area.scrollHeight}px`
+}
+
+function adattaTesti(radice = document) {
+  radice.querySelectorAll(".appunto .testo").forEach(adattaTesto)
 }
 
 function appuntiPerGiorno() {
@@ -484,6 +500,7 @@ function rigaAppunto(appunto) {
 
   const testo = document.createElement("textarea")
   testo.className = "testo"
+  testo.rows = 1
   testo.maxLength = 2000
   testo.value = appunto.testo || ""
   testo.readOnly = !mio(appunto)

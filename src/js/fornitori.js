@@ -1,6 +1,6 @@
 // Pagina Fornitori: elenco a tutto schermo. Il modulo si apre nel riquadro.
 import {
-  avviso, bottone, cellaFiltro, cercaCon, chiedi, collegamento, controlla, entra, indirizzo,
+  avviso, bottone, cellaFiltro, cercaCon, chiedi, collegamento, contesto, controlla, entra, indirizzo, invioNonChiude,
   rigaVuota, spiegaErrore, supabase, vuoto
 } from "./comune.js"
 
@@ -29,16 +29,29 @@ if (sessione) {
     carica()
   })
   form.addEventListener("submit", salva)
-  cerca.addEventListener("input", () => disegna(filtra(cerca.value)))
+  invioNonChiude(form)
+  cerca.addEventListener("input", () => {
+    aggiornaContesto()
+    disegna(filtra(cerca.value))
+  })
   await carica()
 
   async function carica() {
     try {
       elenco = controlla(await supabase.from("fornitori").select("*").order("nome")) || []
+      aggiornaContesto()
       disegna(filtra(cerca.value))
     } catch (errore) {
       avviso(spiegaErrore(errore), "errore")
     }
+  }
+
+  function aggiornaContesto() {
+    if (!cerca.value.trim()) {
+      contesto("")
+      return
+    }
+    contesto("Elenco filtrato", "fornitori.html")
   }
 
   function filtra(testo) {

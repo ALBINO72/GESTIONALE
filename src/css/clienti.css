@@ -23,11 +23,41 @@ body[data-pagina="clienti"] main {
 }
 
 .testata {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
   gap: 12px 24px;
   align-items: center;
-  justify-content: space-between;
+}
+
+.testata > label {
+  justify-self: end;
+}
+
+.filtri-tipo {
+  display: flex;
+  justify-content: center;
+}
+
+.filtri-tipo button {
+  min-height: 40px;
+  background: #e7eeed;
+  color: var(--inchiostro);
+  border-radius: 0;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.filtri-tipo button:first-child {
+  border-radius: 10px 0 0 10px;
+}
+
+.filtri-tipo button:last-child {
+  border-radius: 0 10px 10px 0;
+}
+
+.filtri-tipo button.attivo {
+  background: var(--acqua);
+  color: white;
 }
 
 .testata label {
@@ -162,6 +192,15 @@ body[data-pagina="clienti"] main {
   .azioni-barra {
     grid-column: 2;
     grid-row: 1;
+  }
+
+  .testata {
+    grid-template-columns: 1fr;
+  }
+
+  .testata > label,
+  .filtri-tipo {
+    justify-self: start;
   }
 
   /* In elenco restano solo nome e telefono. Tipo, città e pulsanti stanno nel riquadro. */

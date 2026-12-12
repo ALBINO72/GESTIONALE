@@ -259,11 +259,45 @@ body:has(> .barra) .filtri-stato button.attivo {
   justify-content: flex-end;
 }
 
+#dialogo-categoria {
+  width: min(440px, calc(100% - 24px));
+  border: 0;
+  border-radius: 16px;
+  padding: 0;
+  background: var(--bianco);
+  color: var(--inchiostro);
+  box-shadow: var(--ombra);
+}
+
+#dialogo-categoria::backdrop {
+  background: rgba(27, 40, 48, 0.45);
+}
+
+#dialogo-categoria form {
+  display: grid;
+  gap: 16px;
+  padding: 20px;
+}
+
+#dialogo-categoria h2 {
+  margin: 0;
+}
+
+#dialogo-categoria .azioni {
+  justify-content: flex-end;
+}
+
 .testata > .con-torna {
   display: flex;
   align-items: flex-start;
   gap: 12px;
   min-width: 0;
+}
+
+.testata.torna-riga {
+  display: flex;
+  justify-content: flex-start;
+  margin-bottom: 8px;
 }
 
 .torna-home {
@@ -549,7 +583,8 @@ dialog::backdrop {
 .pill.accettata, .pill.accettata_revisione, .pill.pagata, .pill.chiuso, .pill.ultimato { background: #e5f4ea; color: var(--ok); }
 .pill.emessa, .pill.offerta, .pill.parziale, .pill.da_fare { background: #fff1e6; color: #8a4b12; }
 .pill.in_corso { background: #e7f3f8; color: #0d5c7a; }
-.pill.rifiutata, .pill.annullata { background: #fdecec; color: var(--errore); }
+.pill.rifiutata, .pill.annullata, .pill.rifiutato, .pill.annullato { background: #fdecec; color: var(--errore); }
+.pill.sospeso { background: #f4f0e4; color: #6a5520; }
 .pill.superata, .pill.revisionata, .pill.possibile { background: #f3eef8; color: #5c3d78; }
 
 .percorso, .contesto {
@@ -652,6 +687,14 @@ dialog::backdrop {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 12px;
+}
+
+.scheda-prodotto {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(14, 107, 103, 0.08);
+  color: var(--acqua-scura);
 }
 
 .panino {

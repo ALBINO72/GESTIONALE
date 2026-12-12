@@ -1,7 +1,7 @@
 // Elenco delle computazioni di un lavoro. Nuovo ne prepara una, Modifica apre quella scelta.
 import { DITTA } from "./config.js"
 import {
-  agganciaFiltro, avviso, cellaFiltro, cercaCon, collegamento, controlla, entra, indirizzo, numeroOfferta, offertaAccettata, parametro,
+  agganciaFiltro, avviso, cellaFiltro, cercaCon, collegamento, conRitorno, controlla, entra, invioNonChiude, mostraFreccia, numeroOfferta, offertaAccettata, parametro,
   pillola, rigaVuota, spiegaErrore, STATI_COMPUTAZIONE, STATI_OFFERTA, supabase, uno, vuoto
 } from "./comune.js"
 import { nuovaComputazione } from "./flusso.js"
@@ -29,6 +29,7 @@ if (sessione) {
     carica()
   })
   form.addEventListener("submit", salva)
+  invioNonChiude(form)
   cerca.addEventListener("input", () => disegna(filtra(cerca.value)))
   await prepara()
 
@@ -47,13 +48,16 @@ if (sessione) {
       }
       titoloPagina.textContent = `Preventivi per ${lavoro.titolo}`
       document.title = `${titoloPagina.textContent} · Albino`
-      const scheda = document.querySelector("#contesto")
-      scheda.hidden = false
-      scheda.replaceChildren()
-      const link = document.createElement("a")
-      link.href = indirizzo("lavoro.html", { id: lavoro.id })
-      link.textContent = "Scheda del lavoro"
-      scheda.append(link)
+      const indietro = parametro("ritorno")
+      const versoLavori = /^lavori\.html([?#].*)?$/.test(indietro) ? indietro : "lavori.html"
+      const freccia = document.querySelector("main .torna-home")
+      if (freccia) {
+        freccia.href = versoLavori
+        freccia.title = "Torna ai lavori"
+        freccia.setAttribute("aria-label", "Torna ai lavori")
+      } else {
+        mostraFreccia(versoLavori, "Torna ai lavori")
+      }
       await carica()
     } catch (errore) {
       avviso(spiegaErrore(errore), "errore")
@@ -106,7 +110,7 @@ if (sessione) {
       const cellaOfferta = document.createElement("td")
       if (offerta) {
         cellaOfferta.append(
-          collegamento(numeroOfferta(offerta.numero, offerta.revisione), indirizzo("offerta.html", { id: offerta.id })),
+          collegamento(numeroOfferta(offerta.numero, offerta.revisione), conRitorno("offerta.html", { id: offerta.id })),
           document.createTextNode(" "),
           pillola(offerta.stato, STATI_OFFERTA)
         )
@@ -116,7 +120,7 @@ if (sessione) {
       const azioni = document.createElement("td")
       azioni.className = "azioni-riga"
       const etichetta = voce.stato === "bozza" ? "Modifica" : "Apri"
-      azioni.append(collegamento(etichetta, indirizzo("computazione.html", { id: voce.id }), ""))
+      azioni.append(collegamento(etichetta, conRitorno("computazione.html", { id: voce.id }), ""))
       tr.append(cellaFiltro(nome, filtraTesto, attivo(nome)), stato, cellaOfferta, azioni)
       corpo.append(tr)
     }
@@ -181,7 +185,7 @@ if (sessione) {
         note: vuoto(form.note.value),
         iva_percentuale: Number(form.iva.value)
       }).eq("id", id))
-      location.href = indirizzo("computazione.html", { id })
+      location.href = conRitorno("computazione.html", { id })
     } catch (errore) {
       avvisoModale(spiegaErrore(errore))
       salvaBottone.disabled = false

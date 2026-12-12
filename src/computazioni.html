@@ -8,15 +8,12 @@
   <title>Computazioni · Albino</title>
   <link rel="icon" href="LOGO.png">
   <link rel="stylesheet" href="css/base.css?v=4">
-  <link rel="stylesheet" href="css/computazioni.css">
+  <link rel="stylesheet" href="css/computazioni.css?v=3">
 </head>
 <body data-pagina="lavori" data-elenco="computazioni">
   <header class="barra">
     <nav id="menu"></nav>
-    <div class="azioni-barra">
-      <button id="nuovo" class="nuovo" type="button" hidden>Nuovo</button>
-      <button id="esci" class="chiaro" type="button">Esci</button>
-    </div>
+    <button id="esci" class="chiaro" type="button">Esci</button>
   </header>
   <main id="contenuto">
     <div class="testata">
@@ -25,9 +22,12 @@
         <h1>Computazioni</h1>
         <p id="contesto" class="contesto" hidden></p>
       </div>
-      <label>Cerca
-        <input id="cerca" type="search" placeholder="Titolo">
-      </label>
+      <div class="azioni-testata">
+        <button id="nuovo" class="nuovo" type="button" hidden>Nuovo</button>
+        <label>Cerca
+          <input id="cerca" type="search" placeholder="Titolo">
+        </label>
+      </div>
     </div>
     <p id="avviso" class="avviso" hidden></p>
     <section class="scheda elenco">

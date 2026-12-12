@@ -1,6 +1,6 @@
 // Pulsanti del flusso: offerta, revisione, accettazione, fattura.
 // Il numero progressivo lo assegna Supabase, non questa pagina.
-import { controlla, supabase, uno } from "./comune.js"
+import { controlla, supabase } from "./comune.js"
 
 export function emettiOfferta(computazioneId, note) {
   return chiama("emetti_offerta", {
@@ -50,25 +50,4 @@ export function annullaFattura(fatturaId) {
 
 function chiama(nome, argomenti) {
   return supabase.rpc(nome, argomenti).then(controlla)
-}
-
-export async function caricaLavoro(lavoroId) {
-  const data = controlla(await supabase.from("lavori").select(`
-    *,
-    unita (
-      id, nome, piano, tipologia,
-      cantieri (
-        id, nome, indirizzo, citta, cap,
-        clienti (*)
-      )
-    )
-  `).eq("id", lavoroId).maybeSingle())
-  return data
-}
-
-export function catenaDaLavoro(lavoro) {
-  const unita = uno(lavoro?.unita)
-  const cantiere = uno(unita?.cantieri)
-  const cliente = uno(cantiere?.clienti)
-  return { lavoro, unita, cantiere, cliente }
 }

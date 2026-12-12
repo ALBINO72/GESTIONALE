@@ -28,7 +28,10 @@ export const STATI_LAVORO = {
   possibile: "Possibile",
   da_fare: "Da fare",
   in_corso: "In corso",
-  ultimato: "Ultimato"
+  ultimato: "Ultimato",
+  annullato: "Annullato",
+  sospeso: "Sospeso",
+  rifiutato: "Rifiutato"
 }
 
 export const STATI_OFFERTA = {
@@ -146,9 +149,219 @@ export function indirizzo(pagina, parametri) {
   return `${pagina}?${query}#${query}`
 }
 
+// Indirizzo di questa videata, da rimettere nella freccia indietro.
+export function paginaAttuale() {
+  const pagina = (location.pathname.split("/").pop() || "index.html").split("?")[0]
+  const coda = location.search.length > 1
+    ? location.search.slice(1)
+    : (location.hash.startsWith("#") ? location.hash.slice(1) : "")
+  return coda ? `${pagina}?${coda}` : pagina
+}
+
+export function conRitorno(pagina, parametri = {}) {
+  return indirizzo(pagina, { ...parametri, ritorno: paginaAttuale() })
+}
+
+function ritornoSicuro(valore) {
+  const testo = String(valore || "").trim()
+  if (!testo || testo.includes("://") || testo.startsWith("//") || testo.includes("\\") || testo.includes("..")) return ""
+  if (!/^[a-z0-9._-]+\.html([?#].*)?$/i.test(testo)) return ""
+  return testo
+}
+
 export function vuoto(valore) {
   const testo = String(valore ?? "").trim()
   return testo === "" ? null : testo
+}
+
+// Nelle finestre di modifica, Invio non salva e non chiude.
+// Si salva con il pulsante. In un riquadro di note, Invio va a capo.
+export function invioNonChiude(form) {
+  form.addEventListener("keydown", (evento) => {
+    if (evento.key !== "Enter") return
+    if (evento.target.tagName === "TEXTAREA") return
+    evento.preventDefault()
+  })
+}
+
+// Mostra categoria, serie e anno del listino. Non salva nulla.
+export function mostraSchedaProdotto(elemento, prodotto) {
+  if (!elemento) return
+  if (!prodotto) {
+    elemento.hidden = true
+    elemento.textContent = ""
+    return
+  }
+  elemento.hidden = false
+  const anno = prodotto.anno == null || prodotto.anno === "" ? "—" : String(prodotto.anno)
+  elemento.textContent = `Categoria: ${prodotto.categoria || "—"} · Serie: ${prodotto.serie || "—"} · Anno: ${anno}`
+}
+
+export function leggiAnno(valore) {
+  const testo = String(valore ?? "").trim()
+  if (!testo) return null
+  const numero = Number(testo)
+  if (!Number.isInteger(numero) || numero < 1900 || numero > 2100) return undefined
+  return numero
+}
+
+const CATEGORIA_NUOVA = "__nuova__"
+
+function stessaCategoria(a, b) {
+  return a.localeCompare(b, "it", { sensitivity: "base" }) === 0
+}
+
+// Elenco: Nessuna, le categorie già usate, poi «Nuova categoria...».
+export function riempiCategorie(select, prodotti, scelta = "") {
+  const nomi = []
+  for (const prodotto of prodotti || []) {
+    const nome = String(prodotto.categoria || "").trim()
+    if (!nome || nomi.some((voce) => stessaCategoria(voce, nome))) continue
+    nomi.push(nome)
+  }
+  const attuale = String(scelta || "").trim()
+  if (attuale && !nomi.some((voce) => stessaCategoria(voce, attuale))) nomi.push(attuale)
+  nomi.sort((a, b) => a.localeCompare(b, "it", { sensitivity: "base" }))
+  select.replaceChildren()
+  const vuota = document.createElement("option")
+  vuota.value = ""
+  vuota.textContent = "Nessuna"
+  select.append(vuota)
+  for (const nome of nomi) {
+    const opzione = document.createElement("option")
+    opzione.value = nome
+    opzione.textContent = nome
+    select.append(opzione)
+  }
+  const nuova = document.createElement("option")
+  nuova.value = CATEGORIA_NUOVA
+  nuova.textContent = "Nuova categoria..."
+  select.append(nuova)
+}
+
+let risolviCategoria = null
+
+function preparaCategoria() {
+  let dialogo = document.querySelector("#dialogo-categoria")
+  if (dialogo) return dialogo
+  dialogo = document.createElement("dialog")
+  dialogo.id = "dialogo-categoria"
+  const form = document.createElement("form")
+  form.className = "modulo"
+  const titolo = document.createElement("h2")
+  titolo.textContent = "Nuova categoria"
+  const etichetta = document.createElement("label")
+  etichetta.append("Nome")
+  const campo = document.createElement("input")
+  campo.maxLength = 80
+  campo.required = true
+  campo.autocomplete = "off"
+  etichetta.append(campo)
+  const avviso = document.createElement("p")
+  avviso.className = "avviso errore"
+  avviso.hidden = true
+  const azioni = document.createElement("div")
+  azioni.className = "azioni"
+  const aggiungi = document.createElement("button")
+  aggiungi.type = "submit"
+  aggiungi.textContent = "Aggiungi"
+  const annulla = document.createElement("button")
+  annulla.type = "button"
+  annulla.className = "secondario"
+  annulla.textContent = "Annulla"
+  azioni.append(aggiungi, annulla)
+  form.append(titolo, etichetta, avviso, azioni)
+  dialogo.append(form)
+  annulla.addEventListener("click", () => dialogo.close())
+  dialogo.addEventListener("click", (evento) => {
+    if (evento.target === dialogo) dialogo.close()
+  })
+  form.addEventListener("submit", (evento) => {
+    evento.preventDefault()
+    const nome = campo.value.trim()
+    if (!nome) {
+      avviso.hidden = false
+      avviso.textContent = "Scrivi il nome della categoria."
+      return
+    }
+    dialogo.returnValue = nome
+    dialogo.close()
+  })
+  dialogo.addEventListener("close", () => {
+    const risolvi = risolviCategoria
+    risolviCategoria = null
+    const nome = dialogo.returnValue.trim()
+    dialogo.returnValue = ""
+    if (risolvi) risolvi(nome || null)
+  })
+  document.body.append(dialogo)
+  return dialogo
+}
+
+function chiediCategoria() {
+  const dialogo = preparaCategoria()
+  const campo = dialogo.querySelector("input")
+  const avviso = dialogo.querySelector(".avviso")
+  campo.value = ""
+  avviso.hidden = true
+  if (dialogo.open) dialogo.close()
+  return new Promise((resolve) => {
+    risolviCategoria = resolve
+    dialogo.showModal()
+    campo.focus()
+  })
+}
+
+function aggiungiOpzioneCategoria(select, nome) {
+  const trovata = [...select.options].find((opzione) => opzione.value && opzione.value !== CATEGORIA_NUOVA && stessaCategoria(opzione.value, nome))
+  if (trovata) return trovata.value
+  const opzione = document.createElement("option")
+  opzione.value = nome
+  opzione.textContent = nome
+  const dopo = [...select.options].find((opzione) => {
+    return opzione.value && opzione.value !== CATEGORIA_NUOVA && opzione.value.localeCompare(nome, "it", { sensitivity: "base" }) > 0
+  })
+  const voceNuova = [...select.options].find((opzione) => opzione.value === CATEGORIA_NUOVA)
+  select.insertBefore(opzione, dopo || voceNuova || null)
+  return nome
+}
+
+// Scegliendo «Nuova categoria...» si apre un popup. Annulla torna alla scelta di prima.
+export function collegaCategoria(select) {
+  let precedente = ""
+  select.addEventListener("change", async () => {
+    if (select.value !== CATEGORIA_NUOVA) {
+      precedente = select.value
+      return
+    }
+    const nome = await chiediCategoria()
+    if (!nome) {
+      select.value = precedente
+      return
+    }
+    select.value = aggiungiOpzioneCategoria(select, nome)
+    precedente = select.value
+  })
+  return {
+    aggiorna() {
+      if (select.value === CATEGORIA_NUOVA) select.value = ""
+      precedente = select.value
+    },
+    mostra(valore) {
+      const nome = String(valore || "").trim()
+      if (!nome) {
+        select.value = ""
+        precedente = ""
+        return
+      }
+      select.value = aggiungiOpzioneCategoria(select, nome)
+      precedente = select.value
+    },
+    leggi() {
+      if (!select.value || select.value === CATEGORIA_NUOVA) return null
+      return select.value.trim()
+    }
+  }
 }
 
 export function oggi() {
@@ -645,19 +858,45 @@ export async function entra() {
   }
   preparaBarra(true)
   registraProfilo(data.session)
-  mostraTornaHome()
+  const indietro = ritornoSicuro(parametro("ritorno"))
+  if (indietro) mettiFreccia(indietro, "Torna alla videata precedente")
+  else mostraTornaHome()
   return data.session
 }
 
 function mostraTornaHome() {
   if (parametro("da") !== "home") return
-  const sinistra = document.querySelector("main .testata")?.firstElementChild
-  if (!sinistra || sinistra.querySelector(".torna-home")) return
+  mettiFreccia("index.html", "Torna alla home")
+}
+
+export function mostraFreccia(href, titolo) {
+  mettiFreccia(href, titolo)
+}
+
+function mettiFreccia(href, titolo) {
+  const gia = document.querySelector("main .torna-home")
+  if (gia) {
+    gia.href = href
+    gia.title = titolo
+    gia.setAttribute("aria-label", titolo)
+    return
+  }
+  let sinistra = document.querySelector("main .testata")?.firstElementChild
+  if (!sinistra) {
+    const main = document.querySelector("main")
+    if (!main) return
+    const testata = document.createElement("div")
+    testata.className = "testata torna-riga no-stampa"
+    sinistra = document.createElement("div")
+    testata.append(sinistra)
+    main.prepend(testata)
+  }
+  if (sinistra.querySelector(".torna-home")) return
   const freccia = document.createElement("a")
-  freccia.className = "torna-home"
-  freccia.href = "index.html"
-  freccia.title = "Torna alla home"
-  freccia.setAttribute("aria-label", "Torna alla home")
+  freccia.className = "torna-home no-stampa"
+  freccia.href = href
+  freccia.title = titolo
+  freccia.setAttribute("aria-label", titolo)
   freccia.innerHTML = `<svg viewBox="0 0 64 64" aria-hidden="true"><polygon points="16,32 50,12 50,52" fill="#111" stroke="#111" stroke-width="14" stroke-linejoin="round"/></svg>`
   const titoli = document.createElement("div")
   while (sinistra.firstChild) titoli.append(sinistra.firstChild)

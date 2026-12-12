@@ -8,7 +8,7 @@
   <title>Clienti · Albino</title>
   <link rel="icon" href="LOGO.png">
   <link rel="stylesheet" href="css/base.css?v=4">
-  <link rel="stylesheet" href="css/clienti.css">
+  <link rel="stylesheet" href="css/clienti.css?v=2">
 </head>
 <body data-pagina="clienti">
   <header class="barra">
@@ -20,6 +20,10 @@
       <div>
         <h1>Clienti</h1>
         <p id="contesto" class="contesto" hidden></p>
+      </div>
+      <div class="filtri-tipo" role="group" aria-label="Filtra per tipo">
+        <button type="button" data-tipo="privato">Privati</button>
+        <button type="button" data-tipo="azienda">Aziende</button>
       </div>
       <label>Cerca
         <input id="cerca" type="search" placeholder="Nome, città, telefono">
@@ -44,11 +48,11 @@
     </section>
   </main>
   <dialog id="modale">
-    <form id="modulo" class="modulo">
+    <form id="modulo" class="modulo" autocomplete="off">
       <h2 id="titolo-form">Modifica cliente</h2>
       <input id="id" name="id" type="hidden">
       <label>Nome
-        <input name="nome" required maxlength="200" autocomplete="organization">
+        <input name="nome" required maxlength="200" autocomplete="off">
       </label>
       <label>Tipo
         <select name="tipo">
@@ -65,20 +69,20 @@
         </label>
       </div>
       <label>Telefono
-        <input name="telefono" type="tel" maxlength="40" autocomplete="tel">
+        <input name="telefono" type="tel" maxlength="40" autocomplete="off">
       </label>
       <label>Email
-        <input name="email" type="email" maxlength="200" autocomplete="email">
+        <input name="email" type="email" maxlength="200" autocomplete="off">
       </label>
       <label>Indirizzo
-        <input name="indirizzo" maxlength="200" autocomplete="street-address">
+        <input name="indirizzo" maxlength="200" autocomplete="off">
       </label>
       <div class="gruppo-stretto">
         <label>CAP
-          <input name="cap" maxlength="10" autocomplete="postal-code">
+          <input name="cap" maxlength="10" autocomplete="off">
         </label>
         <label>Città
-          <input name="citta" maxlength="80" autocomplete="address-level2">
+          <input name="citta" maxlength="80" autocomplete="off">
         </label>
       </div>
       <label>Note

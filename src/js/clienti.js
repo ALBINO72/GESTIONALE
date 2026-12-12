@@ -1,7 +1,7 @@
 // Pagina Clienti: elenco a tutto schermo. I nuovi clienti si creano da Lavori.
 import {
   avviso, bottone, cella, cellaFiltro, cercaCon, chiedi, collegamento, contesto, controlla, entra, indirizzo,
-  parametro, rigaVuota, spiegaErrore, supabase, vuoto
+  invioNonChiude, parametro, rigaVuota, spiegaErrore, supabase, vuoto
 } from "./comune.js"
 
 const ICONA = {
@@ -21,13 +21,21 @@ if (sessione) {
   const titoloForm = document.querySelector("#titolo-form")
   const cerca = document.querySelector("#cerca")
   const salvaBottone = form.querySelector("button[type=submit]")
-  const filtroTipo = parametro("tipo")
+  let filtroTipo = parametro("tipo")
+  if (filtroTipo !== "privato" && filtroTipo !== "azienda") filtroTipo = ""
+  const pulsantiTipo = [...document.querySelectorAll(".filtri-tipo button")]
   const schermoStretto = window.matchMedia("(max-width: 860px)")
   let elenco = []
 
   document.querySelector("#chiudi").addEventListener("click", () => modale.close())
+  // Il clic chiude solo se parte e finisce sul velo grigio.
+  // Un clic sul nome (o un suggerimento del browser sopra il riquadro) non chiude.
+  let premutoFuori = false
+  modale.addEventListener("pointerdown", (evento) => {
+    premutoFuori = clicFuori(evento, modale)
+  })
   modale.addEventListener("click", (evento) => {
-    if (evento.target === modale) modale.close()
+    if (premutoFuori && clicFuori(evento, modale)) modale.close()
   })
   scheda.addEventListener("click", (evento) => {
     if (evento.target === scheda) scheda.close()
@@ -41,13 +49,16 @@ if (sessione) {
     carica()
   })
   form.addEventListener("submit", salva)
-  cerca.addEventListener("input", () => disegna(filtra(cerca.value)))
-  if (filtroTipo === "privato" || filtroTipo === "azienda") {
-    const titolo = document.querySelector("h1")
-    titolo.textContent = filtroTipo === "azienda" ? "Clienti azienda" : "Clienti privati"
-    document.title = `${titolo.textContent} · Albino`
-    contesto(filtroTipo === "azienda" ? "Solo le aziende" : "Solo i privati", "clienti.html")
+  invioNonChiude(form)
+  cerca.addEventListener("input", () => {
+    aggiornaContesto()
+    disegna(filtra(cerca.value))
+  })
+  for (const pulsante of pulsantiTipo) {
+    pulsante.addEventListener("click", () => applicaTipo(pulsante.dataset.tipo))
   }
+  aggiornaPulsanti()
+  aggiornaContesto()
   await carica()
 
   async function carica() {
@@ -57,6 +68,35 @@ if (sessione) {
     } catch (errore) {
       avviso(spiegaErrore(errore), "errore")
     }
+  }
+
+  function applicaTipo(tipo) {
+    filtroTipo = filtroTipo === tipo ? "" : tipo
+    aggiornaPulsanti()
+    aggiornaContesto()
+    disegna(filtra(cerca.value))
+  }
+
+  function aggiornaPulsanti() {
+    for (const pulsante of pulsantiTipo) {
+      pulsante.classList.toggle("attivo", pulsante.dataset.tipo === filtroTipo)
+    }
+  }
+
+  function aggiornaContesto() {
+    if (cerca.value.trim()) {
+      contesto("Elenco filtrato", "clienti.html")
+      return
+    }
+    if (filtroTipo === "azienda") {
+      contesto("Solo le aziende", "clienti.html")
+      return
+    }
+    if (filtroTipo === "privato") {
+      contesto("Solo i privati", "clienti.html")
+      return
+    }
+    contesto("")
   }
 
   function filtra(testo) {
@@ -175,6 +215,13 @@ if (sessione) {
     elemento.setAttribute("aria-label", etichetta)
     elemento.innerHTML = svg
     return elemento
+  }
+
+  function clicFuori(evento, dialogo) {
+    if (evento.target !== dialogo) return false
+    const zona = dialogo.getBoundingClientRect()
+    return evento.clientX < zona.left || evento.clientX > zona.right ||
+      evento.clientY < zona.top || evento.clientY > zona.bottom
   }
 
   function compila(cliente) {
