@@ -1,9 +1,14 @@
 // Elenco lavori a tutta pagina. Se arrivi da un'unità, vedi solo i suoi.
 // Computazioni apre l'elenco delle computazioni di quel lavoro.
 import {
-  agganciaFiltro, avviso, bottone, cellaFiltro, cercaCon, collegamento, conRitorno, contesto, controlla, dataIt, entra, indirizzo, invioNonChiude, oggi, parametro,
+  agganciaFiltro, avviso, cellaFiltro, cercaCon, conRitorno, contesto, controlla, dataIt, entra, indirizzo, invioNonChiude, oggi, parametro,
   pillola, riempiSelect, rigaVuota, spiegaErrore, STATI_LAVORO, supabase, uno, vuoto
-} from "./comune.js"
+} from "./comune.js?v=11"
+
+const ICONA = {
+  modifica: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16.5V20h3.5L19 8.5 15.5 5 4 16.5zM16 4.5l3.5 3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>`,
+  preventivi: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l5 5v13a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM14 3v6h6M8 13h8M8 17h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>`
+}
 
 const sessione = await entra()
 if (sessione) {
@@ -185,8 +190,8 @@ if (sessione) {
       const azioni = document.createElement("td")
       azioni.className = "azioni-riga"
       azioni.append(
-        bottone("Modifica", () => compila(lavoro)),
-        collegamento("Preventivi", conRitorno("computazioni.html", { lavoro: lavoro.id }), "")
+        azioneIcona("Modifica", ICONA.modifica, () => compila(lavoro)),
+        azioneIcona("Preventivi", ICONA.preventivi, null, conRitorno("computazioni.html", { lavoro: lavoro.id }), "")
       )
       tr.append(
         cellaFiltro(data, filtraTesto, attivo(data)),
@@ -346,19 +351,9 @@ if (sessione) {
     bottone.disabled = true
     try {
       const creato = controlla(await supabase.from("cantieri").insert(dati).select("id, nome, cliente_id").single())
-      const unitaCreata = controlla(await supabase.from("unita").insert({
-        cantiere_id: creato.id,
-        nome: creato.nome,
-        tipologia: "appartamento"
-      }).select("id, nome, cantiere_id").single())
       cantieri.push(creato)
       cantieri.sort((a, b) => a.nome.localeCompare(b.nome, "it"))
-      unita.push({
-        ...unitaCreata,
-        cantieri: { id: creato.id, nome: creato.nome, cliente_id: creato.cliente_id }
-      })
       aggiornaCantieri(creato.id)
-      aggiornaUnita(unitaCreata.id)
       modaleCantiere.close()
     } catch (errore) {
       avvisoPopup(document.querySelector("#avviso-cantiere"), spiegaErrore(errore))
@@ -433,5 +428,23 @@ if (sessione) {
       avvisoModale(spiegaErrore(errore))
       salvaBottone.disabled = false
     }
+  }
+
+  function azioneIcona(etichetta, svg, alClick, href = "", classe = "secondario") {
+    const elemento = href ? document.createElement("a") : document.createElement("button")
+    if (href) {
+      elemento.href = href
+      elemento.className = `bottone ${classe}`.trim()
+    } else {
+      elemento.type = "button"
+      elemento.className = classe
+      elemento.addEventListener("click", alClick)
+    }
+    elemento.title = etichetta
+    elemento.dataset.tooltip = etichetta
+    elemento.classList.add("con-tooltip")
+    elemento.setAttribute("aria-label", etichetta)
+    elemento.innerHTML = svg
+    return elemento
   }
 }

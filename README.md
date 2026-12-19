@@ -22,6 +22,7 @@ Cliente
                                       └── Fattura   1/2026, 2/2026, ...
                                             └── Pagamenti
 Fornitore
+  ├── Referenti
   └── Prodotti di listino
 ```
 
@@ -34,7 +35,7 @@ Il prezzo del listino può cambiare. Quando un prodotto entra in una computazion
 3. Apri SQL Editor, incolla `supabase/schema.sql` e premi Run.
 4. In Authentication > Users crea un utente. Spunta Auto Confirm.
 5. In Project Settings > API copia Project URL e la chiave `anon` `public`.
-6. Incollali in `src/js/config.js`. Cambia anche il nome della ditta.
+6. Incollali in `src/js/config.js`. I dati della ditta si cambiano da Impostazioni, dopo aver eseguito `supabase/dati_azienda.sql`.
 7. Nel terminale, dentro questa cartella:
 
 ```powershell
@@ -50,7 +51,8 @@ Non copiare mai la chiave `service_role` dentro il programma.
 
 | File | A cosa serve |
 | --- | --- |
-| `src/js/config.js` | nome ditta, indirizzo Supabase, chiave |
+| `src/js/config.js` | indirizzo Supabase e chiave |
+| Impostazioni | dati della ditta, salvati nella tabella `dati_azienda` |
 | `src/clienti.html` | la pagina |
 | `src/css/clienti.css` | l'aspetto di quella pagina |
 | `src/js/clienti.js` | cosa fa quella pagina |

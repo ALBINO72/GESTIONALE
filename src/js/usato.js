@@ -1,7 +1,7 @@
 // Prodotti scaricati su un cantiere: data, unità, fornitore, prodotto, quantità, note.
 import {
   avviso, cellaFiltro, controlla, dataIt, entra, parametro, quantita, rigaVuota, spiegaErrore, supabase, uno
-} from "./comune.js"
+} from "./comune.js?v=11"
 
 const sessione = await entra()
 if (sessione) {

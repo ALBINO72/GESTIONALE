@@ -1,9 +1,8 @@
 // Elenco delle computazioni di un lavoro. Nuovo ne prepara una, Modifica apre quella scelta.
-import { DITTA } from "./config.js"
 import {
-  agganciaFiltro, avviso, cellaFiltro, cercaCon, collegamento, conRitorno, controlla, entra, invioNonChiude, mostraFreccia, numeroOfferta, offertaAccettata, parametro,
+  agganciaFiltro, avviso, cellaFiltro, cercaCon, collegamento, conRitorno, controlla, DITTA, entra, invioNonChiude, mostraFreccia, numeroOfferta, offertaAccettata, parametro,
   pillola, rigaVuota, spiegaErrore, STATI_COMPUTAZIONE, STATI_OFFERTA, supabase, uno, vuoto
-} from "./comune.js"
+} from "./comune.js?v=11"
 import { nuovaComputazione } from "./flusso.js"
 
 const sessione = await entra()

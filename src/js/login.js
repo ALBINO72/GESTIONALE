@@ -1,4 +1,4 @@
-import { avviso, configurazionePronta, mostraConfigurazione, registraProfilo, spiegaErrore, supabase } from "./comune.js"
+import { avviso, configurazionePronta, mostraConfigurazione, registraProfilo, spiegaErrore, supabase } from "./comune.js?v=11"
 import { preparaAggiornamenti } from "./aggiornamenti.js"
 
 if (!configurazionePronta()) {

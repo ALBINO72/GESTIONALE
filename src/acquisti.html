@@ -6,9 +6,10 @@
   <meta name="robots" content="noindex">
   <meta name="theme-color" content="#0a4e4b">
   <title>Acquisti · Albino</title>
-  <link rel="icon" href="LOGO.png">
-  <link rel="stylesheet" href="css/base.css?v=4">
-  <link rel="stylesheet" href="css/acquisti.css">
+  <link rel="icon" href="LOGO.png?v=2">
+  <link rel="apple-touch-icon" href="LOGO.png?v=2">
+  <link rel="stylesheet" href="css/base.css?v=5">
+  <link rel="stylesheet" href="css/acquisti.css?v=5">
 </head>
 <body data-pagina="acquisti">
   <header class="barra">
@@ -26,6 +27,33 @@
       </label>
     </div>
     <p id="avviso" class="avviso" hidden></p>
+    <section class="scheda blocco-acquistare" id="blocco-acquistare">
+      <h2 class="titolo-blocco">Da acquistare</h2>
+      <p class="occhiello">Divisi per computazione. La stessa caldaia può comparire due volte, con quantità diverse. Quando accetti un preventivo, compri i pezzi di quella computazione.</p>
+      <div class="cumulativo">
+        <label class="casella">
+          <input id="acquisti-cumulativi" type="checkbox">
+          Acquisti cumulativi
+        </label>
+        <button id="segna-cumulativi" type="button" hidden>Segna acquistata</button>
+        <p id="totale-cumulativi" class="muted" hidden></p>
+      </div>
+      <div class="tabella-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Prodotto</th>
+              <th>Fornitore</th>
+              <th>Quantità</th>
+              <th>Importo</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="righe-acquistare"></tbody>
+        </table>
+      </div>
+    </section>
+    <h2 class="titolo-blocco">Già registrati</h2>
     <section class="scheda elenco">
       <div class="tabella-wrap">
         <table>
@@ -98,6 +126,64 @@
       </div>
     </form>
   </dialog>
-  <script type="module" src="js/acquisti.js"></script>
+  <dialog id="modale-pagamento">
+    <form id="modulo-pagamento" class="modulo">
+      <h2>Pagamento</h2>
+      <p id="pagamento-prodotto" class="muted"></p>
+      <div class="gruppo-fattura">
+        <label>Numero fattura
+          <input id="fattura-numero" type="text" maxlength="40" required>
+        </label>
+        <label>Data fattura
+          <input id="fattura-data" type="date" required>
+        </label>
+        <label>Emettitore fattura
+          <input id="fattura-emettitore" type="text" maxlength="120" required>
+        </label>
+        <label>Modalità di pagamento
+          <select id="fattura-metodo" required>
+            <option value="">Scegli</option>
+            <option value="CONTANTE">CONTANTE</option>
+            <option value="RIBA">RIBA</option>
+            <option value="BONIFICO">BONIFICO</option>
+          </select>
+        </label>
+      </div>
+      <fieldset id="pagamento-acquisto" class="pagamento">
+        <legend>Come lo paghi</legend>
+        <div class="scelta-pagamento">
+          <label><input type="radio" name="modalita_pagamento" value="unica" checked> Rata unica</label>
+          <label><input type="radio" name="modalita_pagamento" value="rate"> Più rate</label>
+        </div>
+        <label class="avviso-giorni">Avviso (giorni prima)
+          <input name="avviso_giorni" type="number" min="0" max="365" step="1" value="10">
+        </label>
+        <p class="importo-nota">L'agenda avvisa questi giorni prima di ogni scadenza. Di base sono 10 e puoi cambiarli. Lo vedono tutti.</p>
+        <div class="rata-unica">
+          <p class="conto-totale">Conto da saldare: <strong data-conto>0,00 €</strong></p>
+          <div class="riga-unica">
+            <p class="conto-totale">Importo rata: <strong data-importo-unica>0,00 €</strong></p>
+            <label class="giorni-pagamento">Pagamento a giorni
+              <input name="giorni_pagamento" type="number" min="0" max="9999" step="1" value="30">
+            </label>
+          </div>
+          <label>Scadenza
+            <input name="scadenza" type="date">
+          </label>
+        </div>
+        <div class="rate" hidden>
+          <p class="conto-totale">Conto da saldare: <strong data-conto>0,00 €</strong> · Somma rate: <strong data-somma>0,00 €</strong></p>
+          <div class="elenco-rate"></div>
+          <button type="button" class="secondario aggiungi-rata">Aggiungi rata</button>
+        </div>
+      </fieldset>
+      <p id="avviso-pagamento" class="avviso" hidden></p>
+      <div class="azioni">
+        <button id="salva-pagamento" type="submit">Salva acquisto</button>
+        <button id="chiudi-pagamento" class="secondario" type="button">Annulla</button>
+      </div>
+    </form>
+  </dialog>
+  <script type="module" src="js/acquisti.js?v=13"></script>
 </body>
 </html>

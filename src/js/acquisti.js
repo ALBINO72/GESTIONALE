@@ -2,9 +2,10 @@
 // Uno stesso giorno e uno stesso fornitore formano un acquisto.
 // Apri mostra i prodotti; da lì puoi correggere una riga digitata male.
 import {
-  avviso, bottone, cella, cellaFiltro, cercaCon, chiedi, contesto, controlla, dataIt, entra, euro, indirizzo, invioNonChiude, parametro,
-  quantita, rigaVuota, spiegaErrore, supabase, uno, vuoto
-} from "./comune.js"
+  aggiornaAvvisoOrdini, avviso, bottone, cella, cellaFiltro, cercaCon, chiedi, contesto, controlla, dataIt, entra, euro, importoScontato, indirizzo, invioNonChiude, oggi, parametro,
+  pillola, quantita, rigaVuota, spiegaErrore, STATI_COMPUTAZIONE, supabase, uno, vuoto
+} from "./comune.js?v=11"
+import { preparaPagamento, registraAcquistiPagati } from "./scadenze.js?v=10"
 
 const sessione = await entra()
 if (sessione) {
@@ -16,10 +17,49 @@ if (sessione) {
   const filtroProdotto = parametro("prodotto")
   const filtroMovimento = parametro("movimento")
   const daMagazzino = parametro("da") === "magazzino"
+  const corpoAcquistare = document.querySelector("#righe-acquistare")
+  const modalePagamento = document.querySelector("#modale-pagamento")
+  const salvaPagamentoBottone = document.querySelector("#salva-pagamento")
+  const casellaCumulativi = document.querySelector("#acquisti-cumulativi")
+  const bottoneCumulativi = document.querySelector("#segna-cumulativi")
+  const totaleCumulativi = document.querySelector("#totale-cumulativi")
+  let vocePagamentoAperta = []
+  let cumulativo = false
+  let scelti = new Set()
+  const pagamento = preparaPagamento(document.querySelector("#pagamento-acquisto"), () => {
+    return vocePagamentoAperta.reduce((somma, voce) => somma + Number(voce.importo || 0), 0)
+  }, { dividiRate: true, giorniPagamento: true })
   let movimenti = []
+  let fabbisogni = []
   let aperto = null
   let inModifica = null
 
+  casellaCumulativi.addEventListener("change", () => {
+    cumulativo = casellaCumulativi.checked
+    if (!cumulativo) scelti = new Set()
+    aggiornaBarraCumulativi()
+    disegnaFabbisogno()
+  })
+  bottoneCumulativi.addEventListener("click", () => {
+    const voci = fabbisogni.filter((voce) => scelti.has(voce.id)).map(voceAcquisto).filter(Boolean)
+    if (!voci.length) {
+      avviso("Spunta i prodotti da acquistare insieme.", "info")
+      return
+    }
+    apriPagamento(voci)
+  })
+  corpoAcquistare.addEventListener("change", (evento) => {
+    if (!evento.target.classList.contains("scegli-cumulo")) return
+    const id = evento.target.dataset.id
+    if (evento.target.checked) scelti.add(id)
+    else scelti.delete(id)
+    aggiornaBarraCumulativi()
+  })
+  document.querySelector("#chiudi-pagamento").addEventListener("click", () => modalePagamento.close())
+  document.querySelector("#modulo-pagamento").addEventListener("submit", salvaPagamento)
+  modalePagamento.addEventListener("click", (evento) => {
+    if (evento.target === modalePagamento) modalePagamento.close()
+  })
   document.querySelector("#chiudi-scheda").addEventListener("click", () => scheda.close())
   scheda.addEventListener("close", () => {
     if (daMagazzino) location.href = "magazzino.html"
@@ -30,11 +70,15 @@ if (sessione) {
   document.querySelector("#chiudi-modale").addEventListener("click", () => modale.close())
   form.addEventListener("submit", salvaRiga)
   invioNonChiude(form)
-  cerca.addEventListener("input", () => disegna(filtra(cerca.value)))
+  cerca.addEventListener("input", () => {
+    disegna(filtra(cerca.value))
+    disegnaFabbisogno()
+  })
   await carica()
 
   async function carica(riapriId = "") {
     try {
+      await caricaFabbisogno()
       movimenti = controlla(await supabase.from("movimenti_magazzino").select(`
         *,
         prodotti (descrizione, codice, unita_misura, fornitori (id, nome))
@@ -52,6 +96,224 @@ if (sessione) {
     } catch (errore) {
       avviso(spiegaErrore(errore), "errore")
     }
+  }
+
+  async function caricaFabbisogno() {
+    const { data, error } = await supabase.from("offerte_prodotto").select(`
+      id, quantita, prezzo, sconto, sconto_1, sconto_2,
+      prodotti (id, descrizione, unita_misura, fornitori (nome)),
+      computazioni (id, titolo, stato, lavori (titolo))
+    `).eq("stato", "da_acquistare").order("creato_il", { ascending: true })
+    if (error) {
+      fabbisogni = []
+      const testo = String(error.message || "")
+      if (/computazione_id|quantita|schema cache|could not find|does not exist/i.test(testo)) {
+        avviso("Per dividere i prodotti da acquistare per computazione, esegui una volta il file offerte_prodotto_computazione.sql.", "info")
+      } else {
+        avviso(spiegaErrore(error), "errore")
+      }
+      disegnaFabbisogno()
+      aggiornaBarraCumulativi()
+      return
+    }
+    fabbisogni = data || []
+    const presenti = new Set(fabbisogni.map((voce) => voce.id))
+    scelti = new Set([...scelti].filter((id) => presenti.has(id)))
+    disegnaFabbisogno()
+    aggiornaBarraCumulativi()
+  }
+
+  function disegnaFabbisogno() {
+    const ago = cerca.value.trim().toLowerCase()
+    const visibili = fabbisogni.filter((voce) => {
+      if (!ago) return true
+      const prodotto = uno(voce.prodotti)
+      const fornitore = uno(prodotto?.fornitori)
+      const computazione = uno(voce.computazioni)
+      const lavoro = uno(computazione?.lavori)
+      const testo = `${prodotto?.descrizione || ""} ${fornitore?.nome || ""} ${lavoro?.titolo || ""} ${computazione?.titolo || ""}`
+      return testo.toLowerCase().includes(ago)
+    })
+    if (!visibili.length) {
+      rigaVuota(corpoAcquistare, 5, fabbisogni.length
+        ? "Nessun prodotto da acquistare corrisponde alla ricerca."
+        : "Nessun prodotto da acquistare. Si aggiungono quando metti un prodotto in un preventivo.")
+      return
+    }
+    const raccolti = new Map()
+    for (const voce of visibili) {
+      const computazione = uno(voce.computazioni)
+      const chiave = computazione?.id || "nessuna"
+      if (!raccolti.has(chiave)) raccolti.set(chiave, { computazione, righe: [] })
+      raccolti.get(chiave).righe.push(voce)
+    }
+    const ordine = { accettata: 0, offerta: 1, bozza: 2, superata: 3 }
+    const elenco = [...raccolti.values()].sort((a, b) => {
+      const statoA = ordine[a.computazione?.stato] ?? 4
+      const statoB = ordine[b.computazione?.stato] ?? 4
+      if (statoA !== statoB) return statoA - statoB
+      const nomeA = uno(a.computazione?.lavori)?.titolo || ""
+      const nomeB = uno(b.computazione?.lavori)?.titolo || ""
+      return nomeA.localeCompare(nomeB, "it")
+    })
+    corpoAcquistare.replaceChildren()
+    for (const gruppo of elenco) {
+      const testata = document.createElement("tr")
+      testata.className = "gruppo-computazione"
+      const cellaGruppo = document.createElement("td")
+      cellaGruppo.colSpan = 5
+      const computazione = gruppo.computazione
+      const lavoro = uno(computazione?.lavori)
+      cellaGruppo.textContent = computazione
+        ? `${lavoro?.titolo || "Lavoro"} — ${computazione.titolo || "Computazione"}`
+        : "Senza computazione"
+      if (computazione?.stato) cellaGruppo.append(pillola(computazione.stato, STATI_COMPUTAZIONE))
+      testata.append(cellaGruppo)
+      corpoAcquistare.append(testata)
+      const righe = [...gruppo.righe].sort((a, b) => {
+        const nomeA = uno(a.prodotti)?.descrizione || ""
+        const nomeB = uno(b.prodotti)?.descrizione || ""
+        return nomeA.localeCompare(nomeB, "it")
+      })
+      for (const voce of righe) {
+        const prodotto = uno(voce.prodotti)
+        const fornitore = uno(prodotto?.fornitori)
+        const pezzi = Number(voce.quantita) > 0 ? Number(voce.quantita) : 1
+        const unitario = importoScontato(voce.prezzo, voce.sconto, voce.sconto_1, voce.sconto_2)
+        const azioni = document.createElement("td")
+        azioni.className = "azioni-riga"
+        if (!cumulativo) azioni.append(bottone("Segna acquistata", () => segnaAcquistata(voce), "secondario"))
+        const tr = document.createElement("tr")
+        const nome = document.createElement("td")
+        if (cumulativo) {
+          const scelta = document.createElement("label")
+          scelta.className = "scegli-riga"
+          const casella = document.createElement("input")
+          casella.type = "checkbox"
+          casella.className = "scegli-cumulo"
+          casella.dataset.id = voce.id
+          casella.checked = scelti.has(voce.id)
+          const testo = document.createElement("span")
+          testo.textContent = prodotto?.descrizione || ""
+          scelta.append(casella, testo)
+          nome.append(scelta)
+        } else {
+          nome.textContent = prodotto?.descrizione || ""
+        }
+        tr.append(
+          nome,
+          cella(fornitore?.nome || "Senza fornitore"),
+          cella(`${quantita(pezzi)} ${prodotto?.unita_misura || "pz"}`),
+          cella(euro(Math.round(unitario * pezzi * 100) / 100)),
+          azioni
+        )
+        corpoAcquistare.append(tr)
+      }
+    }
+  }
+
+  function voceAcquisto(voce) {
+    const prodotto = uno(voce.prodotti)
+    const fornitore = uno(prodotto?.fornitori)
+    const pezzi = Number(voce.quantita) > 0 ? Number(voce.quantita) : 1
+    const unitario = importoScontato(voce.prezzo, voce.sconto, voce.sconto_1, voce.sconto_2)
+    if (!prodotto?.id) return null
+    return {
+      id: voce.id,
+      prodottoId: prodotto.id,
+      prodotto: prodotto.descrizione || "Prodotto",
+      fornitore: fornitore?.nome || "Senza fornitore",
+      pezzi,
+      prezzoUnitario: unitario,
+      importo: Math.round(unitario * pezzi * 100) / 100
+    }
+  }
+
+  function aggiornaBarraCumulativi() {
+    bottoneCumulativi.hidden = !cumulativo
+    const selezionate = fabbisogni.filter((voce) => scelti.has(voce.id)).map(voceAcquisto).filter(Boolean)
+    const totale = selezionate.reduce((somma, voce) => somma + Number(voce.importo || 0), 0)
+    totaleCumulativi.hidden = !cumulativo
+    totaleCumulativi.textContent = selezionate.length
+      ? `Totale selezionato: ${euro(totale)}`
+      : "Spunta i prodotti da mettere nello stesso pagamento."
+  }
+
+  function segnaAcquistata(voce) {
+    const preparata = voceAcquisto(voce)
+    if (!preparata) {
+      avviso("Non trovo il prodotto di questa riga.", "errore")
+      return
+    }
+    apriPagamento([preparata])
+  }
+
+  function apriPagamento(voci) {
+    vocePagamentoAperta = voci
+    const totale = voci.reduce((somma, voce) => somma + Number(voce.importo || 0), 0)
+    document.querySelector("#pagamento-prodotto").textContent = `${voci.map((voce) => voce.prodotto).join(", ")} · ${euro(totale)}`
+    document.querySelector("#fattura-numero").value = ""
+    document.querySelector("#fattura-data").value = oggi()
+    document.querySelector("#fattura-emettitore").value = ""
+    document.querySelector("#fattura-metodo").value = ""
+    avvisoPagamento("")
+    pagamento.resetta()
+    modalePagamento.showModal()
+  }
+
+  function leggiFattura() {
+    const numero = document.querySelector("#fattura-numero").value.trim()
+    const data = document.querySelector("#fattura-data").value
+    const emettitore = document.querySelector("#fattura-emettitore").value.trim()
+    const metodo = document.querySelector("#fattura-metodo").value
+    if (!numero) return { errore: "Scrivi il numero fattura." }
+    if (!data) return { errore: "Indica la data fattura." }
+    if (!emettitore) return { errore: "Scrivi chi ha emesso la fattura." }
+    if (!metodo) return { errore: "Scegli la modalità di pagamento: contante, RiBa o bonifico." }
+    return { numero, data, emettitore, metodo }
+  }
+
+  async function salvaPagamento(evento) {
+    evento.preventDefault()
+    if (!vocePagamentoAperta.length) return
+    const fattura = leggiFattura()
+    if (fattura.errore) {
+      avvisoPagamento(fattura.errore)
+      return
+    }
+    const piano = pagamento.leggi()
+    if (piano.errore) {
+      avvisoPagamento(piano.errore)
+      return
+    }
+    salvaPagamentoBottone.disabled = true
+    try {
+      await registraAcquistiPagati({ voci: vocePagamentoAperta, piano, fattura })
+      scelti = new Set()
+      modalePagamento.close()
+      await carica()
+      aggiornaBarraCumulativi()
+      aggiornaAvvisoOrdini()
+    } catch (errore) {
+      const testo = String(errore?.message || "")
+      avvisoPagamento(/movimento_id|schema cache|could not find/i.test(testo)
+        ? "Per salvare il pagamento, in Supabase esegui di nuovo il file offerte_prodotto_computazione.sql."
+        : spiegaErrore(errore))
+    } finally {
+      salvaPagamentoBottone.disabled = false
+    }
+  }
+
+  function avvisoPagamento(testo) {
+    const elemento = document.querySelector("#avviso-pagamento")
+    if (!testo) {
+      elemento.hidden = true
+      elemento.textContent = ""
+      return
+    }
+    elemento.hidden = false
+    elemento.className = "avviso errore"
+    elemento.textContent = testo
   }
 
   function trovaAcquisto(movimentoId) {

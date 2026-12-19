@@ -1,12 +1,12 @@
 // Computazione: elenco a tutta pagina. Aggiungi e modifica aprono lo stesso modale.
-import { DITTA } from "./config.js"
 import {
-  avviso, bottone, cella, chiedi, conRitorno, controlla, entra, euro, indirizzo, invioNonChiude, mostraSchedaProdotto, numeroOfferta, oggi, parametro,
+  aggiornaAvvisoOrdini, avviso, bottone, cella, chiedi, conRitorno, controlla, DITTA, entra, euro, importoScontato, indirizzo, invioNonChiude, mostraSchedaProdotto, numeroOfferta, oggi, parametro, prezzoApplicato,
   pillola, quantita, riempiSelect, rigaVuota, spiegaErrore,
   STATI_COMPUTAZIONE, supabase, uno, vuoto
-} from "./comune.js"
-import { scriviTotali } from "./documenti.js"
+} from "./comune.js?v=11"
+import { scriviTotali } from "./documenti.js?v=10"
 import { eliminaBozza, emettiOfferta } from "./flusso.js"
+import { preparaAcquisto } from "./registra-acquisto.js?v=10"
 import { arrotonda } from "./totali.js"
 
 const sessione = await entra()
@@ -21,6 +21,7 @@ if (sessione && computazioneId) {
   const modaleTesta = document.querySelector("#modale-testa")
   const bottoneTesta = document.querySelector("#intestazione")
   const bottoneAggiungi = document.querySelector("#aggiungi")
+  const bottoneProdotto = document.querySelector("#aggiungi-prodotto")
   const bottoneDuplica = document.querySelector("#duplica")
   const modaleDuplica = document.querySelector("#modale-duplica")
   const formDuplica = document.querySelector("#modulo-duplica")
@@ -46,6 +47,7 @@ if (sessione && computazioneId) {
   const campoDescrizione = document.querySelector("#riga-descrizione")
   const campoQuantita = document.querySelector("#riga-quantita")
   const campoACorpo = document.querySelector("#riga-a-corpo")
+  const campoAcquisto = document.querySelector("#riga-acquisto")
   const campoPrezzo = document.querySelector("#riga-prezzo")
   const campoMaggiorazione = document.querySelector("#riga-maggiorazione")
   let computazione = null
@@ -68,6 +70,28 @@ if (sessione && computazioneId) {
   formTesta.addEventListener("submit", salvaTesta)
   invioNonChiude(formTesta)
   bottoneAggiungi.addEventListener("click", apriNuovo)
+  const acquisto = preparaAcquisto({
+    conPagamento: false,
+    registraMovimento: false,
+    computazioneId,
+    dopoSalvataggio: async (dati) => {
+      const riga = await aggiungiRigaProdotto({
+        ...dati,
+        messaggio: "Prodotto aggiunto alla computazione. Lo trovi da acquistare in Acquisti e in Scadenze, per questo preventivo."
+      })
+      try {
+        await registraFabbisogno({ ...dati, rigaId: riga?.id })
+      } catch (errore) {
+        const testo = String(errore?.message || "")
+        const dettaglio = /computazione_id|quantita|schema cache|does not exist/i.test(testo)
+          ? "In Supabase esegui una volta il file offerte_prodotto_computazione.sql."
+          : spiegaErrore(errore)
+        avviso(`Il prodotto è nella computazione, ma non è ancora tra i da acquistare. ${dettaglio}`, "errore")
+      }
+    },
+    dopoOfferta: aggiungiRigaDaOfferta
+  })
+  bottoneProdotto.addEventListener("click", () => acquisto.apri())
   formRiga.addEventListener("submit", salvaRigaModale)
   invioNonChiude(formRiga)
   document.querySelector("#chiudi-riga").addEventListener("click", () => modaleRiga.close())
@@ -83,6 +107,8 @@ if (sessione && computazioneId) {
   campoFornitore.addEventListener("change", () => caricaProdottiRiga(true, ""))
   campoProdotto.addEventListener("change", () => applicaProdottoRiga(true))
   campoACorpo.addEventListener("change", aggiornaCampoACorpo)
+  campoAcquisto.addEventListener("input", aggiornaPrezzoApplicato)
+  campoMaggiorazione.addEventListener("input", aggiornaPrezzoApplicato)
   document.querySelector("#salva-bozza").addEventListener("click", salvaBozza)
   document.querySelector("#emetti").addEventListener("click", emetti)
   document.querySelector("#elimina-bozza").addEventListener("click", annullaBozza)
@@ -144,6 +170,7 @@ if (sessione && computazioneId) {
         avviso("Computazione non trovata.", "errore")
         bottoneTesta.hidden = true
         bottoneAggiungi.hidden = true
+        bottoneProdotto.hidden = true
         bottoneDuplica.hidden = true
         return
       }
@@ -153,12 +180,12 @@ if (sessione && computazioneId) {
       document.querySelector("#stato").replaceChildren(pillola(computazione.stato, STATI_COMPUTAZIONE))
       document.querySelector("#titolo-input").value = computazione.titolo || ""
       document.querySelector("#note").value = computazione.note || ""
-      document.querySelector("#iva").value = Number(computazione.iva_percentuale ?? DITTA.iva)
 
       righe = [...(computazione.computazione_righe || [])].sort((a, b) => a.ordine - b.ordine)
       const bozza = computazione.stato === "bozza"
       bottoneTesta.hidden = !bozza
       bottoneAggiungi.hidden = !bozza
+      bottoneProdotto.hidden = !bozza
       bottoneDuplica.hidden = false
       document.querySelector("#salva-bozza").hidden = !bozza
       document.querySelector("#emetti").hidden = !bozza
@@ -185,7 +212,7 @@ if (sessione && computazioneId) {
       rigaVuota(corpo, 7, bozza
         ? "Nessun prodotto. Premi Aggiungi per inserirne uno."
         : "Nessun prodotto.")
-      scriviTotali(document.querySelector("#totali"), righe, document.querySelector("#iva").value)
+      scriviTotali(document.querySelector("#totali"), righe, 0, false)
       return
     }
     corpo.replaceChildren()
@@ -225,7 +252,7 @@ if (sessione && computazioneId) {
       )
       corpo.append(tr)
     }
-    scriviTotali(document.querySelector("#totali"), righe, document.querySelector("#iva").value)
+    scriviTotali(document.querySelector("#totali"), righe, 0, false)
   }
 
   function eACorpo(riga) {
@@ -254,6 +281,7 @@ if (sessione && computazioneId) {
       riempiSelect(campoProdotto, [], () => "")
       campoProdotto.value = ""
       mostraSchedaProdotto(schedaProdotto, null)
+      sbloccaPrezzi()
       aggiornaCampoACorpo()
       return
     }
@@ -284,19 +312,18 @@ if (sessione && computazioneId) {
     const stesso = rigaAperta && prodotto.id === rigaAperta.prodotto_id
     if (forzaListino || !stesso) {
       campoDescrizione.value = prodotto.descrizione || ""
-      acquistoRiga = await prezzoAcquistoDi(prodotto)
-      campoMaggiorazione.value = Number(prodotto.maggiorazione || 0)
-      campoPrezzo.value = prezzoConMaggiorazione(acquistoRiga, campoMaggiorazione.value).toFixed(2)
+      const conti = contiProdotto(prodotto)
+      scriviConti(conti.acquisto, conti.maggiorazione, conti.applicato)
       campoQuantita.value = "1"
     } else {
       campoDescrizione.value = rigaAperta.descrizione || prodotto.descrizione || ""
-      acquistoRiga = rigaAperta.prezzo_acquisto == null
-        ? await prezzoAcquistoDi(prodotto)
+      const acquisto = rigaAperta.prezzo_acquisto == null
+        ? contiProdotto(prodotto).acquisto
         : Number(rigaAperta.prezzo_acquisto)
-      campoMaggiorazione.value = rigaAperta.maggiorazione == null || rigaAperta.maggiorazione === ""
-        ? ""
+      const magg = rigaAperta.maggiorazione == null || rigaAperta.maggiorazione === ""
+        ? 0
         : Number(rigaAperta.maggiorazione)
-      campoPrezzo.value = rigaAperta.prezzo_unitario
+      scriviConti(acquisto, magg, Number(rigaAperta.prezzo_unitario))
       campoQuantita.value = rigaAperta.quantita
     }
     aggiornaCampoACorpo()
@@ -316,8 +343,8 @@ if (sessione && computazioneId) {
     mostraSchedaProdotto(schedaProdotto, null)
     campoQuantita.value = "1"
     campoACorpo.checked = false
-    campoPrezzo.value = ""
-    campoMaggiorazione.value = ""
+    scriviConti("", "", "")
+    sbloccaPrezzi()
     aggiornaCampoACorpo()
     modaleRiga.showModal()
     campoFornitore.focus()
@@ -328,13 +355,14 @@ if (sessione && computazioneId) {
     avvisoRiga("")
     titoloModale.textContent = "Modifica riga"
     salvaRiga.textContent = "Salva"
-    acquistoRiga = riga.prezzo_acquisto == null ? null : Number(riga.prezzo_acquisto)
+    const acquistoSalvato = riga.prezzo_acquisto == null ? "" : Number(riga.prezzo_acquisto)
+    const maggSalvata = riga.maggiorazione == null || riga.maggiorazione === "" ? "" : Number(riga.maggiorazione)
+    acquistoRiga = acquistoSalvato === "" ? null : acquistoSalvato
     const fornitoreId = uno(riga.prodotti)?.fornitore_id || ""
     campoFornitore.value = fornitoreId
     campoDescrizione.value = riga.descrizione || ""
-    campoPrezzo.value = riga.prezzo_unitario
-    campoMaggiorazione.value =
-      riga.maggiorazione == null || riga.maggiorazione === "" ? "" : Number(riga.maggiorazione)
+    scriviConti(acquistoSalvato, maggSalvata, riga.prezzo_unitario)
+    if (!fornitoreId) sbloccaPrezzi()
     campoACorpo.checked = eACorpo(riga)
     campoQuantita.value = eACorpo(riga) ? "1" : riga.quantita
     if (fornitoreId) {
@@ -376,24 +404,22 @@ if (sessione && computazioneId) {
       avvisoRiga("La maggiorazione non è valida.")
       return
     }
+    const acquistoTesto = campoAcquisto.value.trim()
+    const acquisto = acquistoTesto === "" ? null : Number(acquistoTesto)
+    if (acquisto != null && (!(acquisto >= 0) || Number.isNaN(acquisto))) {
+      avvisoRiga("Il prezzo di acquisto non è valido.")
+      return
+    }
     const dati = {
       prodotto_id: prodottoId,
       descrizione,
       quantita: pezzi,
       prezzo_unitario: prezzo,
+      prezzo_acquisto: acquisto,
       unita_misura: aCorpo
         ? "a corpo"
         : (prodotto?.unita_misura || rigaAperta?.unita_misura || "pz"),
       maggiorazione
-    }
-    if (maggiorazione == null) {
-      dati.prezzo_acquisto = null
-    } else if (acquistoRiga != null) {
-      dati.prezzo_acquisto = Number(acquistoRiga)
-    } else if (rigaAperta?.prezzo_acquisto != null) {
-      dati.prezzo_acquisto = Number(rigaAperta.prezzo_acquisto)
-    } else {
-      dati.prezzo_acquisto = null
     }
     salvaRiga.disabled = true
     try {
@@ -417,6 +443,67 @@ if (sessione && computazioneId) {
     }
   }
 
+  async function aggiungiRigaDaOfferta({ offerta, prodotto, quantita }) {
+    const acquisto = importoScontato(offerta.prezzo, offerta.sconto, offerta.sconto_1, offerta.sconto_2)
+    return aggiungiRigaProdotto({
+      prodotto,
+      quantita,
+      prezzoAcquisto: acquisto,
+      maggiorazione: Number(prodotto?.maggiorazione || 0),
+      messaggio: "Offerta salvata. Il prodotto è nella computazione e da acquistare per questo preventivo.",
+      testoErrore: "L'offerta è in Scadenze, ma la riga non è entrata in computazione."
+    })
+  }
+
+  async function aggiungiRigaProdotto({ prodotto, quantita, prezzoAcquisto, maggiorazione, messaggio, testoErrore }) {
+    if (computazione?.stato !== "bozza") {
+      const errore = new Error("Puoi aggiungere prodotti solo mentre il preventivo è una bozza.")
+      avviso(errore.message, "errore")
+      throw errore
+    }
+    const pezzi = Number(quantita) > 0 ? Number(quantita) : 1
+    const acquisto = Number(prezzoAcquisto)
+    const percentuale = Number(maggiorazione || 0)
+    try {
+      const creata = controlla(await supabase.from("computazione_righe").insert({
+        computazione_id: computazioneId,
+        prodotto_id: prodotto.id,
+        descrizione: (prodotto.descrizione || "Prodotto").trim() || "Prodotto",
+        quantita: pezzi,
+        prezzo_acquisto: acquisto,
+        maggiorazione: percentuale,
+        prezzo_unitario: prezzoApplicato(acquisto, percentuale),
+        unita_misura: prodotto.unita_misura || "pz",
+        ordine: righe.length
+      }).select("id").single())
+      await carica()
+      avviso(messaggio || "Prodotto aggiunto alla computazione.")
+      return creata
+    } catch (errore) {
+      const dettaglio = spiegaErrore(errore)
+      avviso(testoErrore ? `${testoErrore} ${dettaglio}` : dettaglio, "errore")
+      throw errore
+    }
+  }
+
+  async function registraFabbisogno({ prodotto, quantita, listino, sconto, sconto1, sconto2, rigaId }) {
+    const pezzi = Number(quantita) > 0 ? Number(quantita) : 1
+    controlla(await supabase.from("offerte_prodotto").insert({
+      prodotto_id: prodotto.id,
+      fornitore_id: prodotto.fornitore_id || null,
+      computazione_id: computazioneId,
+      computazione_riga_id: rigaId || null,
+      quantita: pezzi,
+      data_offerta: oggi(),
+      prezzo: Number(listino) || 0,
+      sconto: Number(sconto) || 0,
+      sconto_1: Number(sconto1) || 0,
+      sconto_2: Number(sconto2) || 0,
+      stato: "da_acquistare"
+    }))
+    aggiornaAvvisoOrdini()
+  }
+
   function avvisoRiga(testo) {
     const elemento = document.querySelector("#avviso-riga")
     if (!testo) {
@@ -433,24 +520,46 @@ if (sessione && computazioneId) {
     if (acquisto == null || percentuale == null || acquisto === "") {
       return prezzo === "" || prezzo == null ? "" : `Prezzo: ${euro(prezzo)}`
     }
-    return `Prezzo di acquisto: ${euro(acquisto)} · Maggiorazione: ${Number(percentuale)}% · Prezzo: ${euro(prezzo)}`
+    return `Prezzo di acquisto: ${euro(acquisto)} · Maggiorazione: ${Number(percentuale)}% · Prezzo applicato: ${euro(prezzo)}`
   }
 
-  async function prezzoAcquistoDi(prodotto) {
-    const ultimo = controlla(await supabase.from("movimenti_magazzino")
-      .select("prezzo_acquisto")
-      .eq("prodotto_id", prodotto.id)
-      .eq("tipo", "carico")
-      .order("data", { ascending: false })
-      .order("creato_il", { ascending: false })
-      .limit(1)
-      .maybeSingle())
-    if (ultimo?.prezzo_acquisto != null) return Number(ultimo.prezzo_acquisto)
-    return Number(prodotto.prezzo || 0)
+  function contiProdotto(prodotto) {
+    const acquisto = importoScontato(prodotto.prezzo, prodotto.sconto, prodotto.sconto_1, prodotto.sconto_2)
+    const maggiorazione = Number(prodotto.maggiorazione || 0)
+    return {
+      acquisto,
+      maggiorazione,
+      applicato: prezzoApplicato(acquisto, maggiorazione)
+    }
   }
 
-  function prezzoConMaggiorazione(acquisto, percentuale) {
-    return arrotonda(Number(acquisto || 0) * (1 + Number(percentuale || 0) / 100))
+  function scriviConti(acquisto, maggiorazione, applicato) {
+    acquistoRiga = acquisto === "" || acquisto == null ? null : Number(acquisto)
+    campoAcquisto.value = acquisto === "" || acquisto == null ? "" : Number(acquisto).toFixed(2)
+    campoMaggiorazione.value = maggiorazione === "" || maggiorazione == null ? "" : String(Number(maggiorazione))
+    campoPrezzo.value = applicato === "" || applicato == null ? "" : Number(applicato).toFixed(2)
+    const daProdotto = Boolean(campoProdotto.value)
+    campoAcquisto.readOnly = daProdotto
+    campoPrezzo.readOnly = daProdotto
+    campoAcquisto.classList.toggle("calcolato", daProdotto)
+    campoPrezzo.classList.toggle("calcolato", daProdotto)
+  }
+
+  function sbloccaPrezzi() {
+    campoAcquisto.readOnly = false
+    campoPrezzo.readOnly = false
+    campoAcquisto.classList.remove("calcolato")
+    campoPrezzo.classList.remove("calcolato")
+  }
+
+  function aggiornaPrezzoApplicato() {
+    const acquistoTesto = campoAcquisto.value.trim()
+    if (acquistoTesto === "") return
+    const acquisto = Number(acquistoTesto)
+    const magg = campoMaggiorazione.value.trim() === "" ? 0 : Number(campoMaggiorazione.value)
+    if (!Number.isFinite(acquisto) || !Number.isFinite(magg)) return
+    acquistoRiga = acquisto
+    campoPrezzo.value = prezzoApplicato(acquisto, magg).toFixed(2)
   }
 
   async function salvaTesta(evento) {
@@ -535,7 +644,7 @@ if (sessione && computazioneId) {
   async function salvaBozza() {
     try {
       await salvaTestaSilenzioso()
-      avviso("Bozza salvata. La ritrovi nei Preventivi del lavoro: premi Modifica per continuarla.")
+      avviso("Bozza salvata. La ritrovi nell'elenco Preventivi e nei Preventivi del lavoro.")
     } catch (errore) {
       avviso(spiegaErrore(errore), "errore")
     }
@@ -562,8 +671,7 @@ if (sessione && computazioneId) {
   async function salvaTestaSilenzioso() {
     controlla(await supabase.from("computazioni").update({
       titolo: document.querySelector("#titolo-input").value.trim() || "Computazione",
-      note: document.querySelector("#note").value.trim() || null,
-      iva_percentuale: Number(document.querySelector("#iva").value || DITTA.iva)
+      note: document.querySelector("#note").value.trim() || null
     }).eq("id", computazioneId))
   }
 
@@ -715,16 +823,9 @@ if (sessione && computazioneId) {
     bottoneSalva.disabled = true
     try {
       const creato = controlla(await supabase.from("cantieri").insert(dati).select("id, nome, cliente_id").single())
-      const unitaCreata = controlla(await supabase.from("unita").insert({
-        cantiere_id: creato.id,
-        nome: creato.nome,
-        tipologia: "appartamento"
-      }).select("id, nome, cantiere_id").single())
       cantieri.push(creato)
       cantieri.sort((a, b) => a.nome.localeCompare(b.nome, "it"))
-      unita.push(unitaCreata)
       aggiornaCantieri(creato.id)
-      aggiornaUnita(unitaCreata.id)
       modaleCantiere.close()
     } catch (errore) {
       avvisoPopup(document.querySelector("#avviso-cantiere"), spiegaErrore(errore))

@@ -11,7 +11,9 @@
 --                                       └── Fattura  1/2026, 2/2026, ...
 --                                             └── Pagamenti
 -- Fornitore
+--   ├── Referenti
 --   └── Prodotti di listino
+-- Dati azienda: una sola riga, usata da preventivi, stampe e IVA.
 
 create extension if not exists pgcrypto;
 
@@ -75,10 +77,61 @@ create table fornitori (
   partita_iva text,
   telefono text,
   email text,
+  pec text,
+  iban text,
   indirizzo text,
   citta text,
   note text,
   creato_il timestamptz not null default now()
+);
+
+create table referenti (
+  id uuid primary key default gen_random_uuid(),
+  fornitore_id uuid not null references fornitori (id) on delete cascade,
+  nome text not null check (length(trim(nome)) > 0),
+  telefono text,
+  email text,
+  note text,
+  creato_il timestamptz not null default now()
+);
+
+-- Una sola riga: i dati della ditta si cambiano da Impostazioni.
+create table dati_azienda (
+  id smallint primary key default 1 check (id = 1),
+  nome text not null check (length(trim(nome)) > 0),
+  attivita text,
+  indirizzo text,
+  civico text,
+  comune text,
+  provincia text,
+  cap text,
+  partita_iva text,
+  codice_fiscale text,
+  telefono text,
+  email text,
+  pec text,
+  iban text,
+  aggiornato_il timestamptz not null default now()
+);
+
+insert into dati_azienda (
+  id, nome, attivita, indirizzo, civico, comune, provincia, cap,
+  partita_iva, codice_fiscale, telefono, email, pec, iban
+) values (
+  1,
+  'POZZOLI ALBINO',
+  'Riscaldamento - Idraulica - Condizionamento',
+  'Via Esempio',
+  '1',
+  'Città',
+  null,
+  null,
+  null,
+  null,
+  null,
+  null,
+  null,
+  null
 );
 
 -- Listino: il prezzo può cambiare nel tempo.
@@ -86,6 +139,7 @@ create table prodotti (
   id uuid primary key default gen_random_uuid(),
   fornitore_id uuid not null references fornitori (id) on delete restrict,
   codice text,
+  marca text,
   categoria text,
   serie text,
   anno smallint check (anno is null or (anno >= 1900 and anno <= 2100)),
@@ -93,6 +147,9 @@ create table prodotti (
   unita_misura text not null default 'pz',
   prezzo numeric(12, 2) not null default 0 check (prezzo >= 0),
   maggiorazione numeric(8, 2) not null default 0 check (maggiorazione >= 0),
+  sconto numeric(8, 2) not null default 0 check (sconto >= 0 and sconto <= 100),
+  sconto_1 numeric(8, 2) not null default 0 check (sconto_1 >= 0 and sconto_1 <= 100),
+  sconto_2 numeric(8, 2) not null default 0 check (sconto_2 >= 0 and sconto_2 <= 100),
   giacenza_minima numeric(12, 3) not null default 5 check (giacenza_minima >= 0),
   note text,
   attivo boolean not null default true,
@@ -217,7 +274,7 @@ create table offerte (
   data date not null default current_date,
   data_accettazione date,
   stato text not null default 'emessa'
-    check (stato in ('emessa', 'accettata', 'revisionata', 'rifiutata', 'accettata_revisione')),
+    check (stato in ('emessa', 'accettata', 'revisionata', 'rifiutata', 'accettata_revisione', 'fatturato')),
   unique (numero, revisione),
   iva_percentuale numeric(5, 2) not null default 22 check (iva_percentuale >= 0 and iva_percentuale <= 100),
   note text,
@@ -226,7 +283,7 @@ create table offerte (
 
 create table fatture (
   id uuid primary key default gen_random_uuid(),
-  offerta_id uuid not null references offerte (id) on delete restrict,
+  offerta_id uuid references offerte (id) on delete restrict,
   lavoro_id uuid not null references lavori (id) on delete restrict,
   numero integer not null check (numero > 0),
   anno integer not null check (anno >= 2000),
@@ -292,6 +349,7 @@ create table pagamenti (
 );
 
 create index on cantieri (cliente_id);
+create index on referenti (fornitore_id);
 create index on unita (cantiere_id);
 create index on lavori (unita_id);
 create index on computazioni (lavoro_id);
@@ -788,10 +846,102 @@ begin
   where computazione_id = v_computazione
   order by ordine;
 
+  update offerte set stato = 'fatturato' where id = p_offerta;
+
   return v_id;
 exception
   when unique_violation then
     raise exception 'Numero fattura già usato. Riprova.';
+end;
+$funzione$;
+
+create or replace function public.emetti_fattura_libera(
+  p_lavoro uuid,
+  p_data date,
+  p_iva numeric,
+  p_righe jsonb
+)
+returns uuid
+language plpgsql
+security definer
+set search_path = public
+as $funzione$
+declare
+  v_data date;
+  v_anno integer;
+  v_numero integer;
+  v_id uuid;
+  v_ordine integer := 0;
+  v_elemento record;
+  v_riga jsonb;
+  v_descrizione text;
+  v_quantita numeric;
+  v_prezzo numeric;
+  v_unita text;
+  v_prodotto uuid;
+begin
+  if auth.uid() is null then
+    raise exception 'Devi accedere';
+  end if;
+  if p_lavoro is null or not exists (select 1 from lavori where id = p_lavoro) then
+    raise exception 'Scegli il lavoro';
+  end if;
+  if p_iva is null or p_iva < 0 or p_iva > 100 then
+    raise exception 'L''IVA deve essere tra 0 e 100';
+  end if;
+  if jsonb_typeof(p_righe) <> 'array' or jsonb_array_length(p_righe) < 1 then
+    raise exception 'Aggiungi almeno un prodotto';
+  end if;
+  if exists (
+    select 1 from fatture
+    where lavoro_id = p_lavoro and stato <> 'annullata'
+  ) then
+    raise exception 'Questo lavoro ha già una fattura. Scegline un altro oppure annulla quella esistente.';
+  end if;
+
+  v_data := coalesce(p_data, current_date);
+  v_anno := extract(year from v_data)::integer;
+
+  insert into contatori as c (chiave, ultimo)
+  values ('fattura-' || v_anno, 1)
+  on conflict (chiave) do update set ultimo = c.ultimo + 1
+  returning ultimo into v_numero;
+
+  insert into fatture (offerta_id, lavoro_id, numero, anno, data, iva_percentuale)
+  values (null, p_lavoro, v_numero, v_anno, v_data, p_iva)
+  returning id into v_id;
+
+  for v_elemento in select value from jsonb_array_elements(p_righe)
+  loop
+    v_ordine := v_ordine + 1;
+    v_riga := v_elemento.value;
+    v_descrizione := btrim(v_riga->>'descrizione');
+    v_quantita := nullif(v_riga->>'quantita', '')::numeric;
+    v_prezzo := nullif(v_riga->>'prezzo_unitario', '')::numeric;
+    v_unita := coalesce(nullif(btrim(v_riga->>'unita_misura'), ''), 'pz');
+    v_prodotto := nullif(v_riga->>'prodotto_id', '')::uuid;
+    if v_descrizione is null or length(v_descrizione) = 0 then
+      raise exception 'Ogni riga ha una descrizione';
+    end if;
+    if v_quantita is null or v_quantita <= 0 then
+      raise exception 'Ogni riga ha una quantità maggiore di zero';
+    end if;
+    if v_prezzo is null or v_prezzo < 0 then
+      raise exception 'Ogni riga ha un prezzo zero o maggiore';
+    end if;
+    insert into fattura_righe (
+      fattura_id, prodotto_id, descrizione, quantita, prezzo_unitario, unita_misura, extra, ordine
+    ) values (
+      v_id, v_prodotto, v_descrizione, v_quantita, v_prezzo, v_unita, false, v_ordine
+    );
+  end loop;
+
+  return v_id;
+exception
+  when unique_violation then
+    raise exception 'Numero fattura già usato. Riprova.';
+  when invalid_text_representation then
+    raise exception 'Controlla prodotti, quantità e prezzi';
 end;
 $funzione$;
 
@@ -804,12 +954,14 @@ as $funzione$
 declare
   v_stato text;
   v_lavoro uuid;
+  v_offerta uuid;
+  v_revisione integer;
 begin
   if auth.uid() is null then
     raise exception 'Devi accedere';
   end if;
 
-  select stato, lavoro_id into v_stato, v_lavoro
+  select stato, lavoro_id, offerta_id into v_stato, v_lavoro, v_offerta
   from fatture
   where id = p_fattura
   for update;
@@ -825,6 +977,12 @@ begin
   end if;
 
   update fatture set stato = 'annullata' where id = p_fattura;
+
+  select revisione into v_revisione from offerte where id = v_offerta;
+  update offerte
+    set stato = case when coalesce(v_revisione, 0) > 0 then 'accettata_revisione' else 'accettata' end
+  where id = v_offerta
+    and stato = 'fatturato';
 end;
 $funzione$;
 
@@ -1022,6 +1180,79 @@ create trigger pagamenti_aggiorna_stato
 after insert or update or delete on pagamenti
 for each row execute function public.dopo_pagamento();
 
+-- Scadenze di pagamento di un acquisto: rata unica o più rate.
+-- L'avviso in agenda è un appunto collegato (tabella appunti).
+create table fatture_passive (
+  id uuid primary key default gen_random_uuid(),
+  numero text not null check (length(trim(numero)) > 0),
+  data_fattura date not null,
+  emettitore text not null check (length(trim(emettitore)) > 0),
+  metodo text not null check (metodo in ('CONTANTE', 'RIBA', 'BONIFICO')),
+  importo numeric(12, 2) not null check (importo >= 0),
+  descrizione text,
+  creato_il timestamptz not null default now()
+);
+
+create index on fatture_passive (data_fattura desc);
+
+create table scadenze (
+  id uuid primary key default gen_random_uuid(),
+  movimento_id uuid references movimenti_magazzino (id) on delete cascade,
+  fattura_passiva_id uuid references fatture_passive (id) on delete cascade,
+  numero integer not null check (numero > 0),
+  importo numeric(12, 2) not null check (importo >= 0),
+  data_scadenza date not null,
+  avviso_giorni integer not null default 10 check (avviso_giorni >= 0 and avviso_giorni <= 365),
+  pagata boolean not null default false,
+  data_pagamento date,
+  appunto_id uuid,
+  creato_il timestamptz not null default now()
+);
+
+create index on scadenze (data_scadenza);
+create index on scadenze (movimento_id);
+
+create or replace function public.scadenza_dopo_cancellazione()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if old.appunto_id is not null then
+    delete from appunti where id = old.appunto_id;
+  end if;
+  return null;
+end;
+$$;
+
+create trigger scadenze_pulisci_appunto
+after delete on scadenze
+for each row execute function public.scadenza_dopo_cancellazione();
+
+-- Offerta del grossista per un prodotto, legata alla computazione che la chiede.
+-- «da_acquistare» compare in Scadenze e in Acquisti, diviso per computazione.
+create table offerte_prodotto (
+  id uuid primary key default gen_random_uuid(),
+  prodotto_id uuid not null references prodotti (id) on delete cascade,
+  fornitore_id uuid references fornitori (id) on delete set null,
+  computazione_id uuid references computazioni (id) on delete cascade,
+  computazione_riga_id uuid references computazione_righe (id) on delete cascade,
+  movimento_id uuid references movimenti_magazzino (id) on delete set null,
+  fattura_passiva_id uuid references fatture_passive (id) on delete set null,
+  quantita numeric(12, 3) not null default 1 check (quantita > 0),
+  data_offerta date not null default current_date,
+  prezzo numeric(12, 2) not null default 0 check (prezzo >= 0),
+  sconto numeric(8, 2) not null default 0 check (sconto >= 0 and sconto <= 100),
+  sconto_1 numeric(8, 2) not null default 0 check (sconto_1 >= 0 and sconto_1 <= 100),
+  sconto_2 numeric(8, 2) not null default 0 check (sconto_2 >= 0 and sconto_2 <= 100),
+  stato text not null default 'da_acquistare' check (stato in ('da_acquistare', 'acquistata')),
+  creato_il timestamptz not null default now()
+);
+
+create index on offerte_prodotto (prodotto_id, data_offerta desc);
+create index on offerte_prodotto (computazione_id);
+
 -- ---------------------------------------------------------------------------
 -- Chi non ha fatto il login non legge e non scrive nulla.
 -- Chi ha un utente vede i dati della ditta. Non creare utenti per i clienti.
@@ -1032,8 +1263,8 @@ declare
   tabella text;
 begin
   foreach tabella in array array[
-    'clienti', 'cantieri', 'unita', 'lavori', 'fornitori', 'prodotti', 'movimenti_magazzino',
-    'computazioni', 'computazione_righe', 'fattura_righe', 'pagamenti'
+    'clienti', 'cantieri', 'unita', 'lavori', 'fornitori', 'referenti', 'dati_azienda', 'prodotti', 'movimenti_magazzino',
+    'computazioni', 'computazione_righe', 'fattura_righe', 'pagamenti', 'fatture_passive', 'scadenze', 'offerte_prodotto'
   ]
   loop
     execute format('alter table %I enable row level security', tabella);
@@ -1070,6 +1301,7 @@ revoke all on function public.elimina_bozza(uuid) from public, anon;
 revoke all on function public.annulla_emissione(uuid) from public, anon;
 revoke all on function public.annulla_accettazione(uuid) from public, anon;
 revoke all on function public.emetti_fattura(uuid, date) from public, anon;
+revoke all on function public.emetti_fattura_libera(uuid, date, numeric, jsonb) from public, anon;
 revoke all on function public.annulla_fattura(uuid) from public, anon;
 revoke all on function public.aggiorna_stato_fattura(uuid) from public, anon;
 
@@ -1082,5 +1314,6 @@ grant execute on function public.elimina_bozza(uuid) to authenticated;
 grant execute on function public.annulla_emissione(uuid) to authenticated;
 grant execute on function public.annulla_accettazione(uuid) to authenticated;
 grant execute on function public.emetti_fattura(uuid, date) to authenticated;
+grant execute on function public.emetti_fattura_libera(uuid, date, numeric, jsonb) to authenticated;
 grant execute on function public.annulla_fattura(uuid) to authenticated;
 grant execute on function public.aggiorna_stato_fattura(uuid) to authenticated;

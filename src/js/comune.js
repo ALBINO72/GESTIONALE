@@ -4,18 +4,78 @@ import { DITTA, SUPABASE_ANON_KEY, SUPABASE_URL, VERSIONE } from "./config.js"
 
 export { DITTA, VERSIONE }
 
+let mancaTabellaDatiAzienda = false
+
+export function tabellaDatiAziendaMancante() {
+  return mancaTabellaDatiAzienda
+}
+
+export function applicaDatiAzienda(riga) {
+  if (!riga) return
+  DITTA.nome = riga.nome || DITTA.nome
+  DITTA.attivita = riga.attivita || ""
+  DITTA.indirizzo = riga.indirizzo || ""
+  DITTA.civico = riga.civico || ""
+  DITTA.comune = riga.comune || ""
+  DITTA.provincia = riga.provincia || ""
+  DITTA.cap = riga.cap || ""
+  DITTA.partitaIva = riga.partita_iva || ""
+  DITTA.codiceFiscale = riga.codice_fiscale || ""
+  DITTA.telefono = riga.telefono || ""
+  DITTA.email = riga.email || ""
+  DITTA.pec = riga.pec || ""
+  DITTA.iban = riga.iban || ""
+}
+
+// Unisce via, civico, CAP, comune e provincia in una riga sola.
+export function indirizzoDitta() {
+  const via = [DITTA.indirizzo, DITTA.civico].filter(Boolean).join(" ")
+  const luogo = [DITTA.cap, DITTA.comune].filter(Boolean).join(" ")
+  const provincia = DITTA.provincia ? `(${DITTA.provincia})` : ""
+  return [via, [luogo, provincia].filter(Boolean).join(" ")].filter(Boolean).join(", ")
+}
+
+let caricamentoDatiAzienda = null
+
+export function caricaDatiAzienda() {
+  if (!caricamentoDatiAzienda) caricamentoDatiAzienda = leggiDatiAzienda()
+  return caricamentoDatiAzienda
+}
+
+async function leggiDatiAzienda() {
+  if (!supabase) return
+  try {
+    const risposta = await supabase.from("dati_azienda").select("*").eq("id", 1).maybeSingle()
+    if (risposta.error) {
+      const testo = String(risposta.error.message || "")
+      if (/dati_azienda|schema cache|does not exist|could not find/i.test(testo)) {
+        mancaTabellaDatiAzienda = true
+        return
+      }
+      throw risposta.error
+    }
+    mancaTabellaDatiAzienda = false
+    if (risposta.data) applicaDatiAzienda(risposta.data)
+  } catch (errore) {
+    avviso(spiegaErrore(errore), "errore")
+  }
+}
+
 const PAGINE = [
   ["agenda", "agenda.html", "Agenda"],
   ["home", "index.html", "Riepilogo gestione"],
-  ["magazzino", "magazzino.html", "Magazzino"],
+  ["offerte", "offerte.html", "Preventivi"],
+  ["scadenze", "scadenze.html", "Ordini materiale"],
+  ["fatture", "fatture.html", "Fatture Attive"],
+  ["storni", "storni.html", "Storni"],
+  ["fatture-passive", "fatture-passive.html", "Fatture passive"],
+  ["clienti", "clienti.html", "Clienti"],
   ["lavori", "lavori.html", "Lavori"],
+  ["cantieri", "cantieri.html", "Cantieri"],
   ["fornitori", "fornitori.html", "Fornitori"],
   ["prodotti", "prodotti.html", "Prodotti"],
-  ["clienti", "clienti.html", "Clienti"],
-  ["cantieri", "cantieri.html", "Cantieri"],
-  ["offerte", "offerte.html", "Preventivi"],
-  ["fatture", "fatture.html", "Fatture"],
-  ["acquisti", "acquisti.html", "Acquisti"]
+  ["magazzino", "magazzino.html", "Magazzino"]
+  
 ]
 
 export const STATI_CANTIERE = {
@@ -37,6 +97,7 @@ export const STATI_LAVORO = {
 export const STATI_OFFERTA = {
   emessa: "Emessa",
   accettata: "Accettata",
+  fatturato: "Fatturato",
   revisionata: "Revisionata",
   rifiutata: "Rifiutata",
   accettata_revisione: "Accettata revisione"
@@ -44,6 +105,16 @@ export const STATI_OFFERTA = {
 
 export function offertaAccettata(stato) {
   return stato === "accettata" || stato === "accettata_revisione"
+}
+
+export function statoPreventivo(offerta) {
+  const fatture = Array.isArray(offerta?.fatture) ? offerta.fatture : null
+  const fatturata = fatture?.some((voce) => voce && voce.stato !== "annullata")
+  if (fatturata) return "fatturato"
+  if (offerta?.stato === "fatturato" && fatture) {
+    return Number(offerta.revisione) > 0 ? "accettata_revisione" : "accettata"
+  }
+  return offerta?.stato || ""
 }
 
 export const STATI_COMPUTAZIONE = {
@@ -57,6 +128,7 @@ export const STATI_FATTURA = {
   emessa: "Emessa",
   parziale: "Parziale",
   pagata: "Pagata",
+  stornata: "Stornata",
   annullata: "Annullata"
 }
 
@@ -205,43 +277,72 @@ export function leggiAnno(valore) {
   return numero
 }
 
-const CATEGORIA_NUOVA = "__nuova__"
+// Percentuale da 0 a 100. Il campo vuoto vale 0. Un numero fuori scala vale undefined.
+export function leggiPercentuale(valore) {
+  const testo = String(valore ?? "").trim().replace(",", ".")
+  if (!testo) return 0
+  const numero = Number(testo)
+  if (!Number.isFinite(numero) || numero < 0 || numero > 100) return undefined
+  return numero
+}
 
-function stessaCategoria(a, b) {
+const VOCE_NUOVA = "__nuova__"
+
+function stessaVoce(a, b) {
   return a.localeCompare(b, "it", { sensitivity: "base" }) === 0
 }
 
-// Elenco: Nessuna, le categorie già usate, poi «Nuova categoria...».
-export function riempiCategorie(select, prodotti, scelta = "") {
+function nomiDaProdotti(prodotti, campo) {
   const nomi = []
   for (const prodotto of prodotti || []) {
-    const nome = String(prodotto.categoria || "").trim()
-    if (!nome || nomi.some((voce) => stessaCategoria(voce, nome))) continue
+    const nome = String(prodotto[campo] || "").trim()
+    if (!nome || nomi.some((voce) => stessaVoce(voce, nome))) continue
     nomi.push(nome)
   }
+  return nomi
+}
+
+// Elenco: Nessuna, i nomi già usati, poi «Nuova ...».
+function riempiElenco(select, nomi, scelta, testoNuova) {
+  const elenco = [...nomi]
   const attuale = String(scelta || "").trim()
-  if (attuale && !nomi.some((voce) => stessaCategoria(voce, attuale))) nomi.push(attuale)
-  nomi.sort((a, b) => a.localeCompare(b, "it", { sensitivity: "base" }))
+  if (attuale && !elenco.some((voce) => stessaVoce(voce, attuale))) elenco.push(attuale)
+  elenco.sort((a, b) => a.localeCompare(b, "it", { sensitivity: "base" }))
   select.replaceChildren()
   const vuota = document.createElement("option")
   vuota.value = ""
   vuota.textContent = "Nessuna"
   select.append(vuota)
-  for (const nome of nomi) {
+  for (const nome of elenco) {
     const opzione = document.createElement("option")
     opzione.value = nome
     opzione.textContent = nome
     select.append(opzione)
   }
-  const nuova = document.createElement("option")
-  nuova.value = CATEGORIA_NUOVA
-  nuova.textContent = "Nuova categoria..."
-  select.append(nuova)
+  if (testoNuova) {
+    const nuova = document.createElement("option")
+    nuova.value = VOCE_NUOVA
+    nuova.textContent = testoNuova
+    select.append(nuova)
+  }
+  if (attuale) {
+    const trovata = [...select.options].find((opzione) => stessaVoce(opzione.value, attuale))
+    if (trovata) select.value = trovata.value
+  }
 }
 
-let risolviCategoria = null
+export function riempiCategorie(select, prodotti, scelta = "") {
+  riempiElenco(select, nomiDaProdotti(prodotti, "categoria"), scelta, "Nuova categoria...")
+}
 
-function preparaCategoria() {
+export function riempiMarche(select, prodotti, scelta = "") {
+  riempiElenco(select, nomiDaProdotti(prodotti, "marca"), scelta, "")
+}
+
+let risolviVoce = null
+let messaggioVoceVuota = "Scrivi il nome."
+
+function preparaDialogoVoce() {
   let dialogo = document.querySelector("#dialogo-categoria")
   if (dialogo) return dialogo
   dialogo = document.createElement("dialog")
@@ -249,7 +350,6 @@ function preparaCategoria() {
   const form = document.createElement("form")
   form.className = "modulo"
   const titolo = document.createElement("h2")
-  titolo.textContent = "Nuova categoria"
   const etichetta = document.createElement("label")
   etichetta.append("Nome")
   const campo = document.createElement("input")
@@ -281,15 +381,15 @@ function preparaCategoria() {
     const nome = campo.value.trim()
     if (!nome) {
       avviso.hidden = false
-      avviso.textContent = "Scrivi il nome della categoria."
+      avviso.textContent = messaggioVoceVuota
       return
     }
     dialogo.returnValue = nome
     dialogo.close()
   })
   dialogo.addEventListener("close", () => {
-    const risolvi = risolviCategoria
-    risolviCategoria = null
+    const risolvi = risolviVoce
+    risolviVoce = null
     const nome = dialogo.returnValue.trim()
     dialogo.returnValue = ""
     if (risolvi) risolvi(nome || null)
@@ -298,53 +398,55 @@ function preparaCategoria() {
   return dialogo
 }
 
-function chiediCategoria() {
-  const dialogo = preparaCategoria()
+function chiediVoce(titolo, messaggioVuoto) {
+  const dialogo = preparaDialogoVoce()
   const campo = dialogo.querySelector("input")
   const avviso = dialogo.querySelector(".avviso")
+  dialogo.querySelector("h2").textContent = titolo
+  messaggioVoceVuota = messaggioVuoto
   campo.value = ""
   avviso.hidden = true
   if (dialogo.open) dialogo.close()
   return new Promise((resolve) => {
-    risolviCategoria = resolve
+    risolviVoce = resolve
     dialogo.showModal()
     campo.focus()
   })
 }
 
-function aggiungiOpzioneCategoria(select, nome) {
-  const trovata = [...select.options].find((opzione) => opzione.value && opzione.value !== CATEGORIA_NUOVA && stessaCategoria(opzione.value, nome))
+function aggiungiOpzione(select, nome) {
+  const trovata = [...select.options].find((opzione) => opzione.value && opzione.value !== VOCE_NUOVA && stessaVoce(opzione.value, nome))
   if (trovata) return trovata.value
   const opzione = document.createElement("option")
   opzione.value = nome
   opzione.textContent = nome
-  const dopo = [...select.options].find((opzione) => {
-    return opzione.value && opzione.value !== CATEGORIA_NUOVA && opzione.value.localeCompare(nome, "it", { sensitivity: "base" }) > 0
+  const dopo = [...select.options].find((voce) => {
+    return voce.value && voce.value !== VOCE_NUOVA && voce.value.localeCompare(nome, "it", { sensitivity: "base" }) > 0
   })
-  const voceNuova = [...select.options].find((opzione) => opzione.value === CATEGORIA_NUOVA)
+  const voceNuova = [...select.options].find((voce) => voce.value === VOCE_NUOVA)
   select.insertBefore(opzione, dopo || voceNuova || null)
   return nome
 }
 
-// Scegliendo «Nuova categoria...» si apre un popup. Annulla torna alla scelta di prima.
-export function collegaCategoria(select) {
+// Scegliendo «Nuova ...» si apre un popup. Annulla torna alla scelta di prima.
+function collegaElenco(select, titolo, messaggioVuoto) {
   let precedente = ""
   select.addEventListener("change", async () => {
-    if (select.value !== CATEGORIA_NUOVA) {
+    if (select.value !== VOCE_NUOVA) {
       precedente = select.value
       return
     }
-    const nome = await chiediCategoria()
+    const nome = await chiediVoce(titolo, messaggioVuoto)
     if (!nome) {
       select.value = precedente
       return
     }
-    select.value = aggiungiOpzioneCategoria(select, nome)
+    select.value = aggiungiOpzione(select, nome)
     precedente = select.value
   })
   return {
     aggiorna() {
-      if (select.value === CATEGORIA_NUOVA) select.value = ""
+      if (select.value === VOCE_NUOVA) select.value = ""
       precedente = select.value
     },
     mostra(valore) {
@@ -354,14 +456,28 @@ export function collegaCategoria(select) {
         precedente = ""
         return
       }
-      select.value = aggiungiOpzioneCategoria(select, nome)
+      select.value = aggiungiOpzione(select, nome)
       precedente = select.value
     },
     leggi() {
-      if (!select.value || select.value === CATEGORIA_NUOVA) return null
+      if (!select.value || select.value === VOCE_NUOVA) return null
       return select.value.trim()
+    },
+    async nuova() {
+      const nome = await chiediVoce(titolo, messaggioVuoto)
+      if (!nome) return
+      select.value = aggiungiOpzione(select, nome)
+      precedente = select.value
     }
   }
+}
+
+export function collegaCategoria(select) {
+  return collegaElenco(select, "Nuova categoria", "Scrivi il nome della categoria.")
+}
+
+export function collegaMarca(select) {
+  return collegaElenco(select, "Nuova marca", "Scrivi il nome della marca.")
 }
 
 export function oggi() {
@@ -383,6 +499,28 @@ export function euro(valore) {
     style: "currency",
     currency: "EUR"
   }).format(Number(valore) || 0)
+}
+
+// Dal prezzo si toglie lo sconto, poi lo sconto 1, poi lo sconto 2.
+// Uno sconto a 0 (o vuoto) non cambia il risultato.
+export function importoScontato(prezzo, sconto, sconto1, sconto2) {
+  let importo = Number(prezzo) || 0
+  for (const percentuale of [sconto, sconto1, sconto2]) {
+    const valore = Number(String(percentuale ?? "").replace(",", "."))
+    if (Number.isFinite(valore) && valore > 0) {
+      importo = importo - (importo * valore / 100)
+    }
+  }
+  return Math.round((importo + Number.EPSILON) * 100) / 100
+}
+
+// Prezzo applicato = importo + (importo × maggiorazione %).
+export function prezzoApplicato(importo, maggiorazione) {
+  const base = Number(importo) || 0
+  const percentuale = Number(String(maggiorazione ?? "").replace(",", "."))
+  const quota = Number.isFinite(percentuale) ? percentuale : 0
+  const risultato = base + (base * quota / 100)
+  return Math.round((risultato + Number.EPSILON) * 100) / 100
 }
 
 export function quantita(valore) {
@@ -450,20 +588,24 @@ function preparaConferma() {
   return dialogo
 }
 
-export function chiedi(messaggio) {
+export function chiedi(messaggio, opzioni = {}) {
   const dialogo = preparaConferma()
   const testo = dialogo.querySelector(".conferma-testo")
   const si = dialogo.querySelector(".conferma-si")
+  const no = dialogo.querySelector('[value="no"]')
   testo.textContent = String(messaggio ?? "")
   const frase = testo.textContent.trim()
-  const distruttivo = /^(eliminare|togliere|annullare)/i.test(frase)
-  si.textContent = /^togliere/i.test(frase) ? "Togli" : /^eliminare/i.test(frase) ? "Elimina" : "Sì"
+  const distruttivo = opzioni.avviso === true || /^(eliminare|togliere|annullare)/i.test(frase)
+  si.textContent = opzioni.ok || (/^togliere/i.test(frase) ? "Togli" : /^eliminare/i.test(frase) ? "Elimina" : "Sì")
+  no.textContent = opzioni.esci || "No"
+  testo.classList.toggle("avviso", opzioni.avviso === true)
+  testo.classList.toggle("errore", opzioni.avviso === true)
   si.classList.toggle("pericolo", distruttivo)
   if (dialogo.open) dialogo.close()
   return new Promise((resolve) => {
     risolviConferma = resolve
     dialogo.showModal()
-    ;(distruttivo ? dialogo.querySelector('[value="no"]') : si).focus()
+    ;(distruttivo ? no : si).focus()
   })
 }
 
@@ -634,7 +776,7 @@ function preparaLogo() {
   link.href = "index.html"
   link.setAttribute("aria-label", "Albino, vai al riepilogo")
   const immagine = document.createElement("img")
-  immagine.src = "LOGO.png"
+  immagine.src = "LOGO.png?v=2"
   immagine.alt = ""
   link.append(immagine)
   barra.insertBefore(link, barra.querySelector("#menu"))
@@ -653,8 +795,17 @@ function preparaBarra(utenteDentro) {
     if (id === pagina) link.className = "attivo"
     menu.append(link)
   }
+  if (utenteDentro) {
+    const impostazioni = document.createElement("button")
+    impostazioni.type = "button"
+    impostazioni.className = "voce-impostazioni"
+    impostazioni.textContent = "Impostazioni"
+    menu.append(impostazioni)
+  }
   aggiornaTitoloFinestra()
   aggiornaBadgeAgenda()
+  aggiornaAvvisoOrdini()
+  aggiornaAvvisoPreventivi()
   preparaPanino()
   const esci = document.querySelector("#esci")
   if (esci) {
@@ -739,6 +890,66 @@ export async function registraProfilo(sessione) {
   const nome = String(utente.user_metadata?.nome || email.split("@")[0] || "Utente").trim()
   const { error } = await supabase.from("profili").upsert({ id: utente.id, email, nome })
   if (error) console.warn("Profilo agenda non salvato:", error.message)
+}
+
+export async function aggiornaAvvisoOrdini() {
+  const link = document.querySelector('#menu a[href="scadenze.html"]')
+  if (!link || !supabase) return
+  togliTriangolo(link)
+  const { count, error } = await supabase
+    .from("offerte_prodotto")
+    .select("id", { count: "exact", head: true })
+    .eq("stato", "da_acquistare")
+  if (error || !count) return
+  link.append(iconaTriangolo("Ci sono prodotti da ordinare"))
+}
+
+export async function aggiornaAvvisoPreventivi() {
+  const link = document.querySelector('#menu a[href="offerte.html"]')
+  if (!link || !supabase) return
+  togliTriangolo(link)
+  const { count, error } = await supabase
+    .from("offerte")
+    .select("id", { count: "exact", head: true })
+    .eq("stato", "emessa")
+  if (error || !count) return
+  link.append(iconaTriangolo("Ci sono preventivi emessi"))
+}
+
+function togliTriangolo(link) {
+  link.querySelector(".avviso-menu")?.remove()
+}
+
+function iconaTriangolo(titolo) {
+  const icona = document.createElement("span")
+  icona.className = "avviso-menu"
+  icona.style.marginLeft = "auto"
+  icona.style.display = "inline-flex"
+  icona.style.flex = "0 0 auto"
+  icona.title = titolo
+  icona.setAttribute("role", "img")
+  icona.setAttribute("aria-label", titolo)
+  icona.append(triangoloPericolo())
+  return icona
+}
+
+function triangoloPericolo() {
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg")
+  svg.setAttribute("viewBox", "0 0 24 24")
+  svg.setAttribute("width", "18")
+  svg.setAttribute("height", "18")
+  svg.setAttribute("aria-hidden", "true")
+  const triangolo = document.createElementNS("http://www.w3.org/2000/svg", "path")
+  triangolo.setAttribute("fill", "#f6c445")
+  triangolo.setAttribute("stroke", "#8a6208")
+  triangolo.setAttribute("stroke-width", "1.2")
+  triangolo.setAttribute("stroke-linejoin", "round")
+  triangolo.setAttribute("d", "M12 3.2 2.6 20.4h18.8L12 3.2z")
+  const punto = document.createElementNS("http://www.w3.org/2000/svg", "path")
+  punto.setAttribute("fill", "#3d2b08")
+  punto.setAttribute("d", "M11 9.1h2v5.4h-2zm0 6.6h2V18h-2z")
+  svg.append(triangolo, punto)
+  return svg
 }
 
 export async function aggiornaBadgeAgenda() {
@@ -856,7 +1067,10 @@ export async function entra() {
     location.href = "login.html"
     return null
   }
+  // I dati azienda e il menu Impostazioni arrivano dopo: la tabella non deve aspettarli.
+  caricaDatiAzienda()
   preparaBarra(true)
+  import("./impostazioni.js?v=5").then((modulo) => modulo.preparaImpostazioni())
   registraProfilo(data.session)
   const indietro = ritornoSicuro(parametro("ritorno"))
   if (indietro) mettiFreccia(indietro, "Torna alla videata precedente")

@@ -1,6 +1,6 @@
-import { avviso, entra, euro, indirizzo, offertaAccettata, spiegaErrore, supabase, uno } from "./comune.js"
+import { avviso, entra, euro, indirizzo, offertaAccettata, spiegaErrore, supabase, uno } from "./comune.js?v=11"
 import { preparaAggiornamenti } from "./aggiornamenti.js"
-import { arrotonda, totali } from "./totali.js"
+import { arrotonda, totaliDopoStorno } from "./totali.js?v=2"
 
 const sessione = await entra()
 const selettoreAnno = document.querySelector("#anno")
@@ -14,7 +14,7 @@ if (sessione) {
 
 async function carica() {
   try {
-    const [clienti, cantieri, lavori, offerte, fatture, prodotti, movimenti] = await Promise.all([
+    const [clienti, cantieri, lavori, offerte, fatture, prodotti, movimenti, passive] = await Promise.all([
       leggi("clienti", "id, tipo"),
       leggi("cantieri", "id, stato"),
       leggi("lavori", "id, stato"),
@@ -32,11 +32,12 @@ async function carica() {
           )
         )
       `),
-      leggi("fatture", "offerta_id, stato, iva_percentuale, fattura_righe(quantita, prezzo_unitario), pagamenti(importo)"),
+      leggiFatture(),
       leggi("prodotti", "id, giacenza_minima"),
-      leggi("movimenti_magazzino", "prodotto_id, tipo, quantita")
+      leggi("movimenti_magazzino", "prodotto_id, tipo, quantita"),
+      leggiFatturePassive()
     ])
-    archivio = { clienti, cantieri, lavori, offerte, fatture, prodotti, movimenti }
+    archivio = { clienti, cantieri, lavori, offerte, fatture, prodotti, movimenti, passive }
     riempiAnni()
     disegna()
   } catch (errore) {
@@ -48,6 +49,7 @@ function riempiAnni() {
   const corrente = String(new Date().getFullYear())
   const trovati = new Set([corrente])
   for (const offerta of archivio.offerte) trovati.add(annoDi(offerta.data))
+  for (const fattura of archivio.passive || []) trovati.add(annoDi(fattura.data_fattura))
   trovati.delete("")
   const scelto = selettoreAnno.dataset.pronto === "1" ? selettoreAnno.value : corrente
   selettoreAnno.replaceChildren()
@@ -71,39 +73,45 @@ function disegna() {
   const scelta = perAnno(anno)
   const { clienti, cantieri, lavori, offerte, fatture } = scelta
   const valide = fatture.filter((fattura) => fattura.stato !== "annullata")
-  const pagate = valide.filter((fattura) => fattura.stato === "pagata")
   const daPagare = valide.filter((fattura) => fattura.stato === "emessa" || fattura.stato === "parziale")
+  const fatturate = new Set(valide.map((fattura) => fattura.offerta_id))
+  const passive = (archivio.passive || []).filter((fattura) => nelAnno(fattura.data_fattura, anno))
   const scorte = scorteMagazzino()
   document.querySelector("#conteggi").replaceChildren(
     riga("Clienti", "due", [
-      scheda(indirizzo("clienti.html", { tipo: "privato" }), conta(clienti, (cliente) => cliente.tipo !== "azienda"), "Clienti privati"),
-      scheda(indirizzo("clienti.html", { tipo: "azienda" }), conta(clienti, (cliente) => cliente.tipo === "azienda"), "Clienti azienda")
+      scheda(indirizzo("clienti.html", { tipo: "privato" }), "Clienti privati", conta(clienti, (cliente) => cliente.tipo !== "azienda")),
+      scheda(indirizzo("clienti.html", { tipo: "azienda" }), "Clienti azienda", conta(clienti, (cliente) => cliente.tipo === "azienda"))
     ]),
     riga("Cantieri", "tre", [
-      scheda(indirizzo("cantieri.html", { stato: "da_fare" }), conta(cantieri, (cantiere) => cantiere.stato === "da_fare"), "Cantieri da aprire"),
-      scheda(indirizzo("cantieri.html", { stato: "in_corso" }), conta(cantieri, (cantiere) => cantiere.stato === "in_corso"), "Cantieri aperti"),
-      scheda(indirizzo("cantieri.html", { stato: "chiuso" }), conta(cantieri, (cantiere) => cantiere.stato === "chiuso"), "Cantieri chiusi")
+      scheda(indirizzo("cantieri.html", { stato: "da_fare" }), "Cantieri da aprire", conta(cantieri, (cantiere) => cantiere.stato === "da_fare")),
+      scheda(indirizzo("cantieri.html", { stato: "in_corso" }), "Cantieri aperti", conta(cantieri, (cantiere) => cantiere.stato === "in_corso")),
+      scheda(indirizzo("cantieri.html", { stato: "chiuso" }), "Cantieri chiusi", conta(cantieri, (cantiere) => cantiere.stato === "chiuso"))
     ]),
     riga("Lavori", "quattro", [
-      scheda(indirizzo("lavori.html", { stato: "ultimato" }), conta(lavori, (lavoro) => lavoro.stato === "ultimato"), "Lavori chiusi"),
-      scheda(indirizzo("lavori.html", { stato: "possibile" }), conta(lavori, (lavoro) => lavoro.stato === "possibile"), "Lavori possibili"),
-      scheda(indirizzo("lavori.html", { stato: "da_fare" }), conta(lavori, (lavoro) => lavoro.stato === "da_fare"), "Lavori da fare"),
-      scheda(indirizzo("lavori.html", { stato: "in_corso" }), conta(lavori, (lavoro) => lavoro.stato === "in_corso"), "Lavori in corso")
+      scheda(indirizzo("lavori.html", { stato: "ultimato" }), "Lavori chiusi", conta(lavori, (lavoro) => lavoro.stato === "ultimato")),
+      scheda(indirizzo("lavori.html", { stato: "possibile" }), "Lavori possibili", conta(lavori, (lavoro) => lavoro.stato === "possibile")),
+      scheda(indirizzo("lavori.html", { stato: "da_fare" }), "Lavori da fare", conta(lavori, (lavoro) => lavoro.stato === "da_fare")),
+      scheda(indirizzo("lavori.html", { stato: "in_corso" }), "Lavori in corso", conta(lavori, (lavoro) => lavoro.stato === "in_corso"))
     ]),
     riga("Preventivi", "tre", [
-      scheda(indirizzo("offerte.html", { stato: "emessa" }), conta(offerte, (offerta) => offerta.stato === "emessa"), "Preventivi emessi"),
-      scheda(indirizzo("offerte.html", { stato: "accettate" }), conta(offerte, (offerta) => offertaAccettata(offerta.stato)), "Preventivi accettati"),
-      scheda(indirizzo("offerte.html", { stato: "rifiutata" }), conta(offerte, (offerta) => offerta.stato === "rifiutata"), "Preventivi rifiutati")
+      scheda(indirizzo("offerte.html", { stato: "emessa" }), "Preventivi emessi", conta(offerte, (offerta) => offerta.stato === "emessa")),
+      scheda(indirizzo("offerte.html", { stato: "accettate" }), "Preventivi accettati", conta(offerte, (offerta) => offertaAccettata(offerta.stato) && !fatturate.has(offerta.id))),
+      scheda(indirizzo("offerte.html", { stato: "rifiutata" }), "Preventivi rifiutati", conta(offerte, (offerta) => offerta.stato === "rifiutata"))
     ]),
-    riga("Fatture", "tre", [
-      scheda(indirizzo("fatture.html", { situazione: "emesse", anno: "tutti" }), valide.length, "Fatture emesse", somma(valide, contoFattura)),
-      scheda(indirizzo("fatture.html", { situazione: "pagata", anno: "tutti" }), pagate.length, "Fatture pagate", somma(pagate, contoFattura)),
-      scheda(indirizzo("fatture.html", { situazione: "aperte", anno: "tutti" }), daPagare.length, "Fatture da pagare", somma(daPagare, restoFattura))
+    riga("Fatture attive", "tre", [
+      scheda(indirizzo("fatture.html", { situazione: "emesse", anno: "tutti" }), "Emesso", euro(somma(valide, contoFattura))),
+      scheda(indirizzo("fatture.html", { situazione: "pagata", anno: "tutti" }), "Pagate", euro(somma(valide, pagatoFattura))),
+      scheda(indirizzo("fatture.html", { situazione: "aperte", anno: "tutti" }), "Da pagare", euro(somma(daPagare, restoFattura)))
+    ]),
+    riga("Fatture passive", "tre", [
+      scheda(indirizzo("fatture-passive.html"), "Ricevute", euro(somma(passive, importoPassiva))),
+      scheda(indirizzo("fatture-passive.html"), "Pagate", euro(somma(passive, pagatoPassiva))),
+      scheda(indirizzo("fatture-passive.html"), "Da pagare", euro(somma(passive, restoPassiva)))
     ]),
     riga("Magazzino", "tre", [
-      scheda(indirizzo("magazzino.html", { scorta: "minima" }), conta(scorte, (voce) => quasiUguale(voce.pezzi, voce.minima)), "Giacenza = minima"),
-      scheda(indirizzo("magazzino.html", { scorta: "sotto" }), conta(scorte, (voce) => voce.pezzi < voce.minima - 0.0001), "Giacenza sotto minima"),
-      scheda(indirizzo("magazzino.html", { scorta: "esaurita" }), conta(scorte, (voce) => voce.pezzi <= 0.0001), "Giacenza esaurita")
+      scheda(indirizzo("magazzino.html", { scorta: "minima" }), "Giacenza = minima", conta(scorte, (voce) => quasiUguale(voce.pezzi, voce.minima))),
+      scheda(indirizzo("magazzino.html", { scorta: "sotto" }), "Giacenza sotto minima", conta(scorte, (voce) => voce.pezzi < voce.minima - 0.0001)),
+      scheda(indirizzo("magazzino.html", { scorta: "esaurita" }), "Giacenza esaurita", conta(scorte, (voce) => voce.pezzi <= 0.0001))
     ])
   )
 }
@@ -206,20 +214,15 @@ function conRitornoHome(href) {
   return ancora ? `${query}#${ancora.replace(/^\?/, "")}` : query
 }
 
-function scheda(href, numero, etichetta, soldi) {
+function scheda(href, etichetta, valore) {
   const link = document.createElement("a")
   link.className = "carta"
   link.href = conRitornoHome(href)
-  const forte = document.createElement("strong")
-  forte.textContent = String(numero)
   const testo = document.createElement("span")
   testo.textContent = etichetta
-  link.append(forte, testo)
-  if (soldi != null) {
-    const cifra = document.createElement("em")
-    cifra.textContent = euro(soldi)
-    link.append(cifra)
-  }
+  const forte = document.createElement("strong")
+  forte.textContent = String(valore)
+  link.append(testo, forte)
   return link
 }
 
@@ -232,12 +235,51 @@ function somma(lista, valore) {
 }
 
 function contoFattura(fattura) {
-  return totali(fattura.fattura_righe || [], fattura.iva_percentuale).totale
+  return totaliDopoStorno(fattura.fattura_righe || [], fattura.iva_percentuale, fattura.storni || []).totale
+}
+
+function pagatoFattura(fattura) {
+  return arrotonda((fattura.pagamenti || []).reduce((totale, pagamento) => totale + Number(pagamento.importo), 0))
 }
 
 function restoFattura(fattura) {
-  const pagato = arrotonda((fattura.pagamenti || []).reduce((totale, pagamento) => totale + Number(pagamento.importo), 0))
-  return Math.max(arrotonda(contoFattura(fattura) - pagato), 0)
+  return Math.max(arrotonda(contoFattura(fattura) - pagatoFattura(fattura)), 0)
+}
+
+function importoPassiva(fattura) {
+  return arrotonda(Number(fattura.importo) || 0)
+}
+
+function pagatoPassiva(fattura) {
+  return arrotonda((fattura.scadenze || [])
+    .filter((rata) => rata.pagata)
+    .reduce((totale, rata) => totale + Number(rata.importo), 0))
+}
+
+function restoPassiva(fattura) {
+  return Math.max(arrotonda(importoPassiva(fattura) - pagatoPassiva(fattura)), 0)
+}
+
+async function leggiFatture() {
+  const conStorni = "offerta_id, stato, iva_percentuale, fattura_righe(quantita, prezzo_unitario), pagamenti(importo), storni(storno_righe(importo))"
+  let risposta = await supabase.from("fatture").select(conStorni)
+  if (risposta.error && /storni|schema cache|could not find|does not exist/i.test(risposta.error.message || "")) {
+    risposta = await supabase.from("fatture").select("offerta_id, stato, iva_percentuale, fattura_righe(quantita, prezzo_unitario), pagamenti(importo)")
+  }
+  if (risposta.error) throw risposta.error
+  return risposta.data || []
+}
+
+async function leggiFatturePassive() {
+  let risposta = await supabase.from("fatture_passive").select("data_fattura, importo, scadenze(importo, pagata)")
+  if (risposta.error && /scadenze|could not find|schema cache/i.test(risposta.error.message || "")) {
+    risposta = await supabase.from("fatture_passive").select("data_fattura, importo")
+  }
+  if (risposta.error && /fatture_passive|schema cache|could not find|does not exist/i.test(risposta.error.message || "")) {
+    return []
+  }
+  if (risposta.error) throw risposta.error
+  return risposta.data || []
 }
 
 async function leggi(tabella, colonne) {

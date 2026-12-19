@@ -6,10 +6,11 @@
   <meta name="robots" content="noindex">
   <meta name="theme-color" content="#0a4e4b">
   <title>Preventivo · Albino</title>
-  <link rel="icon" href="LOGO.png">
-  <link rel="stylesheet" href="css/base.css?v=7">
+  <link rel="icon" href="LOGO.png?v=2">
+  <link rel="apple-touch-icon" href="LOGO.png?v=2">
+  <link rel="stylesheet" href="css/base.css?v=9">
   <link rel="stylesheet" href="css/stampa.css">
-  <link rel="stylesheet" href="css/offerta.css?v=5">
+  <link rel="stylesheet" href="css/offerta.css?v=18">
 </head>
 <body data-pagina="offerte">
   <header class="barra">
@@ -27,6 +28,7 @@
       <button id="revisione" class="secondario" type="button" hidden>Chiesta revisione</button>
       <button id="rifiuta" class="secondario" type="button" hidden>Rifiutato</button>
       <button id="annulla-accettazione" class="secondario" type="button" hidden>Annulla accettazione</button>
+      <button id="apri-extra" type="button" hidden>Aggiungi extra</button>
       <label id="blocco-fattura" hidden>Data fattura
         <input id="data-fattura" type="date">
       </label>
@@ -52,6 +54,7 @@
           <div id="contesto"></div>
         </section>
       </div>
+      <p id="nota-non-eseguito" class="muted no-stampa" hidden>L'icona in fondo alla riga segna il lavoro come non eseguito: resta sul preventivo e non entra in fattura.</p>
       <table>
         <thead>
           <tr>
@@ -66,8 +69,79 @@
       </table>
       <div class="blocco-totali">
         <div id="totali" class="riquadro-totali"></div>
+        <p id="conto-non-eseguito" class="conto-non-eseguito no-stampa" hidden></p>
       </div>
       <p id="note"></p>
+      <section class="stampa-offerta" aria-hidden="true">
+        <header class="stampa-testa">
+          <div class="stampa-marca">
+            <img class="stampa-logo" src="LOGO-pa-quadrato.png?v=2" alt="">
+            <div class="stampa-scritta">
+              <p class="stampa-nome" id="stampa-nome"></p>
+              <p class="stampa-attivita" id="stampa-attivita"></p>
+            </div>
+          </div>
+          <div class="stampa-dati-offerta">
+            <p class="stampa-etichetta">Dati offerta</p>
+            <p>N°: <strong id="stampa-numero"></strong> · Data: <strong id="stampa-data"></strong></p>
+          </div>
+        </header>
+        <div class="stampa-due">
+          <section>
+            <h2>Dati cantiere</h2>
+            <p id="stampa-cantiere-indirizzo"></p>
+            <p id="stampa-cantiere-luogo"></p>
+          </section>
+          <section>
+            <h2>Dati cliente</h2>
+            <p id="stampa-cliente-nome"></p>
+            <p id="stampa-cliente-luogo"></p>
+          </section>
+        </div>
+        <p class="stampa-oggetto"><span>Oggetto:</span> <strong id="stampa-oggetto"></strong></p>
+        <table class="stampa-tabella">
+          <thead>
+            <tr>
+              <th>Contenuto dell'offerta</th>
+              <th>Nr</th>
+            </tr>
+          </thead>
+          <tbody id="stampa-righe"></tbody>
+          <tfoot>
+            <tr>
+              <th>Totale preventivo</th>
+              <td id="stampa-totale-preventivo"></td>
+            </tr>
+            <tr class="stampa-sconto">
+              <th>Sconto a Voi riservato %</th>
+              <td><span class="stampa-casella"></span> %</td>
+            </tr>
+            <tr class="stampa-totale-offerta">
+              <th>Totale offerta</th>
+              <td id="stampa-totale-offerta"></td>
+            </tr>
+          </tfoot>
+        </table>
+        <p id="stampa-note" class="stampa-note" hidden></p>
+        <section class="stampa-esclusi">
+          <p>Dalla presente offerta sono esclusi e quindi sono da considerarsi a Vostro carico:</p>
+          <ul>
+            <li>Aliquota I.V.A. a norma di Legge</li>
+            <li>Fornitura acqua ed energia elettrica per tutta la durata dei lavori</li>
+          </ul>
+        </section>
+        <p class="stampa-chiusura">Ringraziandovi per averci richiesta un’offerta, restiamo a Vostra disposizione per qualsiasi chiarimento in merito.</p>
+        <div class="stampa-firme">
+          <p>Data</p>
+          <p>Firma per accettazione</p>
+        </div>
+        <footer class="stampa-piede">
+          <div>
+            <p id="stampa-piede-ditta"></p>
+            <p id="stampa-piede-fiscale"></p>
+          </div>
+        </footer>
+      </section>
     </article>
   </main>
   <dialog id="modale-duplica" class="no-stampa">
@@ -98,9 +172,6 @@
         </label>
         <button id="nuovo-lavoro" class="secondario" type="button" disabled>Nuovo</button>
       </div>
-      <label>IVA %
-        <input name="iva" type="number" min="0" max="100" step="0.01" required>
-      </label>
       <p id="avviso-duplica" class="avviso" hidden></p>
       <div class="azioni">
         <button id="conferma-duplica" type="submit">Duplica e apri</button>
@@ -183,7 +254,6 @@
       <label>Note
         <textarea name="note" maxlength="2000"></textarea>
       </label>
-      <p class="cliente-scelto">Salvando, creo anche un'unità con lo stesso nome, così puoi scegliere subito il lavoro.</p>
       <p id="avviso-cantiere" class="avviso" hidden></p>
       <div class="azioni">
         <button type="submit">Salva cantiere</button>
@@ -252,6 +322,40 @@
       </div>
     </form>
   </dialog>
-  <script type="module" src="js/offerta.js"></script>
+  <dialog id="modale-extra" class="no-stampa">
+    <div class="contenuto-modale-extra">
+      <h2>Lavori extra</h2>
+      <p class="muted">Il preventivo accettato resta com'è. Qui aggiungi i lavori venuti dopo. Entrano in fattura quando premi Emetti fattura.</p>
+      <div id="elenco-extra" class="stack"></div>
+      <form id="modulo-extra" class="modulo">
+        <h3>Aggiungi un lavoro</h3>
+        <p class="muted">Basta la descrizione. La quantità può essere un numero, una frase oppure vuota. Se non è un numero, il prezzo è già l'importo della riga.</p>
+        <label>Fornitore
+          <select id="extra-fornitore"></select>
+        </label>
+        <label>Prodotto
+          <select id="extra-prodotto"></select>
+        </label>
+        <p id="extra-scheda" class="scheda-prodotto" hidden></p>
+        <label>Descrizione
+          <input id="extra-descrizione" required maxlength="300">
+        </label>
+        <div class="gruppo-stretto">
+          <label>Quantità
+            <input id="extra-quantita" maxlength="80" placeholder="Numero, frase oppure vuoto">
+          </label>
+          <label>Prezzo €
+            <input id="extra-prezzo" type="number" min="0" step="0.01" required>
+          </label>
+        </div>
+        <p id="avviso-extra" class="avviso" hidden></p>
+        <div class="azioni">
+          <button type="submit">Aggiungi extra</button>
+          <button id="chiudi-extra" class="secondario" type="button">Chiudi</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
+  <script type="module" src="js/offerta.js?v=19"></script>
 </body>
 </html>

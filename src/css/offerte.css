@@ -44,6 +44,53 @@ body[data-pagina="offerte"] main {
   white-space: nowrap;
 }
 
+td.azioni-riga {
+  flex-wrap: nowrap;
+}
+
+td.azioni-riga .bottone {
+  width: 40px;
+  min-width: 40px;
+  height: 40px;
+  min-height: 40px;
+  padding: 0;
+  border-radius: 12px;
+  box-shadow: none;
+}
+
+td.azioni-riga svg {
+  width: 18px;
+  height: 18px;
+  display: block;
+}
+
+.con-tooltip {
+  position: relative;
+}
+
+.con-tooltip::after {
+  content: none;
+}
+
+.con-tooltip:hover::after,
+.con-tooltip:focus-visible::after {
+  content: attr(data-tooltip);
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 6px);
+  padding: 4px 8px;
+  border-radius: 8px;
+  background: #1b2830;
+  color: white;
+  font-size: 0.75rem;
+  font-weight: 650;
+  letter-spacing: 0;
+  text-transform: none;
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 5;
+}
+
 dialog.modale {
   width: min(640px, calc(100% - 24px));
   border: 0;

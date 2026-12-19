@@ -1,6 +1,5 @@
 // Disegna il foglio di offerta e di fattura, quello che si stampa.
-import { DITTA } from "./config.js"
-import { euro, quantita } from "./comune.js"
+import { DITTA, euro, indirizzoDitta, quantita } from "./comune.js?v=11"
 import { totali, importoRiga } from "./totali.js"
 
 export function scriviDitta(elemento) {
@@ -9,10 +8,11 @@ export function scriviDitta(elemento) {
   titolo.textContent = DITTA.nome
   elemento.append(titolo)
   const righe = [
-    DITTA.indirizzo,
+    indirizzoDitta(),
     DITTA.partitaIva ? `P. IVA ${DITTA.partitaIva}` : "",
     DITTA.telefono,
-    DITTA.email
+    DITTA.email,
+    DITTA.iban ? `IBAN ${DITTA.iban}` : ""
   ].filter(Boolean)
   for (const testo of righe) {
     const riga = document.createElement("p")
@@ -70,37 +70,78 @@ function appendiRighe(elemento, elenco) {
   }
 }
 
-export function disegnaRigheDocumento(corpo, righe) {
+export function disegnaRigheDocumento(corpo, righe, opzioni = {}) {
   corpo.replaceChildren()
-  for (const riga of righe) {
-    const tr = document.createElement("tr")
-    const descrizione = document.createElement("td")
-    descrizione.textContent = riga.descrizione
-    if (riga.extra) {
-      const extra = document.createElement("span")
-      extra.className = "extra"
-      extra.textContent = " extra"
-      descrizione.append(extra)
-    }
-    tr.append(
-      descrizione,
-      cellaTesto(riga.unita_misura),
-      cellaTesto(testoQuantita(riga)),
-      cellaTesto(euro(riga.prezzo_unitario)),
-      cellaTesto(euro(importoRiga(riga)))
-    )
-    corpo.append(tr)
-  }
+  const conAzione = typeof opzioni.azioneRiga === "function"
+  preparaColonnaAzione(corpo, conAzione)
+  const previste = righe.filter((riga) => !riga.extra)
+  const extra = righe.filter((riga) => riga.extra)
+  const divise = previste.length > 0 && extra.length > 0
+  const colonne = conAzione ? 6 : 5
+  if (divise) corpo.append(rigaSeparazione("Opere previste nel preventivo", colonne))
+  for (const riga of previste) corpo.append(rigaDocumento(riga, opzioni))
+  if (divise) corpo.append(rigaSeparazione("Opere extra", colonne))
+  for (const riga of extra) corpo.append(rigaDocumento(riga, opzioni))
 }
 
-export function scriviTotali(elemento, righe, ivaPercentuale) {
-  const conto = totali(righe, ivaPercentuale)
-  elemento.replaceChildren()
-  elemento.append(
-    rigaTotale("Imponibile", euro(conto.imponibile)),
-    rigaTotale(`IVA ${ivaPercentuale}%`, euro(conto.iva)),
-    rigaTotale("Totale", euro(conto.totale), true)
+function preparaColonnaAzione(corpo, conAzione) {
+  const testa = corpo.closest("table")?.querySelector("thead tr")
+  if (!testa) return
+  testa.querySelector(".colonna-azione")?.remove()
+  if (!conAzione) return
+  const th = document.createElement("th")
+  th.className = "colonna-azione no-stampa"
+  th.setAttribute("aria-hidden", "true")
+  testa.append(th)
+}
+
+function rigaDocumento(riga, opzioni = {}) {
+  const tr = document.createElement("tr")
+  if (riga.nonEseguita) tr.className = "non-eseguita"
+  const descrizione = document.createElement("td")
+  descrizione.textContent = riga.descrizione
+  if (riga.nonEseguita) {
+    const segno = document.createElement("span")
+    segno.className = "segna-non-eseguita no-stampa"
+    segno.textContent = " · non entra in fattura"
+    descrizione.append(segno)
+  }
+  tr.append(
+    descrizione,
+    cellaTesto(riga.unita_misura),
+    cellaTesto(testoQuantita(riga)),
+    cellaTesto(euro(riga.prezzo_unitario)),
+    cellaTesto(euro(importoRiga(riga)))
   )
+  if (typeof opzioni.azioneRiga === "function") {
+    const azioni = document.createElement("td")
+    azioni.className = "cella-azione no-stampa"
+    if (!riga.extra) azioni.append(opzioni.azioneRiga(riga))
+    tr.append(azioni)
+  }
+  return tr
+}
+
+function rigaSeparazione(testo, colonne) {
+  const tr = document.createElement("tr")
+  tr.className = "separazione-opere"
+  const cella = document.createElement("td")
+  cella.colSpan = colonne
+  cella.textContent = testo
+  tr.append(cella)
+  return tr
+}
+
+export function scriviTotali(elemento, righe, ivaPercentuale, conIva = true) {
+  const conto = totali(righe, conIva ? ivaPercentuale : 0)
+  elemento.replaceChildren()
+  if (conIva) {
+    elemento.append(
+      rigaTotale("Imponibile", euro(conto.imponibile)),
+      rigaTotale(`IVA ${ivaPercentuale}%`, euro(conto.iva))
+    )
+  }
+  elemento.append(rigaTotale("Totale", euro(conto.totale), true))
   return conto
 }
 

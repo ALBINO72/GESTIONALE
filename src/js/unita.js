@@ -2,7 +2,7 @@
 import {
   avviso, bottone, cellaFiltro, cercaCon, chiedi, collegamento, contesto, controlla, entra, invioNonChiude, mostraFreccia,
   parametro, riempiSelect, rigaVuota, spiegaErrore, supabase, TIPOLOGIE, uno, vuoto
-} from "./comune.js"
+} from "./comune.js?v=11"
 
 const sessione = await entra()
 if (sessione) {

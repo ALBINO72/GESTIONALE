@@ -6,10 +6,11 @@
   <meta name="robots" content="noindex">
   <meta name="theme-color" content="#0a4e4b">
   <title>Fattura · Albino</title>
-  <link rel="icon" href="LOGO.png">
-  <link rel="stylesheet" href="css/base.css?v=5">
+  <link rel="icon" href="LOGO.png?v=2">
+  <link rel="apple-touch-icon" href="LOGO.png?v=2">
+  <link rel="stylesheet" href="css/base.css?v=7">
   <link rel="stylesheet" href="css/stampa.css">
-  <link rel="stylesheet" href="css/fattura.css">
+  <link rel="stylesheet" href="css/fattura.css?v=3">
 </head>
 <body data-pagina="fatture">
   <header class="barra">
@@ -29,6 +30,7 @@
     <div class="raccoglitore no-stampa" role="tablist" aria-label="Sezioni fattura">
       <button type="button" class="scheda-tab attivo" role="tab" aria-selected="true" data-scheda="fattura">Fattura</button>
       <button type="button" class="scheda-tab" role="tab" aria-selected="false" data-scheda="pagamenti">Pagamenti</button>
+      <button type="button" class="scheda-tab" role="tab" aria-selected="false" data-scheda="storno">Storno</button>
       <p id="resta" class="riepilogo-pagamenti"></p>
     </div>
     <div id="scheda-fattura" class="scheda-pannello" role="tabpanel">
@@ -61,6 +63,7 @@
           </thead>
           <tbody id="righe"></tbody>
         </table>
+        <div id="storni-foglio" class="storni-foglio" hidden></div>
         <div class="blocco-totali">
           <div id="totali" class="riquadro-totali"></div>
         </div>
@@ -102,6 +105,18 @@
         </form>
       </section>
     </div>
+    <div id="scheda-storno" class="scheda-pannello no-stampa" role="tabpanel" hidden>
+      <section class="scheda stack">
+        <h2>Storno</h2>
+        <p class="muted">La fattura resta, con il suo numero. Qui togli una parte oppure tutto quello che il cliente non deve più pagare. I pagamenti già registrati non si cancellano.</p>
+        <p id="manca-storno" class="avviso errore" hidden>Per stornare, in Supabase esegui una volta il file storno_fattura.sql.</p>
+        <div id="elenco-storni" class="stack"></div>
+        <div id="azioni-storno" class="azioni">
+          <button id="storna-parte" type="button">Storna una parte</button>
+          <button id="storna-tutto" class="pericolo" type="button">Storna tutta la fattura</button>
+        </div>
+      </section>
+    </div>
   </main>
   <dialog id="modale-extra" class="no-stampa">
     <form id="modulo-extra" class="modulo">
@@ -132,6 +147,24 @@
       </div>
     </form>
   </dialog>
-  <script type="module" src="js/fattura.js"></script>
+  <dialog id="modale-storno" class="no-stampa">
+    <form id="modulo-storno" class="modulo">
+      <h2 id="titolo-storno">Storna la fattura</h2>
+      <p id="testo-tutto" class="muted">Togli tutto quello che resta da pagare. I pagamenti già registrati restano.</p>
+      <label>Data
+        <input id="data-storno" type="date" required>
+      </label>
+      <label>Perché
+        <input id="motivo-storno" required maxlength="300" placeholder="Esempio: una parte del lavoro non è stata fatta">
+      </label>
+      <div id="scelta-righe" class="stack"></div>
+      <p id="avviso-storno" class="avviso" hidden></p>
+      <div class="azioni">
+        <button type="submit">Registra storno</button>
+        <button id="chiudi-storno" class="secondario" type="button">Chiudi</button>
+      </div>
+    </form>
+  </dialog>
+  <script type="module" src="js/fattura.js?v=12"></script>
 </body>
 </html>

@@ -1,10 +1,10 @@
 // Il foglio dell'offerta. I pulsanti chiamano le funzioni di Supabase.
-import { DITTA } from "./config.js"
 import {
-  avviso, chiedi, controlla, dataIt, entra, indirizzo, invioNonChiude, numeroFattura, numeroOfferta, offertaAccettata, oggi, parametro,
-  pillola, riempiSelect, spiegaErrore, STATI_OFFERTA, supabase, uno, vuoto
-} from "./comune.js"
-import { disegnaRigheDocumento, scriviCliente, scriviContesto, scriviDitta, scriviTotali } from "./documenti.js"
+  aggiornaAvvisoPreventivi, avviso, bottone, caricaDatiAzienda, chiedi, controlla, dataIt, DITTA, entra, euro, indirizzo, indirizzoDitta, invioNonChiude, mostraSchedaProdotto, numeroFattura, numeroOfferta, offertaAccettata, oggi, parametro, quantita,
+  pillola, riempiSelect, spiegaErrore, STATI_OFFERTA, statoPreventivo, supabase, uno, vuoto
+} from "./comune.js?v=11"
+import { disegnaRigheDocumento, scriviCliente, scriviContesto, scriviDitta, scriviTotali } from "./documenti.js?v=10"
+import { totali } from "./totali.js?v=2"
 import {
   accettaOfferta, annullaAccettazione, emettiFattura,
   nuovaRevisione, rifiutaOfferta
@@ -46,6 +46,22 @@ if (sessione && offertaId) {
   let unita = []
   let lavori = []
   let scheda = null
+  let extraRighe = []
+  let tabellaExtraMancante = false
+  let esclusioni = []
+  let tabellaEsclusaMancante = false
+  let prodottiExtra = []
+  const modaleExtra = document.querySelector("#modale-extra")
+  const formExtra = document.querySelector("#modulo-extra")
+  document.querySelector("#apri-extra").addEventListener("click", apriExtra)
+  document.querySelector("#chiudi-extra").addEventListener("click", () => modaleExtra.close())
+  modaleExtra.addEventListener("click", (evento) => {
+    if (evento.target === modaleExtra) modaleExtra.close()
+  })
+  formExtra.addEventListener("submit", aggiungiExtra)
+  invioNonChiude(formExtra)
+  document.querySelector("#extra-fornitore").addEventListener("change", caricaProdottiExtra)
+  document.querySelector("#extra-prodotto").addEventListener("change", compilaProdottoExtra)
   bottoneDuplica.addEventListener("click", apriDuplica)
   formDuplica.addEventListener("submit", duplica)
   invioNonChiude(formDuplica)
@@ -77,6 +93,8 @@ if (sessione && offertaId) {
       if (evento.target === dialogo) dialogo.close()
     })
   }
+  const ICONA_NON_ESEGUITO = `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M7.5 16.5L16.5 7.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`
+  const ICONA_RIMETTI = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 9h9a6 6 0 1 1 0 12h-3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`
   await carica()
 
   async function carica() {
@@ -93,27 +111,49 @@ if (sessione && offertaId) {
       const unita = uno(lavoro?.unita)
       const cantiere = uno(unita?.cantieri)
       const cliente = uno(cantiere?.clienti)
-      const righe = [...(computazione?.computazione_righe || [])].sort((a, b) => a.ordine - b.ordine)
+      const righeBase = [...(computazione?.computazione_righe || [])].sort((a, b) => a.ordine - b.ordine)
       const fattura = (offerta.fatture || []).find((voce) => voce.stato !== "annullata") || null
+      const caricati = await leggiExtra()
+      extraRighe = caricati.righe
+      tabellaExtraMancante = caricati.mancante
+      const segnate = await leggiEsclusioni()
+      esclusioni = segnate.righe
+      tabellaEsclusaMancante = segnate.mancante
+      const segnateId = new Set(esclusioni.map((voce) => voce.computazione_riga_id))
+      const righe = righeBase.map((riga) => ({ ...riga, nonEseguita: segnateId.has(riga.id) }))
 
+      await caricaDatiAzienda()
       scriviDitta(document.querySelector("#ditta"))
       document.querySelector("#numero").textContent = numeroOfferta(offerta.numero, offerta.revisione)
       document.querySelector("#data").textContent = dataIt(offerta.data)
-      document.querySelector("#stato").replaceChildren(pillola(offerta.stato, STATI_OFFERTA))
+      document.querySelector("#stato").replaceChildren(pillola(statoPreventivo(offerta), STATI_OFFERTA))
       scriviCliente(document.querySelector("#cliente"), cliente)
       scriviContesto(document.querySelector("#contesto"), { cantiere, unita, lavoro })
-      disegnaRigheDocumento(document.querySelector("#righe"), righe)
-      scriviTotali(document.querySelector("#totali"), righe, offerta.iva_percentuale)
+      const statoVisibile = statoPreventivo(offerta)
+      const accettata = offertaAccettata(statoVisibile)
+      const siPossonoAggiungere = accettata && !fattura
+      const nelFoglio = siPossonoAggiungere
+        ? [...righe, ...extraRighe.map((riga) => ({ ...riga, extra: true }))]
+        : righe
+      disegnaRigheDocumento(document.querySelector("#righe"), nelFoglio, siPossonoAggiungere ? {
+        azioneRiga: iconaRiga
+      } : {})
+      scriviTotali(document.querySelector("#totali"), nelFoglio, 0, false)
+      scriviStampaOfferta({ offerta, cliente, cantiere, lavoro, righe: nelFoglio })
+      scriviContoNonEseguito(righe, nelFoglio)
+      document.querySelector("#nota-non-eseguito").hidden = !siPossonoAggiungere
+      disegnaExtra(siPossonoAggiungere)
       document.querySelector("#note").textContent = offerta.note || ""
       document.title = `${numeroOfferta(offerta.numero, offerta.revisione)} · Albino`
+      aggiornaAvvisoPreventivi()
 
       bottoneDuplica.hidden = false
-      const aperta = offerta.stato === "emessa"
-      const accettata = offertaAccettata(offerta.stato)
+      const aperta = statoVisibile === "emessa"
       document.querySelector("#accetta").hidden = !aperta
       document.querySelector("#revisione").hidden = !aperta
       document.querySelector("#rifiuta").hidden = !aperta
       document.querySelector("#annulla-accettazione").hidden = !(accettata && !fattura)
+      document.querySelector("#apri-extra").hidden = !siPossonoAggiungere
       document.querySelector("#blocco-fattura").hidden = !(accettata && !fattura)
       document.querySelector("#fattura").hidden = !(accettata && !fattura)
       const vai = document.querySelector("#vai-fattura")
@@ -186,6 +226,13 @@ if (sessione && offertaId) {
   }
 
   async function creaFattura() {
+    const previste = (uno(scheda?.computazioni)?.computazione_righe || [])
+    const segnateId = new Set(esclusioni.map((voce) => voce.computazione_riga_id))
+    const restaQualcosa = previste.some((riga) => !segnateId.has(riga.id)) || extraRighe.length > 0
+    if (!restaQualcosa) {
+      avviso("Non resta niente da fatturare. Rimetti almeno una riga.", "errore")
+      return
+    }
     if (!await chiedi("Emettere la fattura da questo preventivo?")) return
     try {
       const id = await emettiFattura(offertaId, document.querySelector("#data-fattura").value || oggi())
@@ -200,6 +247,254 @@ if (sessione && offertaId) {
         }
       }
       avviso(messaggio, "errore")
+    }
+  }
+
+  function iconaRiga(riga) {
+    const etichetta = riga.nonEseguita ? "Rimetti in fattura" : "Non eseguito"
+    const pulsante = document.createElement("button")
+    pulsante.type = "button"
+    pulsante.className = riga.nonEseguita ? "icona-riga rimetti" : "icona-riga non-eseguito"
+    pulsante.title = etichetta
+    pulsante.dataset.etichetta = etichetta
+    pulsante.setAttribute("aria-label", etichetta)
+    pulsante.innerHTML = riga.nonEseguita ? ICONA_RIMETTI : ICONA_NON_ESEGUITO
+    pulsante.addEventListener("click", () => segnaNonEseguito(riga))
+    return pulsante
+  }
+
+  function scriviContoNonEseguito(righe, nelFoglio) {
+    const conto = document.querySelector("#conto-non-eseguito")
+    const escluse = righe.filter((riga) => riga.nonEseguita)
+    if (!escluse.length) {
+      conto.hidden = true
+      conto.textContent = ""
+      return
+    }
+    const tolto = totali(escluse, 0).totale
+    const inFattura = totali(nelFoglio.filter((riga) => !riga.nonEseguita), 0).totale
+    conto.hidden = false
+    conto.textContent = `Non eseguito: ${euro(tolto)}. In fattura entra ${euro(inFattura)}.`
+  }
+
+  async function leggiEsclusioni() {
+    const risposta = await supabase
+      .from("offerta_non_eseguita")
+      .select("id, computazione_riga_id")
+      .eq("offerta_id", offertaId)
+    if (risposta.error) {
+      const testo = String(risposta.error.message || "")
+      if (/offerta_non_eseguita|schema cache|does not exist|could not find/i.test(testo)) {
+        return { mancante: true, righe: [] }
+      }
+      throw risposta.error
+    }
+    return { mancante: false, righe: risposta.data || [] }
+  }
+
+  async function segnaNonEseguito(riga) {
+    if (tabellaEsclusaMancante) {
+      avviso("Per segnare una riga non eseguita, in Supabase esegui una volta il file offerta_non_eseguita.sql.", "errore")
+      return
+    }
+    const giaSegnata = esclusioni.find((voce) => voce.computazione_riga_id === riga.id)
+    const domanda = giaSegnata
+      ? `Rimettere «${riga.descrizione}» in fattura?`
+      : `Segnare «${riga.descrizione}» come non eseguito? Resta sul preventivo e non entra in fattura.`
+    if (!await chiedi(domanda, giaSegnata ? {} : { ok: "Non eseguito", esci: "Annulla" })) return
+    try {
+      if (giaSegnata) {
+        controlla(await supabase.from("offerta_non_eseguita").delete().eq("id", giaSegnata.id))
+      } else {
+        controlla(await supabase.from("offerta_non_eseguita").insert({
+          offerta_id: offertaId,
+          computazione_riga_id: riga.id
+        }))
+      }
+      await carica()
+    } catch (errore) {
+      const testo = String(errore?.message || "")
+      avviso(/offerta_non_eseguita|schema cache|does not exist|could not find/i.test(testo)
+        ? "Per segnare una riga non eseguita, in Supabase esegui una volta il file offerta_non_eseguita.sql."
+        : spiegaErrore(errore), "errore")
+    }
+  }
+
+  async function leggiExtra() {
+    const risposta = await supabase
+      .from("offerta_extra")
+      .select("*")
+      .eq("offerta_id", offertaId)
+      .order("ordine")
+    if (risposta.error) {
+      const testo = String(risposta.error.message || "")
+      if (/offerta_extra|schema cache|does not exist|could not find/i.test(testo)) {
+        return { mancante: true, righe: [] }
+      }
+      throw risposta.error
+    }
+    return { mancante: false, righe: risposta.data || [] }
+  }
+
+  function disegnaExtra(visibile) {
+    const elenco = document.querySelector("#elenco-extra")
+    elenco.replaceChildren()
+    if (!visibile) {
+      if (modaleExtra.open) modaleExtra.close()
+      return
+    }
+    if (tabellaExtraMancante) {
+      const avvisoTabella = document.createElement("p")
+      avvisoTabella.className = "avviso errore"
+      avvisoTabella.textContent = "Per salvare i lavori extra, in Supabase esegui una volta il file offerta_extra.sql."
+      elenco.append(avvisoTabella)
+      return
+    }
+    if (!extraRighe.length) {
+      const vuotoElenco = document.createElement("p")
+      vuotoElenco.className = "muted"
+      vuotoElenco.textContent = "Nessun lavoro extra."
+      elenco.append(vuotoElenco)
+      return
+    }
+    for (const riga of extraRighe) {
+      const voce = document.createElement("div")
+      voce.className = "azioni-riga"
+      const testo = document.createElement("span")
+      const pezzi = riga.quantita_testo || (riga.quantita == null ? "" : String(riga.quantita).replace(".", ","))
+      testo.textContent = pezzi
+        ? `${riga.descrizione} · ${pezzi} · ${euro(riga.prezzo_unitario)}`
+        : `${riga.descrizione} · ${euro(riga.prezzo_unitario)}`
+      voce.append(testo, bottone("Togli", () => togliExtra(riga), "pericolo"))
+      elenco.append(voce)
+    }
+  }
+
+  async function apriExtra() {
+    if (tabellaExtraMancante) {
+      avviso("Per salvare i lavori extra, in Supabase esegui una volta il file offerta_extra.sql.", "errore")
+      return
+    }
+    try {
+      await preparaModuloExtra()
+      modaleExtra.showModal()
+      document.querySelector("#extra-descrizione").focus()
+    } catch (errore) {
+      avviso(spiegaErrore(errore), "errore")
+    }
+  }
+
+  async function preparaModuloExtra() {
+    avvisoExtra("")
+    formExtra.reset()
+    prodottiExtra = []
+    const fornitori = controlla(await supabase.from("fornitori").select("id, nome").order("nome")) || []
+    riempiSelect(document.querySelector("#extra-fornitore"), fornitori, (voce) => voce.nome)
+    riempiSelect(document.querySelector("#extra-prodotto"), [], () => "")
+    mostraSchedaProdotto(document.querySelector("#extra-scheda"), null)
+  }
+
+  async function caricaProdottiExtra() {
+    const fornitoreId = document.querySelector("#extra-fornitore").value
+    if (!fornitoreId) {
+      prodottiExtra = []
+      riempiSelect(document.querySelector("#extra-prodotto"), [], () => "")
+      mostraSchedaProdotto(document.querySelector("#extra-scheda"), null)
+      return
+    }
+    prodottiExtra = controlla(await supabase.from("prodotti").select("*").eq("fornitore_id", fornitoreId).eq("attivo", true).order("descrizione")) || []
+    riempiSelect(document.querySelector("#extra-prodotto"), prodottiExtra, (prodotto) => prodotto.descrizione)
+    compilaProdottoExtra()
+  }
+
+  function compilaProdottoExtra() {
+    const prodotto = prodottiExtra.find((voce) => voce.id === document.querySelector("#extra-prodotto").value)
+    mostraSchedaProdotto(document.querySelector("#extra-scheda"), prodotto)
+    if (!prodotto) return
+    document.querySelector("#extra-descrizione").value = prodotto.descrizione
+    document.querySelector("#extra-prezzo").value = Number(prodotto.prezzo || 0)
+  }
+
+  function avvisoExtra(testo) {
+    const elemento = document.querySelector("#avviso-extra")
+    if (!testo) {
+      elemento.hidden = true
+      elemento.textContent = ""
+      return
+    }
+    elemento.hidden = false
+    elemento.className = "avviso errore"
+    elemento.textContent = testo
+  }
+
+  function leggiQuantitaExtra(valore) {
+    const scritto = String(valore || "").trim()
+    if (!scritto) return { quantita: null, testo: null }
+    const normalizzato = scritto.replace(",", ".")
+    if (/^\d+(\.\d+)?$/.test(normalizzato)) {
+      const numero = Number(normalizzato)
+      if (numero <= 0) {
+        throw new Error("Se scrivi un numero, deve essere maggiore di zero. Altrimenti scrivi una frase o lascia vuoto.")
+      }
+      return { quantita: numero, testo: null }
+    }
+    return { quantita: null, testo: scritto }
+  }
+
+  async function aggiungiExtra(evento) {
+    evento.preventDefault()
+    const descrizione = document.querySelector("#extra-descrizione").value.trim()
+    if (!descrizione) {
+      avvisoExtra("Scrivi la descrizione.")
+      return
+    }
+    let quantitaSalvata
+    try {
+      quantitaSalvata = leggiQuantitaExtra(document.querySelector("#extra-quantita").value)
+    } catch (errore) {
+      avvisoExtra(errore.message)
+      return
+    }
+    const prezzo = Number(document.querySelector("#extra-prezzo").value)
+    if (!(prezzo >= 0) || Number.isNaN(prezzo)) {
+      avvisoExtra("Il prezzo non è valido.")
+      return
+    }
+    const prodotto = prodottiExtra.find((voce) => voce.id === document.querySelector("#extra-prodotto").value)
+    const salva = formExtra.querySelector("button[type=submit]")
+    salva.disabled = true
+    try {
+      controlla(await supabase.from("offerta_extra").insert({
+        offerta_id: offertaId,
+        prodotto_id: prodotto?.id || null,
+        descrizione,
+        quantita: quantitaSalvata.quantita,
+        quantita_testo: quantitaSalvata.testo,
+        prezzo_unitario: prezzo,
+        unita_misura: prodotto && quantitaSalvata.quantita != null ? (prodotto.unita_misura || "pz") : "pz",
+        ordine: extraRighe.length
+      }))
+      avviso("Lavoro extra aggiunto. Entra in fattura quando premi Emetti fattura.")
+      await carica()
+      await preparaModuloExtra()
+      document.querySelector("#extra-descrizione").focus()
+    } catch (errore) {
+      const testo = String(errore?.message || "")
+      avvisoExtra(/offerta_extra|schema cache|does not exist|could not find/i.test(testo)
+        ? "Per salvare i lavori extra, in Supabase esegui una volta il file offerta_extra.sql."
+        : spiegaErrore(errore))
+    } finally {
+      salva.disabled = false
+    }
+  }
+
+  async function togliExtra(riga) {
+    if (!await chiedi(`Togliere ${riga.descrizione}?`)) return
+    try {
+      controlla(await supabase.from("offerta_extra").delete().eq("id", riga.id))
+      await carica()
+    } catch (errore) {
+      avviso(spiegaErrore(errore), "errore")
     }
   }
 
@@ -219,7 +514,6 @@ if (sessione && offertaId) {
       aggiornaCantieri(cantiere?.id || "")
       aggiornaUnita(voceUnita?.id || "")
       aggiornaLavori(lavoro?.id || "")
-      formDuplica.iva.value = Number(scheda.iva_percentuale ?? computazione.iva_percentuale ?? DITTA.iva)
       modaleDuplica.showModal()
       formDuplica.cliente_id.focus()
     } catch (errore) {
@@ -356,16 +650,9 @@ if (sessione && offertaId) {
     bottoneSalva.disabled = true
     try {
       const creato = controlla(await supabase.from("cantieri").insert(dati).select("id, nome, cliente_id").single())
-      const unitaCreata = controlla(await supabase.from("unita").insert({
-        cantiere_id: creato.id,
-        nome: creato.nome,
-        tipologia: "appartamento"
-      }).select("id, nome, cantiere_id").single())
       cantieri.push(creato)
       cantieri.sort((a, b) => a.nome.localeCompare(b.nome, "it"))
-      unita.push(unitaCreata)
       aggiornaCantieri(creato.id)
-      aggiornaUnita(unitaCreata.id)
       modaleCantiere.close()
     } catch (errore) {
       avvisoPopup(document.querySelector("#avviso-cantiere"), spiegaErrore(errore))
@@ -434,11 +721,6 @@ if (sessione && offertaId) {
       avvisoDuplica("Scegli il lavoro dove mettere la copia.")
       return
     }
-    const iva = Number(formDuplica.iva.value)
-    if (!(iva >= 0) || iva > 100 || Number.isNaN(iva)) {
-      avvisoDuplica("L'IVA deve essere un numero fra 0 e 100.")
-      return
-    }
     const conferma = document.querySelector("#conferma-duplica")
     conferma.disabled = true
     let creata = null
@@ -456,7 +738,7 @@ if (sessione && offertaId) {
         titolo,
         note: computazione.note || scheda.note || null,
         stato: "bozza",
-        iva_percentuale: iva
+        iva_percentuale: Number(scheda.iva_percentuale ?? computazione.iva_percentuale ?? DITTA.iva)
       }).select("id").single())
       if (righe.length) {
         controlla(await supabase.from("computazione_righe").insert(righe.map((riga) => ({
@@ -481,4 +763,79 @@ if (sessione && offertaId) {
       conferma.disabled = false
     }
   }
+}
+
+// Foglio che esce solo in stampa. Lo schermo resta con i tre riquadri.
+function scriviStampaOfferta({ offerta, cliente, cantiere, lavoro, righe }) {
+  scriviNomeStampa(DITTA.nome || "")
+  document.querySelector("#stampa-attivita").textContent = DITTA.attivita || ""
+  document.querySelector("#stampa-numero").textContent = numeroOfferta(offerta.numero, offerta.revisione)
+  document.querySelector("#stampa-data").textContent = dataIt(offerta.data)
+  document.querySelector("#stampa-oggetto").textContent = lavoro?.titolo || "—"
+
+  const viaCantiere = cantiere?.indirizzo || cantiere?.nome || ""
+  const luogoCantiere = [cantiere?.cap, cantiere?.citta].filter(Boolean).join(" ")
+  document.querySelector("#stampa-cantiere-indirizzo").textContent = viaCantiere
+  document.querySelector("#stampa-cantiere-luogo").textContent = luogoCantiere
+
+  document.querySelector("#stampa-cliente-nome").textContent = cliente?.nome || ""
+  const viaCliente = cliente?.indirizzo || ""
+  const luogoCliente = [cliente?.cap, cliente?.citta].filter(Boolean).join(" ")
+  document.querySelector("#stampa-cliente-luogo").textContent = [viaCliente, luogoCliente].filter(Boolean).join(", ")
+
+  const corpo = document.querySelector("#stampa-righe")
+  corpo.replaceChildren()
+  for (const riga of righe) {
+    const tr = document.createElement("tr")
+    const descrizione = document.createElement("td")
+    descrizione.textContent = riga.descrizione || ""
+    const nr = document.createElement("td")
+    nr.textContent = testoNr(riga)
+    tr.append(descrizione, nr)
+    corpo.append(tr)
+  }
+
+  const conto = totali(righe, 0)
+  const cifra = euro(conto.totale)
+  document.querySelector("#stampa-totale-preventivo").textContent = cifra
+  document.querySelector("#stampa-totale-offerta").textContent = cifra
+
+  const note = document.querySelector("#stampa-note")
+  note.textContent = offerta.note || ""
+  note.hidden = !offerta.note
+
+  document.querySelector("#stampa-piede-ditta").textContent = piedeDitta()
+  document.querySelector("#stampa-piede-fiscale").textContent = piedeFiscale()
+}
+
+function scriviNomeStampa(testo) {
+  const nome = document.querySelector("#stampa-nome")
+  nome.replaceChildren()
+  for (const lettera of testo) {
+    const pezzo = document.createElement("span")
+    pezzo.textContent = lettera === " " ? "\u00a0" : lettera
+    nome.append(pezzo)
+  }
+}
+
+function testoNr(riga) {
+  if (riga.quantita_testo) return riga.quantita_testo
+  if (riga.quantita == null || riga.quantita === "") return ""
+  return quantita(riga.quantita)
+}
+
+function piedeDitta() {
+  const pezzi = [DITTA.nome, indirizzoDitta()]
+  if (DITTA.telefono) pezzi.push(`Tel. ${DITTA.telefono}`)
+  if (DITTA.email) pezzi.push(`Email: ${DITTA.email}`)
+  if (DITTA.pec) pezzi.push(`PEC: ${DITTA.pec}`)
+  return pezzi.filter(Boolean).join(" · ")
+}
+
+function piedeFiscale() {
+  const pezzi = []
+  if (DITTA.partitaIva) pezzi.push(`Part. I.V.A. ${DITTA.partitaIva}`)
+  if (DITTA.codiceFiscale) pezzi.push(`Cod. Fisc. ${DITTA.codiceFiscale}`)
+  if (DITTA.iban) pezzi.push(`IBAN ${DITTA.iban}`)
+  return pezzi.join(" – ")
 }

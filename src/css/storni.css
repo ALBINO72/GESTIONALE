@@ -1,0 +1,105 @@
+body[data-pagina="storni"] main {
+  width: min(1400px, calc(100% - 32px));
+}
+
+.testata {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "titolo filtri"
+    "intro intro";
+  align-items: center;
+  column-gap: 24px;
+  row-gap: 2px;
+}
+
+.testata > div:first-child {
+  display: contents;
+}
+
+.testata h1 {
+  grid-area: titolo;
+  margin: 0;
+}
+
+.testata .intro {
+  grid-area: intro;
+  margin: 0;
+  max-width: none;
+  white-space: nowrap;
+}
+
+.filtri {
+  grid-area: filtri;
+  justify-content: flex-end;
+}
+
+.filtri label {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  width: auto;
+  white-space: nowrap;
+}
+
+.filtri input {
+  width: min(280px, 100%);
+}
+
+.cosa-tolto {
+  max-width: 280px;
+}
+
+td.azioni-riga {
+  flex-wrap: nowrap;
+  gap: 6px;
+}
+
+td.azioni-riga button,
+td.azioni-riga .bottone {
+  width: 40px;
+  min-width: 40px;
+  height: 40px;
+  min-height: 40px;
+  padding: 0;
+  border-radius: 12px;
+  box-shadow: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+td.azioni-riga svg {
+  width: 18px;
+  height: 18px;
+  display: block;
+}
+
+.con-tooltip {
+  position: relative;
+}
+
+.con-tooltip::after {
+  content: attr(data-tooltip);
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 6px);
+  padding: 4px 8px;
+  border-radius: 8px;
+  background: #1b2830;
+  color: white;
+  font-size: 0.75rem;
+  font-weight: 650;
+  letter-spacing: 0;
+  text-transform: none;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  z-index: 5;
+}
+
+.con-tooltip:hover::after,
+.con-tooltip:focus-visible::after {
+  opacity: 1;
+}

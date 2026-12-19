@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#0a4e4b">
+  <title>Storni · Albino</title>
+  <link rel="icon" href="LOGO.png?v=2">
+  <link rel="apple-touch-icon" href="LOGO.png?v=2">
+  <link rel="stylesheet" href="css/base.css?v=7">
+  <link rel="stylesheet" href="css/storni.css?v=4">
+</head>
+<body data-pagina="storni">
+  <header class="barra">
+    <nav id="menu"></nav>
+    <button id="esci" class="chiaro" type="button">Esci</button>
+  </header>
+  <main id="contenuto">
+    <div class="testata">
+      <div>
+        <h1>Storni</h1>
+        <p class="intro">Qui vedi gli storni già registrati sulle fatture. Uno storno toglie una parte, o tutto, da una fattura già emessa.</p>
+      </div>
+      <div class="filtri">
+        <label>Cerca
+          <input id="cerca" type="search" placeholder="Cliente, fattura o motivo">
+        </label>
+      </div>
+    </div>
+    <p id="avviso" class="avviso" hidden></p>
+    <section class="scheda stack">
+      <div class="tabella-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Data</th>
+              <th>Fattura</th>
+              <th>Cliente</th>
+              <th>Lavoro</th>
+              <th>Perché</th>
+              <th>Cosa è stato tolto</th>
+              <th>Stornato</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="righe"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+  <script type="module" src="js/storni.js?v=8"></script>
+</body>
+</html>

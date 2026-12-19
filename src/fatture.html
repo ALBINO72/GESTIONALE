@@ -6,9 +6,10 @@
   <meta name="robots" content="noindex">
   <meta name="theme-color" content="#0a4e4b">
   <title>Fatture · Albino</title>
-  <link rel="icon" href="LOGO.png">
-  <link rel="stylesheet" href="css/base.css?v=4">
-  <link rel="stylesheet" href="css/fatture.css">
+  <link rel="icon" href="LOGO.png?v=2">
+  <link rel="apple-touch-icon" href="LOGO.png?v=2">
+  <link rel="stylesheet" href="css/base.css?v=6">
+  <link rel="stylesheet" href="css/fatture.css?v=6">
 </head>
 <body data-pagina="fatture">
   <header class="barra">
@@ -19,9 +20,10 @@
     <div class="testata">
       <div>
         <h1>Fatture</h1>
-        <p class="intro">La numerazione è annuale: 1/2026, 2/2026. Un numero annullato non si riusa.</p>
+        <p class="intro">La numerazione è annuale: 1/2026, 2/2026. Solo l'ultima fattura, se non l'hai ancora consegnata, può liberare il numero.</p>
       </div>
       <div class="filtri">
+        <button id="aggiungi" class="nuovo" type="button">Aggiungi fattura</button>
         <label>Anno
           <select id="anno"></select>
         </label>
@@ -31,6 +33,7 @@
             <option value="emesse">Emesse</option>
             <option value="aperte">Da pagare</option>
             <option value="pagata">Pagate</option>
+            <option value="stornata">Stornate</option>
             <option value="annullata">Annullate</option>
           </select>
         </label>
@@ -60,6 +63,207 @@
       </div>
     </section>
   </main>
-  <script type="module" src="js/fatture.js"></script>
+  <dialog id="modale-fattura" class="modale">
+    <form id="modulo-fattura" class="modulo">
+      <h2>Nuova fattura</h2>
+      <p class="cliente-scelto">Senza preventivo. Prima i dati, poi i prodotti.</p>
+      <div class="raccoglitore" role="tablist">
+        <button type="button" class="scheda-tab attivo" role="tab" aria-selected="true" data-scheda="dati">Dati fattura</button>
+        <button type="button" class="scheda-tab" role="tab" aria-selected="false" data-scheda="prodotti">Prodotti</button>
+      </div>
+      <div id="scheda-dati" class="scheda-pannello">
+        <div class="scelta-con-nuovo">
+          <label>Cliente
+            <select name="cliente_id" required></select>
+          </label>
+          <button id="nuovo-cliente" class="secondario" type="button">Nuovo</button>
+        </div>
+        <div class="scelta-con-nuovo">
+          <label>Cantiere
+            <select name="cantiere_id" required></select>
+          </label>
+          <button id="nuovo-cantiere" class="secondario" type="button" disabled>Nuovo</button>
+        </div>
+        <div class="scelta-con-nuovo">
+          <label>Unità
+            <select name="unita_id" required></select>
+          </label>
+          <button id="nuovo-unita" class="secondario" type="button" disabled>Nuovo</button>
+        </div>
+        <div class="scelta-con-nuovo">
+          <label>Lavoro
+            <select name="lavoro_id" required></select>
+          </label>
+          <button id="nuovo-lavoro" class="secondario" type="button" disabled>Nuovo</button>
+        </div>
+        <div class="gruppo-stretto">
+          <label>Data fattura
+            <input name="data" type="date" required>
+          </label>
+          <label>IVA %
+            <input name="iva" type="number" min="0" max="100" step="0.01" required>
+          </label>
+        </div>
+      </div>
+      <div id="scheda-prodotti" class="scheda-pannello" hidden>
+        <div class="prodotti-fattura">
+          <div class="testata-prodotti">
+            <strong>Prodotti</strong>
+            <button id="aggiungi-riga" class="secondario" type="button">Aggiungi prodotto</button>
+          </div>
+          <div id="righe-prodotto"></div>
+        </div>
+      </div>
+      <p id="avviso-fattura" class="avviso" hidden></p>
+      <div class="azioni">
+        <button id="salva-fattura" type="submit">Emetti fattura</button>
+        <button id="chiudi-fattura" class="secondario" type="button">Chiudi</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="modale-cliente" class="modale modale-sopra">
+    <form id="modulo-cliente" class="modulo">
+      <h2>Nuovo cliente</h2>
+      <label>Nome
+        <input name="nome" required maxlength="200" autocomplete="organization">
+      </label>
+      <label>Tipo
+        <select name="tipo">
+          <option value="privato">Privato</option>
+          <option value="azienda">Azienda</option>
+        </select>
+      </label>
+      <div class="gruppo-stretto">
+        <label>Codice fiscale
+          <input name="codice_fiscale" maxlength="16" autocomplete="off">
+        </label>
+        <label>Partita IVA
+          <input name="partita_iva" maxlength="20" autocomplete="off">
+        </label>
+      </div>
+      <label>Telefono
+        <input name="telefono" type="tel" maxlength="40" autocomplete="tel">
+      </label>
+      <label>Email
+        <input name="email" type="email" maxlength="200" autocomplete="email">
+      </label>
+      <label>Indirizzo
+        <input name="indirizzo" maxlength="200" autocomplete="street-address">
+      </label>
+      <div class="gruppo-stretto">
+        <label>CAP
+          <input name="cap" maxlength="10" autocomplete="postal-code">
+        </label>
+        <label>Città
+          <input name="citta" maxlength="80" autocomplete="address-level2">
+        </label>
+      </div>
+      <label>Note
+        <textarea name="note" maxlength="2000"></textarea>
+      </label>
+      <p id="avviso-cliente" class="avviso" hidden></p>
+      <div class="azioni">
+        <button type="submit">Salva cliente</button>
+        <button id="chiudi-cliente" class="secondario" type="button">Chiudi</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="modale-cantiere" class="modale modale-sopra">
+    <form id="modulo-cantiere" class="modulo">
+      <h2>Nuovo cantiere</h2>
+      <p id="cliente-scelto" class="cliente-scelto"></p>
+      <label>Nome del cantiere
+        <input name="nome" required maxlength="200" placeholder="Via Roma 12">
+      </label>
+      <label>Stato
+        <select name="stato" required>
+          <option value="da_fare">Da fare</option>
+          <option value="in_corso">In corso</option>
+          <option value="chiuso">Chiuso</option>
+        </select>
+      </label>
+      <label>Indirizzo
+        <input name="indirizzo" maxlength="200">
+      </label>
+      <div class="gruppo-stretto">
+        <label>CAP
+          <input name="cap" maxlength="10">
+        </label>
+        <label>Città
+          <input name="citta" maxlength="80">
+        </label>
+      </div>
+      <label>Note
+        <textarea name="note" maxlength="2000"></textarea>
+      </label>
+      <p id="avviso-cantiere" class="avviso" hidden></p>
+      <div class="azioni">
+        <button type="submit">Salva cantiere</button>
+        <button id="chiudi-cantiere" class="secondario" type="button">Chiudi</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="modale-unita" class="modale modale-sopra">
+    <form id="modulo-unita" class="modulo">
+      <h2>Nuova unità</h2>
+      <p id="cantiere-scelto" class="cliente-scelto"></p>
+      <label>Nome
+        <input name="nome" required maxlength="200" placeholder="Interno 3">
+      </label>
+      <label>Piano
+        <input name="piano" maxlength="40" placeholder="2">
+      </label>
+      <label>Tipologia
+        <select name="tipologia">
+          <option value="appartamento">Appartamento</option>
+          <option value="villa">Villa</option>
+          <option value="negozio">Negozio</option>
+          <option value="ufficio">Ufficio</option>
+          <option value="centrale termica">Centrale termica</option>
+          <option value="altro">Altro</option>
+        </select>
+      </label>
+      <label>Note
+        <textarea name="note" maxlength="2000"></textarea>
+      </label>
+      <p id="avviso-unita" class="avviso" hidden></p>
+      <div class="azioni">
+        <button type="submit">Salva unità</button>
+        <button id="chiudi-unita" class="secondario" type="button">Chiudi</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="modale-lavoro" class="modale modale-sopra">
+    <form id="modulo-lavoro" class="modulo">
+      <h2>Nuovo lavoro</h2>
+      <p id="unita-scelta" class="cliente-scelto"></p>
+      <label>Titolo
+        <input name="titolo" required maxlength="200" placeholder="Sostituzione caldaia">
+      </label>
+      <label>Descrizione
+        <textarea name="descrizione" maxlength="4000"></textarea>
+      </label>
+      <label>Stato
+        <select name="stato" required>
+          <option value="possibile">Possibile</option>
+          <option value="da_fare">Da fare</option>
+          <option value="in_corso">In corso</option>
+          <option value="ultimato">Ultimato</option>
+          <option value="annullato">Annullato</option>
+          <option value="sospeso">Sospeso</option>
+          <option value="rifiutato">Rifiutato</option>
+        </select>
+      </label>
+      <label>Data richiesta
+        <input name="data_richiesta" type="date" required>
+      </label>
+      <p id="avviso-lavoro" class="avviso" hidden></p>
+      <div class="azioni">
+        <button type="submit">Salva lavoro</button>
+        <button id="chiudi-lavoro" class="secondario" type="button">Chiudi</button>
+      </div>
+    </form>
+  </dialog>
+  <script type="module" src="js/fatture.js?v=12"></script>
 </body>
 </html>

@@ -18,6 +18,150 @@
 
 #blocco-fattura { max-width: 220px; }
 
+#nota-non-eseguito {
+  margin: 0 0 12px;
+}
+
+.conto-non-eseguito {
+  margin: 8px 0 0;
+  text-align: right;
+  color: var(--acqua-scura);
+  font-weight: 700;
+}
+
+tr.non-eseguita td {
+  color: #8a6a62;
+  text-decoration: line-through;
+}
+
+tr.non-eseguita .segna-non-eseguita,
+tr.non-eseguita td.cella-azione,
+tr.non-eseguita td.cella-azione button {
+  text-decoration: none;
+}
+
+.segna-non-eseguita {
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+body[data-pagina="offerte"] .foglio table th:nth-child(n+2):nth-child(-n+5),
+body[data-pagina="offerte"] .foglio table td:nth-child(n+2):nth-child(-n+5),
+body[data-pagina="offerte"] .foglio table th.colonna-azione,
+body[data-pagina="offerte"] .foglio table td.cella-azione {
+  width: 1%;
+  white-space: nowrap;
+}
+
+body[data-pagina="offerte"] .foglio table td.cella-azione {
+  text-align: right;
+  padding-left: 12px;
+}
+
+td.cella-azione button.icona-riga {
+  width: 36px;
+  min-width: 36px;
+  height: 36px;
+  min-height: 36px;
+  padding: 0;
+  border-radius: 10px;
+  box-shadow: none;
+  background: #fff;
+  position: relative;
+}
+
+td.cella-azione button.icona-riga svg {
+  width: 18px;
+  height: 18px;
+  display: block;
+}
+
+td.cella-azione button.non-eseguito {
+  color: #9a4a3a;
+  border: 1px solid #e4c4bc;
+}
+
+td.cella-azione button.rimetti {
+  color: var(--acqua-scura);
+  border: 1px solid rgba(14, 107, 103, 0.35);
+}
+
+td.cella-azione button.icona-riga:hover::after,
+td.cella-azione button.icona-riga:focus-visible::after {
+  content: attr(data-etichetta);
+  position: absolute;
+  right: calc(100% + 8px);
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 3;
+  padding: 4px 8px;
+  border-radius: 8px;
+  background: #1b2830;
+  color: #fff;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0;
+  line-height: 1.3;
+  text-decoration: none;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+@media print {
+  tr.non-eseguita td {
+    color: inherit;
+    text-decoration: none;
+  }
+}
+
+tr.separazione-opere td,
+tbody tr.separazione-opere:hover td {
+  padding-top: 16px;
+  border-bottom: 1px solid var(--acqua);
+  background: rgba(14, 107, 103, 0.08);
+  color: var(--acqua-scura);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+#modale-extra {
+  width: min(560px, calc(100% - 24px));
+  border: 0;
+  border-radius: 16px;
+  padding: 0;
+  background: var(--bianco);
+  color: var(--inchiostro);
+  box-shadow: var(--ombra);
+}
+
+#modale-extra::backdrop {
+  background: rgba(27, 40, 48, 0.45);
+}
+
+#modale-extra .contenuto-modale-extra {
+  display: grid;
+  gap: 12px;
+  padding: 20px;
+  max-height: calc(100vh - 48px);
+  overflow: auto;
+}
+
+#modale-extra h2,
+#modale-extra h3,
+#modale-extra .muted {
+  margin: 0;
+}
+
+#modale-extra h3 {
+  font-size: 1rem;
+}
+
+#elenco-extra .azioni-riga {
+  justify-content: space-between;
+}
+
 #modale-duplica,
 dialog.modale-sopra {
   width: min(420px, calc(100% - 32px));
@@ -110,7 +254,10 @@ dialog.modale-sopra::backdrop {
 
 .riquadro #ditta h2 {
   margin: 0 0 2px;
-  font-size: 1.05rem;
+  font-family: "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  font-size: 1.2rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
   line-height: 1.25;
 }
 
@@ -139,15 +286,278 @@ dialog.modale-sopra::backdrop {
   }
 }
 
+/* Il foglio ocra si vede solo quando stampi o salvi il PDF. */
+.stampa-offerta {
+  display: none;
+}
+
 @media print {
-  .testata-documento {
-    gap: 10px;
-    margin-bottom: 18px;
+  @page {
+    size: A4;
+    margin: 12mm 12mm 20mm;
   }
 
-  .riquadro {
-    box-shadow: none;
-    background: white;
-    padding: 10px 12px;
+  body[data-pagina="offerte"] {
+    background: #fbf7f0 !important;
   }
+
+  body[data-pagina="offerte"] .foglio {
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  body[data-pagina="offerte"] .foglio > :not(.stampa-offerta) {
+    display: none !important;
+  }
+
+  .stampa-offerta {
+    display: flex;
+    flex-direction: column;
+    min-height: 248mm;
+    color: #2c2416;
+    font-size: 11pt;
+    line-height: 1.35;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .stampa-testa {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 16px;
+    padding-bottom: 8px;
+    border-bottom: 2px solid #b0893e;
+  }
+
+  .stampa-marca {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .stampa-logo {
+    width: 22mm;
+    height: 22mm;
+    object-fit: contain;
+  }
+
+  .stampa-scritta {
+    display: flex;
+    flex-direction: column;
+    width: max-content;
+    max-width: 100%;
+  }
+
+  .stampa-nome {
+    display: flex;
+    justify-content: space-between;
+    width: 0;
+    min-width: 100%;
+    margin: 0;
+    font-family: "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+    font-size: 22pt;
+    font-weight: 700;
+    line-height: 1;
+    white-space: nowrap;
+  }
+
+  .stampa-attivita {
+    margin: 4px 0 0;
+    color: #8a6a2f;
+    font-size: 8.5pt;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  .stampa-dati-offerta {
+    min-width: 210px;
+    padding: 8px 12px;
+    border: 1px solid #c4a574;
+    background: #f7f1e4;
+  }
+
+  .stampa-etichetta,
+  .stampa-due h2 {
+    margin: 0 0 4px;
+    color: #8a6a2f;
+    font-size: 8pt;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .stampa-dati-offerta p:last-child {
+    margin: 0;
+    font-size: 10pt;
+  }
+
+  .stampa-oggetto {
+    margin: 12px 0 14px;
+    padding: 8px 12px;
+    border-left: 4px solid #b0893e;
+    background: #f6f0e4;
+  }
+
+  .stampa-oggetto span {
+    color: #8a6a2f;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .stampa-due {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    margin: 12px 0 0;
+    border: 1px solid #e0d3b8;
+  }
+
+  .stampa-due section {
+    padding: 0 0 8px;
+  }
+
+  .stampa-due section + section {
+    border-left: 1px solid #e0d3b8;
+  }
+
+  .stampa-due h2 {
+    margin: 0;
+    padding: 6px 12px;
+    background: #efe4cc;
+  }
+
+  .stampa-due p {
+    margin: 6px 12px 0;
+    min-height: 1.2em;
+    border-bottom: 1px dotted #c4a574;
+  }
+
+  .stampa-tabella {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 0 0 12px;
+  }
+
+  .stampa-tabella th,
+  .stampa-tabella td {
+    padding: 6px 10px;
+    border: 1px solid #e6dcc8;
+    text-align: left;
+    vertical-align: top;
+  }
+
+  .stampa-tabella thead th {
+    background: #8a6a2f;
+    color: #fff;
+    font-size: 9pt;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .stampa-tabella thead th:last-child,
+  .stampa-tabella td:last-child,
+  .stampa-tabella tfoot td {
+    width: 28mm;
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  .stampa-tabella tbody tr:nth-child(odd) td {
+    background: #fbf6ee;
+  }
+
+  .stampa-tabella tbody tr:nth-child(even) td {
+    background: #fff;
+  }
+
+  .stampa-tabella tfoot th {
+    background: #f6f0e4;
+    font-weight: 600;
+  }
+
+  .stampa-tabella tfoot td {
+    background: #f6f0e4;
+  }
+
+  .stampa-sconto th,
+  .stampa-sconto td {
+    background: #fff !important;
+    font-weight: 400;
+  }
+
+  .stampa-casella {
+    display: inline-block;
+    min-width: 28px;
+    border-bottom: 1px solid #8a6a2f;
+  }
+
+  .stampa-totale-offerta th,
+  .stampa-totale-offerta td {
+    background: #7a5a24 !important;
+    color: #fff;
+    font-weight: 700;
+  }
+
+  .stampa-note {
+    margin: 0 0 10px;
+  }
+
+  .stampa-esclusi {
+    margin: 0 0 10px;
+    padding: 8px 12px 8px 14px;
+    border: 1px solid #c4a574;
+    border-left: 4px solid #b0893e;
+    background: #fbf7f0;
+  }
+
+  .stampa-esclusi p {
+    margin: 0 0 4px;
+    font-weight: 700;
+  }
+
+  .stampa-esclusi ul {
+    margin: 0;
+    padding-left: 18px;
+  }
+
+  .stampa-chiusura {
+    margin: 0 0 18px;
+    font-size: 10pt;
+  }
+
+  .stampa-firme {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+    margin: 28px 0 18px;
+  }
+
+  .stampa-firme p {
+    margin: 0;
+    padding-top: 6px;
+    border-top: 1px solid #c4a574;
+  }
+
+  .stampa-piede {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: auto;
+    padding-top: 8px;
+    border-top: 1px solid #c4a574;
+    color: #5c5346;
+    font-size: 8pt;
+  }
+
+  .stampa-piede p {
+    margin: 0;
+  }
+
 }

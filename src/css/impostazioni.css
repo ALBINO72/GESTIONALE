@@ -1,0 +1,114 @@
+/* Modale Impostazioni: raccoglitore a schede, pronto per aggiungerne altre. */
+
+#modale-impostazioni {
+  width: min(680px, calc(100% - 24px));
+  border: 0;
+  border-radius: 16px;
+  padding: 0;
+  background: var(--bianco);
+  color: var(--inchiostro);
+  box-shadow: var(--ombra);
+}
+
+#modale-impostazioni::backdrop {
+  background: rgba(27, 40, 48, 0.45);
+}
+
+#modale-impostazioni .corpo {
+  display: grid;
+  gap: 14px;
+  padding: 20px;
+  max-height: calc(100vh - 48px);
+  overflow: auto;
+}
+
+#modale-impostazioni h2 { margin: 0; }
+
+#modale-impostazioni .azioni { margin: 0; }
+
+#modale-impostazioni .raccoglitore {
+  display: flex;
+  gap: 0;
+  align-items: flex-end;
+  border-bottom: 1px solid var(--linea);
+}
+
+#modale-impostazioni .scheda-tab {
+  appearance: none;
+  border: 1px solid transparent;
+  border-bottom: 0;
+  background: transparent;
+  color: var(--muted);
+  border-radius: 12px 12px 0 0;
+  padding: 10px 18px;
+  min-height: 42px;
+  font-weight: 650;
+  cursor: pointer;
+  box-shadow: none;
+}
+
+#modale-impostazioni .scheda-tab:hover {
+  color: var(--acqua-scura);
+  background: rgba(14, 107, 103, 0.06);
+}
+
+#modale-impostazioni .scheda-tab.attivo {
+  color: var(--acqua-scura);
+  background: var(--bianco);
+  border-color: var(--linea);
+  box-shadow: 0 1px 0 var(--bianco);
+  position: relative;
+  bottom: -1px;
+}
+
+#modale-impostazioni .scheda-pannello {
+  display: grid;
+  gap: 12px;
+}
+
+#modale-impostazioni .scheda-pannello[hidden] {
+  display: none;
+}
+
+#modale-impostazioni .gruppo-via,
+#modale-impostazioni .gruppo-luogo {
+  display: grid;
+  gap: 12px;
+}
+
+#modale-impostazioni .gruppo-via {
+  grid-template-columns: 1fr 110px;
+}
+
+#modale-impostazioni .gruppo-luogo {
+  grid-template-columns: 110px 1fr 120px;
+}
+
+@media (max-width: 860px) {
+  #modale-impostazioni .gruppo-via,
+  #modale-impostazioni .gruppo-luogo {
+    grid-template-columns: 1fr;
+  }
+}
+
+#menu .voce-impostazioni {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: #e7f4f3;
+  text-align: left;
+  padding: 9px 12px;
+  border-radius: 10px;
+  min-height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  width: 100%;
+  box-shadow: none;
+  font: inherit;
+  cursor: pointer;
+}
+
+#menu .voce-impostazioni:hover {
+  background: rgba(255, 255, 255, 0.1);
+}

@@ -151,6 +151,20 @@ body:has(> .barra) .filtri-stato button.attivo {
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
 }
 
+#menu .avviso-menu {
+  margin-left: auto;
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+  display: inline-flex;
+}
+
+#menu .avviso-menu svg {
+  width: 18px;
+  height: 18px;
+  display: block;
+}
+
 #menu .badge-agenda {
   margin-left: auto;
   min-width: 22px;
@@ -581,11 +595,13 @@ dialog::backdrop {
 }
 
 .pill.accettata, .pill.accettata_revisione, .pill.pagata, .pill.chiuso, .pill.ultimato { background: #e5f4ea; color: var(--ok); }
+.pill.fatturato { background: #d8efed; color: #0a4e4b; }
 .pill.emessa, .pill.offerta, .pill.parziale, .pill.da_fare { background: #fff1e6; color: #8a4b12; }
 .pill.in_corso { background: #e7f3f8; color: #0d5c7a; }
 .pill.rifiutata, .pill.annullata, .pill.rifiutato, .pill.annullato { background: #fdecec; color: var(--errore); }
 .pill.sospeso { background: #f4f0e4; color: #6a5520; }
-.pill.superata, .pill.revisionata, .pill.possibile { background: #f3eef8; color: #5c3d78; }
+.pill.bozza { background: #e8eef6; color: #2c4a6e; }
+.pill.superata, .pill.revisionata, .pill.possibile, .pill.stornata { background: #f3eef8; color: #5c3d78; }
 
 .percorso, .contesto {
   display: flex;

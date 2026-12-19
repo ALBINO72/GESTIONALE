@@ -6,9 +6,10 @@
   <meta name="robots" content="noindex">
   <meta name="theme-color" content="#0a4e4b">
   <title>Agenda · Albino</title>
-  <link rel="icon" href="LOGO.png">
-  <link rel="stylesheet" href="css/base.css?v=4">
-  <link rel="stylesheet" href="css/agenda.css?v=3">
+  <link rel="icon" href="LOGO.png?v=2">
+  <link rel="apple-touch-icon" href="LOGO.png?v=2">
+  <link rel="stylesheet" href="css/base.css?v=5">
+  <link rel="stylesheet" href="css/agenda.css?v=5">
 </head>
 <body data-pagina="agenda">
   <header class="barra">
@@ -87,25 +88,6 @@
               <textarea id="nuovo-testo" rows="3" maxlength="2000" placeholder="Scrivi qui un promemoria…" required></textarea>
             </label>
           </div>
-          <fieldset>
-            <legend>Chi può vederlo</legend>
-            <label class="casella">
-              <input type="radio" name="visibilita" value="privato" checked>
-              Solo io
-            </label>
-            <label class="casella">
-              <input type="radio" name="visibilita" value="selezionati">
-              Persone scelte
-            </label>
-            <label class="casella">
-              <input type="radio" name="visibilita" value="tutti">
-              Tutti
-            </label>
-          </fieldset>
-          <div id="destinatari" hidden>
-            <p class="muted">Seleziona una o più persone:</p>
-            <div id="destinatari-lista" class="destinatari"></div>
-          </div>
           <div class="azioni">
             <button type="submit">Salva</button>
             <button id="vuoto-annulla" class="secondario" type="button">Annulla</button>
@@ -162,45 +144,24 @@
         <label class="campo-ora">Orario
           <input id="altro-ora" type="time">
         </label>
-        <label>Data
+        <label class="campo-data">Data
           <input id="altro-data" type="date" required>
         </label>
-        <div class="altro-lato">
-          <fieldset>
-            <legend>Chi può vederlo</legend>
-            <label class="casella">
-              <input type="radio" name="visibilita-altro" value="privato" checked>
-              Solo io
-            </label>
-            <label class="casella">
-              <input type="radio" name="visibilita-altro" value="selezionati">
-              Persone scelte
-            </label>
-            <label class="casella">
-              <input type="radio" name="visibilita-altro" value="tutti">
-              Tutti
-            </label>
-          </fieldset>
-          <div id="altro-destinatari" hidden>
-            <p class="muted">Seleziona una o più persone:</p>
-            <div id="altro-destinatari-lista" class="destinatari"></div>
-          </div>
-          <div class="azioni">
-            <label id="altro-evidenzia-riga" class="casella">
-              <input id="altro-evidenzia" type="checkbox">
-              Evidenzia
-            </label>
-            <button type="submit">Salva</button>
-            <button class="secondario" type="button" data-chiudi>Annulla</button>
-          </div>
-        </div>
         <label class="altro-testo">Cosa da fare
           <textarea id="altro-testo" maxlength="2000" placeholder="Scrivi qui un promemoria…" required></textarea>
         </label>
       </div>
+      <div class="azioni azioni-nuovo">
+        <button type="submit">Salva</button>
+        <label id="altro-evidenzia-riga" class="casella">
+          <input id="altro-evidenzia" type="checkbox">
+          Evidenzia
+        </label>
+        <button class="secondario" type="button" data-chiudi>Annulla</button>
+      </div>
     </form>
   </dialog>
 
-  <script type="module" src="js/agenda.js?v=2"></script>
+  <script type="module" src="js/agenda.js?v=11"></script>
 </body>
 </html>

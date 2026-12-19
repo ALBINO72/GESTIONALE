@@ -6,9 +6,10 @@
   <meta name="robots" content="noindex">
   <meta name="theme-color" content="#0a4e4b">
   <title>Preventivi · Albino</title>
-  <link rel="icon" href="LOGO.png">
-  <link rel="stylesheet" href="css/base.css?v=4">
-  <link rel="stylesheet" href="css/offerte.css">
+  <link rel="icon" href="LOGO.png?v=2">
+  <link rel="apple-touch-icon" href="LOGO.png?v=2">
+  <link rel="stylesheet" href="css/base.css?v=7">
+  <link rel="stylesheet" href="css/offerte.css?v=2">
 </head>
 <body data-pagina="offerte">
   <header class="barra">
@@ -25,8 +26,10 @@
         <label>Stato
           <select id="filtro">
             <option value="">Tutte</option>
+            <option value="bozza">Bozza</option>
             <option value="emessa">Emessa</option>
             <option value="accettata">Accettata</option>
+            <option value="fatturato">Fatturato</option>
             <option value="accettate">Accettate, anche le revisioni</option>
             <option value="revisionata">Revisionata</option>
             <option value="rifiutata">Rifiutata</option>
@@ -174,7 +177,6 @@
       <label>Note
         <textarea name="note" maxlength="2000"></textarea>
       </label>
-      <p class="cliente-scelto">Salvando, creo anche un'unità con lo stesso nome, così puoi scegliere subito il lavoro.</p>
       <p id="avviso-cantiere" class="avviso" hidden></p>
       <div class="azioni">
         <button type="submit">Salva cantiere</button>
@@ -243,6 +245,6 @@
       </div>
     </form>
   </dialog>
-  <script type="module" src="js/offerte.js"></script>
+  <script type="module" src="js/offerte.js?v=14"></script>
 </body>
 </html>

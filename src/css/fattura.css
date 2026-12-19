@@ -160,7 +160,52 @@
 /* I riquadri sotto il foglio servono solo a schermo, non in stampa. */
 .scheda { margin-top: 16px; }
 
-#modale-extra {
+.storni-foglio {
+  margin-top: 22px;
+  display: grid;
+  gap: 12px;
+}
+
+.storno-foglio {
+  display: grid;
+  gap: 4px;
+}
+
+.storno-foglio p,
+.riga-storno-foglio {
+  margin: 0;
+}
+
+.riga-storno-foglio {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--muted);
+}
+
+.riga-scelta-storno {
+  display: grid;
+  gap: 6px;
+}
+
+.riga-scelta-storno input {
+  max-width: 220px;
+}
+
+tr.separazione-opere td,
+tbody tr.separazione-opere:hover td {
+  padding-top: 16px;
+  border-bottom: 1px solid var(--acqua);
+  background: rgba(14, 107, 103, 0.08);
+  color: var(--acqua-scura);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+#modale-extra,
+#modale-storno {
   width: min(560px, calc(100% - 24px));
   border: 0;
   border-radius: 16px;
@@ -170,17 +215,20 @@
   box-shadow: var(--ombra);
 }
 
-#modale-extra::backdrop {
+#modale-extra::backdrop,
+#modale-storno::backdrop {
   background: rgba(27, 40, 48, 0.45);
 }
 
-#modale-extra form {
+#modale-extra form,
+#modale-storno form {
   padding: 20px;
   max-height: calc(100vh - 48px);
   overflow: auto;
 }
 
-#modale-extra .azioni {
+#modale-extra .azioni,
+#modale-storno .azioni {
   margin-top: 0;
   margin-bottom: 0;
 }
@@ -197,7 +245,8 @@
 
 @media print {
   .raccoglitore,
-  #scheda-pagamenti {
+  #scheda-pagamenti,
+  #scheda-storno {
     display: none !important;
   }
 

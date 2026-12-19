@@ -34,6 +34,7 @@ create table if not exists appunti (
   ora time,
   testo text not null default '',
   fatto boolean not null default false,
+  ripeti boolean not null default false,
   evidenzia boolean not null default false,
   ordine integer not null default 0,
   visibilita text not null default 'privato'
@@ -202,16 +203,35 @@ create policy appunti_inserimento on appunti
   for insert to authenticated
   with check (utente_id = auth.uid());
 
+-- Un appunto nato da una scadenza di pagamento lo possono aggiornare tutti.
+create or replace function public.appunto_di_scadenza(p_id uuid)
+returns boolean
+language plpgsql
+stable
+security definer
+set search_path = public
+as $$
+begin
+  if to_regclass('public.scadenze') is null then
+    return false;
+  end if;
+  return exists (select 1 from scadenze where appunto_id = p_id);
+end;
+$$;
+
+revoke all on function public.appunto_di_scadenza(uuid) from public, anon;
+grant execute on function public.appunto_di_scadenza(uuid) to authenticated;
+
 drop policy if exists appunti_aggiornamento on appunti;
 create policy appunti_aggiornamento on appunti
   for update to authenticated
-  using (utente_id = auth.uid())
-  with check (utente_id = auth.uid());
+  using (utente_id = auth.uid() or public.appunto_di_scadenza(id))
+  with check (utente_id = auth.uid() or public.appunto_di_scadenza(id));
 
 drop policy if exists appunti_cancellazione on appunti;
 create policy appunti_cancellazione on appunti
   for delete to authenticated
-  using (utente_id = auth.uid());
+  using (utente_id = auth.uid() or public.appunto_di_scadenza(id));
 
 alter table appunti_destinatari enable row level security;
 revoke all on table appunti_destinatari from public, anon, authenticated;

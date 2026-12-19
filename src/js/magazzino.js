@@ -1,9 +1,18 @@
 // Magazzino: giacenze dei prodotti. I movimenti si vedono in Acquisti.
 // Nel carico scegli fornitore e prodotto; i nuovi si aggiungono con popup.
 import {
-  avviso, bottone, cella, cellaFiltro, cercaCon, collegaCategoria, contesto, controlla, dataIt, entra, euro, indirizzo, invioNonChiude, leggiAnno, oggi, parametro,
-  quantita, riempiCategorie, riempiSelect, rigaVuota, spiegaErrore, supabase, uno, vuoto
-} from "./comune.js"
+  avviso, cella, cellaFiltro, cercaCon, collegaCategoria, collegaMarca, contesto, controlla, dataIt, entra, euro, importoScontato, indirizzo, invioNonChiude, leggiAnno, leggiPercentuale, oggi, parametro, prezzoApplicato,
+  quantita, riempiCategorie, riempiMarche, riempiSelect, rigaVuota, spiegaErrore, supabase, uno, vuoto
+} from "./comune.js?v=11"
+
+const ICONA = {
+  scarica: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v12M7 11l5 5 5-5M5 20h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  uso: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/></svg>`,
+  prezzi: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12V5h7l9 9-7 7-9-9z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="8.5" cy="8.5" r="1.2" fill="currentColor"/></svg>`,
+  acquisti: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 7h15l-1.5 8.5H8L6 7zM6 7L5 4H2" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="9" cy="19" r="1.5" fill="currentColor"/><circle cx="17" cy="19" r="1.5" fill="currentColor"/></svg>`
+}
+import { preparaOffertaProdotto } from "./offerte-prodotto.js?v=9"
+import { preparaPagamento, salvaScadenze } from "./scadenze.js?v=10"
 
 const sessione = await entra()
 if (sessione) {
@@ -16,6 +25,7 @@ if (sessione) {
   const modaleProdotto = document.querySelector("#modale-prodotto")
   const formProdotto = document.querySelector("#modulo-prodotto")
   const categoriaAcquisto = collegaCategoria(document.querySelector("#categoria-acquisto"))
+  const marcaAcquisto = collegaMarca(document.querySelector("#marca-acquisto"))
   const categoriaNuovo = collegaCategoria(document.querySelector("#categoria-prodotto"))
   const corpoGiacenze = document.querySelector("#giacenze")
   const corpoUso = document.querySelector("#uso-righe")
@@ -51,6 +61,21 @@ if (sessione) {
   bottoneNuovo.addEventListener("click", apriNuovo)
   bottoneNuovoFornitore.addEventListener("click", apriFornitore)
   bottoneNuovoProdotto.addEventListener("click", apriProdotto)
+  document.querySelector("#nuova-marca").addEventListener("click", () => marcaAcquisto.nuova())
+  for (const campo of [formProdotto.prezzo, formProdotto.maggiorazione, formProdotto.sconto, formProdotto.sconto_1, formProdotto.sconto_2]) {
+    campo.addEventListener("input", aggiornaContiProdotto)
+  }
+  for (const campo of [form.prezzo, form.maggiorazione, form.sconto, form.sconto_1, form.sconto_2]) {
+    campo.addEventListener("input", aggiornaContiAcquisto)
+  }
+  const pagamento = preparaPagamento(document.querySelector("#pagamento"), () => {
+    return Number(form.quantita.value || 0) * Number(form.prezzo_acquisto.value || 0)
+  })
+  form.quantita.addEventListener("input", () => pagamento.aggiorna())
+  const offerte = preparaOffertaProdotto({
+    alUsa: applicaOfferta,
+    avvisa: avvisoModale
+  })
   document.querySelector("#chiudi").addEventListener("click", () => modale.close())
   document.querySelector("#chiudi-uso").addEventListener("click", () => modaleUso.close())
   document.querySelector("#chiudi-prezzi").addEventListener("click", () => modalePrezzi.close())
@@ -74,6 +99,7 @@ if (sessione) {
   modale.addEventListener("close", () => {
     if (modaleFornitore.open) modaleFornitore.close()
     if (modaleProdotto.open) modaleProdotto.close()
+    offerte.chiudi()
     scaricoRapido = false
     form.fornitore_id.disabled = false
     form.prodotto_id.disabled = false
@@ -211,20 +237,20 @@ if (sessione) {
       azioni.className = "azioni-riga"
       const carichi = suoi.filter((movimento) => movimento.tipo === "carico")
       const scarichi = suoi.filter((movimento) => movimento.tipo === "scarico")
-      const scarica = bottone("Scarica", () => apriScarico(riga.id))
+      const scarica = azioneIcona("Scarica", ICONA.scarica, () => apriScarico(riga.id))
       if (riga.pezzi <= 0.0001) scarica.disabled = true
-      const vediUso = bottone("Vedi uso", () => apriUso(riga))
+      const vediUso = azioneIcona("Vedi uso", ICONA.uso, () => apriUso(riga))
       if (!scarichi.length) {
         vediUso.disabled = true
         vediUso.title = "Questo prodotto non è ancora stato usato."
       }
-      const vediPrezzi = bottone("Vedi prezzi", () => apriPrezzi(riga, carichi))
+      const vediPrezzi = azioneIcona("Vedi prezzi", ICONA.prezzi, () => apriPrezzi(riga, carichi))
       if (carichi.length < 2) vediPrezzi.disabled = true
       azioni.append(
         scarica,
         vediUso,
         vediPrezzi,
-        bottone("Acquisti", () => apriMovimenti(riga.id, suoi))
+        azioneIcona("Acquisti", ICONA.acquisti, () => apriMovimenti(riga.id, suoi))
       )
       const tr = document.createElement("tr")
       const filtraTesto = cercaCon(cerca)
@@ -308,6 +334,7 @@ if (sessione) {
     form.reset()
     form.data.value = oggi()
     form.quantita.value = "1"
+    pagamento.resetta()
     avvisoModale("")
     form.fornitore_id.disabled = false
     form.prodotto_id.disabled = false
@@ -363,6 +390,7 @@ if (sessione) {
   function aggiornaElenchiCategoria() {
     riempiCategorie(document.querySelector("#categoria-acquisto"), prodotti)
     riempiCategorie(document.querySelector("#categoria-prodotto"), prodotti)
+    riempiMarche(document.querySelector("#marca-acquisto"), prodotti)
   }
 
   function cambiaFornitore() {
@@ -373,7 +401,6 @@ if (sessione) {
   function cambiaProdotto() {
     const prodotto = prodottoScelto()
     if (eCarico() && prodotto) {
-      form.prezzo_acquisto.value = Number(prodotto.prezzo || 0).toFixed(2)
       form.giacenza_minima.value = String(Number(prodotto.giacenza_minima ?? 5))
     } else if (eCarico()) {
       form.giacenza_minima.value = "5"
@@ -385,10 +412,43 @@ if (sessione) {
   function compilaScheda(prodotto) {
     const box = document.querySelector("#campi-scheda")
     box.hidden = !eCarico()
-    if (!eCarico()) return
+    if (!eCarico()) {
+      document.querySelector("#etichetta-da-acquistare").hidden = true
+      return
+    }
     categoriaAcquisto.mostra(prodotto?.categoria || "")
+    marcaAcquisto.mostra(prodotto?.marca || "")
     form.serie.value = prodotto?.serie || ""
     form.anno.value = prodotto?.anno ?? ""
+    form.prezzo.value = Number(prodotto?.prezzo || 0)
+    form.maggiorazione.value = Number(prodotto?.maggiorazione || 0)
+    form.sconto.value = Number(prodotto?.sconto || 0)
+    form.sconto_1.value = Number(prodotto?.sconto_1 || 0)
+    form.sconto_2.value = Number(prodotto?.sconto_2 || 0)
+    aggiornaContiAcquisto()
+    if (prodotto) offerte.apri(prodotto)
+    else document.querySelector("#etichetta-da-acquistare").hidden = true
+  }
+
+  function applicaOfferta(offerta) {
+    form.prezzo.value = Number(offerta.prezzo || 0)
+    form.sconto.value = Number(offerta.sconto || 0)
+    form.sconto_1.value = Number(offerta.sconto_1 || 0)
+    form.sconto_2.value = Number(offerta.sconto_2 || 0)
+    aggiornaContiAcquisto()
+  }
+
+  function aggiornaContiAcquisto() {
+    const importo = importoScontato(
+      form.prezzo.value,
+      form.sconto.value,
+      form.sconto_1.value,
+      form.sconto_2.value
+    )
+    document.querySelector("#importo-acquisto").value = euro(importo)
+    form.prezzo_acquisto.value = importo.toFixed(2)
+    document.querySelector("#prezzo-applicato-acquisto").value = euro(prezzoApplicato(importo, form.maggiorazione.value))
+    pagamento.aggiorna()
   }
 
   function eCarico() {
@@ -440,6 +500,7 @@ if (sessione) {
     }
     aggiornaDisponibile()
     compilaScheda(carico ? prodottoScelto() : null)
+    pagamento.abilita(carico)
     if (!carico) riempiLavori()
     if (!carico && !cantieri.length) avvisoModale("Prima inserisci un cantiere.")
     else if (!carico && !avvisoBloccante()) avvisoModale("")
@@ -491,6 +552,17 @@ if (sessione) {
     elemento.textContent = testo
   }
 
+  function aggiornaContiProdotto() {
+    const importo = importoScontato(
+      formProdotto.prezzo.value,
+      formProdotto.sconto.value,
+      formProdotto.sconto_1.value,
+      formProdotto.sconto_2.value
+    )
+    document.querySelector("#importo-prodotto").value = euro(importo)
+    document.querySelector("#prezzo-applicato-prodotto").value = euro(prezzoApplicato(importo, formProdotto.maggiorazione.value))
+  }
+
   function avvisoPopup(elemento, testo) {
     if (!testo) {
       elemento.hidden = true
@@ -515,7 +587,8 @@ if (sessione) {
     formProdotto.reset()
     categoriaNuovo.aggiorna()
     formProdotto.attivo.checked = true
-    formProdotto.prezzo.value = form.prezzo_acquisto.value || "0"
+    formProdotto.prezzo.value = form.prezzo.value || "0"
+    aggiornaContiProdotto()
     document.querySelector("#fornitore-scelto").textContent = `Fornitore: ${nomeFornitore(form.fornitore_id.value)}`
     avvisoPopup(document.querySelector("#avviso-prodotto"), "")
     modaleProdotto.showModal()
@@ -530,6 +603,8 @@ if (sessione) {
       partita_iva: vuoto(formFornitore.partita_iva.value),
       telefono: vuoto(formFornitore.telefono.value),
       email: vuoto(formFornitore.email.value),
+      pec: vuoto(formFornitore.pec.value),
+      iban: vuoto(formFornitore.iban.value),
       indirizzo: vuoto(formFornitore.indirizzo.value),
       citta: vuoto(formFornitore.citta.value),
       note: vuoto(formFornitore.note.value)
@@ -544,7 +619,7 @@ if (sessione) {
       cambiaProdotto()
       modaleFornitore.close()
     } catch (errore) {
-      avvisoPopup(document.querySelector("#avviso-fornitore"), spiegaErrore(errore))
+      avvisoPopup(document.querySelector("#avviso-fornitore"), spiegaErroreFornitore(errore))
     } finally {
       bottone.disabled = false
     }
@@ -559,9 +634,17 @@ if (sessione) {
       avvisoPopup(document.querySelector("#avviso-prodotto"), "L'anno va lasciato vuoto, oppure è un numero fra 1900 e 2100.")
       return
     }
+    const sconto = leggiPercentuale(formProdotto.sconto.value)
+    const sconto1 = leggiPercentuale(formProdotto.sconto_1.value)
+    const sconto2 = leggiPercentuale(formProdotto.sconto_2.value)
+    if (sconto === undefined || sconto1 === undefined || sconto2 === undefined) {
+      avvisoPopup(document.querySelector("#avviso-prodotto"), "Gli sconti sono percentuali da 0 a 100.")
+      return
+    }
     const dati = {
       fornitore_id: fornitoreId,
       codice: vuoto(formProdotto.codice.value),
+      marca: vuoto(formProdotto.marca.value),
       categoria: categoriaNuovo.leggi(),
       serie: vuoto(formProdotto.serie.value),
       anno,
@@ -569,6 +652,9 @@ if (sessione) {
       unita_misura: formProdotto.unita_misura.value || "pz",
       prezzo: Number(formProdotto.prezzo.value || 0),
       maggiorazione: Number(formProdotto.maggiorazione.value || 0),
+      sconto,
+      sconto_1: sconto1,
+      sconto_2: sconto2,
       giacenza_minima: Number(formProdotto.giacenza_minima.value || 0),
       note: vuoto(formProdotto.note.value),
       attivo: formProdotto.attivo.checked
@@ -584,7 +670,6 @@ if (sessione) {
       aggiornaElenchiCategoria()
       riempiProdotti(creato.id)
       cambiaProdotto()
-      form.prezzo_acquisto.value = Number(creato.prezzo || 0).toFixed(2)
       form.giacenza_minima.value = String(Number(creato.giacenza_minima ?? 5))
       aggiornaDisponibile()
       modaleProdotto.close()
@@ -630,10 +715,41 @@ if (sessione) {
         avvisoModale("L'anno va lasciato vuoto, oppure è un numero fra 1900 e 2100.")
         return
       }
+      const sconto = leggiPercentuale(form.sconto.value)
+      const sconto1 = leggiPercentuale(form.sconto_1.value)
+      const sconto2 = leggiPercentuale(form.sconto_2.value)
+      if (sconto === undefined || sconto1 === undefined || sconto2 === undefined) {
+        avvisoModale("Gli sconti sono percentuali da 0 a 100.")
+        return
+      }
+      const maggiorazione = Number(form.maggiorazione.value || 0)
+      if (!(maggiorazione >= 0) || Number.isNaN(maggiorazione)) {
+        avvisoModale("La maggiorazione non è valida.")
+        return
+      }
+      const listino = Number(form.prezzo.value || 0)
+      if (!(listino >= 0) || Number.isNaN(listino)) {
+        avvisoModale("Il prezzo di listino non è valido.")
+        return
+      }
       scheda = {
         categoria: categoriaAcquisto.leggi(),
+        marca: marcaAcquisto.leggi(),
         serie: vuoto(form.serie.value),
-        anno
+        anno,
+        prezzo: listino,
+        maggiorazione,
+        sconto,
+        sconto_1: sconto1,
+        sconto_2: sconto2
+      }
+    }
+    let piano = null
+    if (carico) {
+      piano = pagamento.leggi()
+      if (piano.errore) {
+        avvisoModale(piano.errore)
+        return
       }
     }
     salvaBottone.disabled = true
@@ -657,18 +773,43 @@ if (sessione) {
         controlla(await supabase.from("prodotti").update({
           giacenza_minima: minima,
           categoria: scheda.categoria,
+          marca: scheda.marca,
           serie: scheda.serie,
-          anno: scheda.anno
+          anno: scheda.anno,
+          prezzo: scheda.prezzo,
+          maggiorazione: scheda.maggiorazione,
+          sconto: scheda.sconto,
+          sconto_1: scheda.sconto_1,
+          sconto_2: scheda.sconto_2
         }).eq("id", prodottoId))
         const prodotto = prodotti.find((voce) => voce.id === prodottoId)
         if (prodotto) {
           prodotto.giacenza_minima = minima
           prodotto.categoria = scheda.categoria
+          prodotto.marca = scheda.marca
           prodotto.serie = scheda.serie
           prodotto.anno = scheda.anno
+          prodotto.prezzo = scheda.prezzo
+          prodotto.maggiorazione = scheda.maggiorazione
+          prodotto.sconto = scheda.sconto
+          prodotto.sconto_1 = scheda.sconto_1
+          prodotto.sconto_2 = scheda.sconto_2
         }
       }
-      controlla(await supabase.from("movimenti_magazzino").insert(dati))
+      const creato = controlla(await supabase.from("movimenti_magazzino").insert(dati).select("id").single())
+      if (piano) {
+        try {
+          await salvaScadenze({
+            movimentoId: creato.id,
+            fornitore: nomeFornitore(form.fornitore_id.value),
+            prodotto: prodottoScelto()?.descrizione || "Prodotto",
+            piano
+          })
+        } catch (erroreScadenze) {
+          await supabase.from("movimenti_magazzino").delete().eq("id", creato.id)
+          throw erroreScadenze
+        }
+      }
       if (carico) aggiornaElenchiCategoria()
       avviso(carico ? "Acquisto registrato." : "Scarico registrato.")
       scaricoRapido = false
@@ -685,4 +826,29 @@ if (sessione) {
     }
   }
 
+  function spiegaErroreFornitore(errore) {
+    const testo = String(errore?.message || "")
+    if (/pec|iban/i.test(testo) && /column|schema cache|could not find|does not exist/i.test(testo)) {
+      return "Per salvare PEC e IBAN, in Supabase esegui una volta il file fornitori_iban_pec.sql."
+    }
+    return spiegaErrore(errore)
+  }
+
+  function azioneIcona(etichetta, svg, alClick, href = "", classe = "secondario") {
+    const elemento = href ? document.createElement("a") : document.createElement("button")
+    if (href) {
+      elemento.href = href
+      elemento.className = `bottone ${classe}`.trim()
+    } else {
+      elemento.type = "button"
+      elemento.className = classe
+      elemento.addEventListener("click", alClick)
+    }
+    elemento.title = etichetta
+    elemento.dataset.tooltip = etichetta
+    elemento.classList.add("con-tooltip")
+    elemento.setAttribute("aria-label", etichetta)
+    elemento.innerHTML = svg
+    return elemento
+  }
 }

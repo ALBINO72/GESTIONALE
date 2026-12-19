@@ -1,6 +1,6 @@
 // Pulsanti del flusso: offerta, revisione, accettazione, fattura.
 // Il numero progressivo lo assegna Supabase, non questa pagina.
-import { controlla, supabase } from "./comune.js"
+import { controlla, supabase } from "./comune.js?v=11"
 
 export function emettiOfferta(computazioneId, note) {
   return chiama("emetti_offerta", {
@@ -46,6 +46,19 @@ export function emettiFattura(offertaId, data) {
 
 export function annullaFattura(fatturaId) {
   return chiama("annulla_fattura", { p_fattura: fatturaId })
+}
+
+export function stornaFattura(fatturaId, data, motivo, righe) {
+  return chiama("storna_fattura", {
+    p_fattura: fatturaId,
+    p_data: data,
+    p_motivo: motivo,
+    p_righe: righe
+  })
+}
+
+export function togliStorno(stornoId) {
+  return chiama("togli_storno", { p_storno: stornoId })
 }
 
 function chiama(nome, argomenti) {

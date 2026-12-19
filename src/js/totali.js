@@ -21,3 +21,22 @@ export function totali(righe, ivaPercentuale) {
     totale: arrotonda(imponibile + iva)
   }
 }
+
+export function totaliDopoStorno(righe, ivaPercentuale, storni) {
+  const originale = totali(righe, ivaPercentuale)
+  const imponibileTolto = arrotonda((storni || []).reduce((somma, storno) => {
+    return somma + (storno.storno_righe || []).reduce((parziale, riga) => parziale + (Number(riga.importo) || 0), 0)
+  }, 0))
+  const imponibile = arrotonda(Math.max(originale.imponibile - imponibileTolto, 0))
+  const iva = arrotonda((imponibile * (Number(ivaPercentuale) || 0)) / 100)
+  const totale = arrotonda(imponibile + iva)
+  return {
+    imponibileOriginale: originale.imponibile,
+    ivaOriginale: originale.iva,
+    totaleOriginale: originale.totale,
+    imponibile,
+    iva,
+    totale,
+    stornato: arrotonda(originale.totale - totale)
+  }
+}

@@ -6,9 +6,10 @@
   <meta name="robots" content="noindex">
   <meta name="theme-color" content="#0a4e4b">
   <title>Fornitori · Albino</title>
-  <link rel="icon" href="LOGO.png">
-  <link rel="stylesheet" href="css/base.css?v=4">
-  <link rel="stylesheet" href="css/fornitori.css">
+  <link rel="icon" href="LOGO.png?v=2">
+  <link rel="apple-touch-icon" href="LOGO.png?v=2">
+  <link rel="stylesheet" href="css/base.css?v=5">
+  <link rel="stylesheet" href="css/fornitori.css?v=9">
 </head>
 <body data-pagina="fornitori">
   <header class="barra">
@@ -23,7 +24,7 @@
       </div>
       <div class="filtri">
         <label>Cerca
-          <input id="cerca" type="search" placeholder="Nome o città">
+          <input id="cerca" type="search" placeholder="Nome, città, PEC, IBAN">
         </label>
       </div>
     </div>
@@ -36,6 +37,8 @@
               <th>Nome</th>
               <th>Telefono</th>
               <th>Email</th>
+              <th>PEC</th>
+              <th>IBAN</th>
               <th>Città</th>
               <th></th>
             </tr>
@@ -46,46 +49,97 @@
     </section>
   </main>
   <dialog id="modale">
-    <form id="modulo" class="modulo">
+    <div class="corpo">
       <h2 id="titolo-form">Modifica fornitore</h2>
-      <input id="id" name="id" type="hidden">
-      <label>Nome
-        <input name="nome" required maxlength="200">
-      </label>
-      <label>Partita IVA
-        <input name="partita_iva" maxlength="20">
-      </label>
-      <label>Telefono
-        <input name="telefono" type="tel" maxlength="40">
-      </label>
-      <label>Email
-        <input name="email" type="email" maxlength="200">
-      </label>
-      <label>Indirizzo
-        <input name="indirizzo" maxlength="200">
-      </label>
-      <label>Città
-        <input name="citta" maxlength="80">
-      </label>
-      <label>Note
-        <textarea name="note" maxlength="2000"></textarea>
-      </label>
-      <p id="avviso-modale" class="avviso" hidden></p>
+      <div class="raccoglitore" role="tablist" aria-label="Schede modifica fornitore">
+        <button type="button" class="scheda-tab attivo" role="tab" aria-selected="true" data-scheda="dati">Dati fornitore</button>
+        <button type="button" class="scheda-tab" role="tab" aria-selected="false" data-scheda="referenti">Referenti</button>
+      </div>
+      <div id="modifica-pannello-dati" class="scheda-pannello" role="tabpanel">
+        <form id="modulo" class="modulo">
+          <input id="id" name="id" type="hidden">
+          <label>Nome
+            <input name="nome" required maxlength="200">
+          </label>
+          <label>Partita IVA
+            <input name="partita_iva" maxlength="20">
+          </label>
+          <label>Telefono
+            <input name="telefono" type="tel" maxlength="40">
+          </label>
+          <label>Email
+            <input name="email" type="email" maxlength="200">
+          </label>
+          <label>PEC
+            <input name="pec" type="email" maxlength="200">
+          </label>
+          <label>IBAN
+            <input name="iban" maxlength="34" autocomplete="off">
+          </label>
+          <label>Indirizzo
+            <input name="indirizzo" maxlength="200">
+          </label>
+          <label>Città
+            <input name="citta" maxlength="80">
+          </label>
+          <label>Note
+            <textarea name="note" maxlength="2000"></textarea>
+          </label>
+          <p id="avviso-modale" class="avviso" hidden></p>
+          <div class="azioni">
+            <button type="submit">Salva</button>
+          </div>
+        </form>
+      </div>
+      <div id="modifica-pannello-referenti" class="scheda-pannello" role="tabpanel" hidden>
+        <div id="elenco-referenti-modifica"></div>
+        <form id="modulo-referente" class="modulo">
+          <h3 id="titolo-referente">Nuovo referente</h3>
+          <input id="referente-id" type="hidden">
+          <label>Nome
+            <input id="referente-nome" required maxlength="200">
+          </label>
+          <div class="gruppo-stretto">
+            <label>Telefono
+              <input id="referente-telefono" type="tel" maxlength="40">
+            </label>
+            <label>Email
+              <input id="referente-email" type="email" maxlength="200">
+            </label>
+          </div>
+          <label>Note
+            <textarea id="referente-note" maxlength="2000"></textarea>
+          </label>
+          <p id="avviso-referente" class="avviso" hidden></p>
+          <div class="azioni">
+            <button id="salva-referente" type="submit">Aggiungi referente</button>
+            <button id="annulla-referente" class="secondario" type="button" hidden>Annulla modifica</button>
+          </div>
+        </form>
+      </div>
       <div class="azioni">
-        <button type="submit">Salva</button>
         <button id="chiudi" class="secondario" type="button">Chiudi</button>
       </div>
-    </form>
+    </div>
   </dialog>
   <dialog id="scheda">
     <div class="corpo">
       <h2 id="scheda-titolo">Fornitore</h2>
-      <dl id="scheda-dati"></dl>
+      <div class="raccoglitore" role="tablist" aria-label="Schede fornitore">
+        <button type="button" class="scheda-tab attivo" role="tab" aria-selected="true" data-scheda="dati">Dati fornitore</button>
+        <button type="button" class="scheda-tab" role="tab" aria-selected="false" data-scheda="referenti">Referenti</button>
+      </div>
+      <div id="pannello-dati" class="scheda-pannello" role="tabpanel">
+        <dl id="scheda-dati"></dl>
+      </div>
+      <div id="pannello-referenti" class="scheda-pannello" role="tabpanel" hidden>
+        <div id="elenco-referenti"></div>
+      </div>
       <div class="azioni">
         <button id="chiudi-scheda" class="secondario" type="button">Chiudi</button>
       </div>
     </div>
   </dialog>
-  <script type="module" src="js/fornitori.js"></script>
+  <script type="module" src="js/fornitori.js?v=13"></script>
 </body>
 </html>

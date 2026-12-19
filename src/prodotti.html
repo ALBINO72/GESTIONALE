@@ -6,9 +6,10 @@
   <meta name="robots" content="noindex">
   <meta name="theme-color" content="#0a4e4b">
   <title>Prodotti · Albino</title>
-  <link rel="icon" href="LOGO.png">
-  <link rel="stylesheet" href="css/base.css?v=5">
-  <link rel="stylesheet" href="css/prodotti.css?v=2">
+  <link rel="icon" href="LOGO.png?v=2">
+  <link rel="apple-touch-icon" href="LOGO.png?v=2">
+  <link rel="stylesheet" href="css/base.css?v=6">
+  <link rel="stylesheet" href="css/prodotti.css?v=8">
 </head>
 <body data-pagina="prodotti">
   <header class="barra">
@@ -26,7 +27,7 @@
       </div>
       <div class="filtri">
         <label>Cerca
-          <input id="cerca" type="search" placeholder="Codice, descrizione, categoria, serie, fornitore">
+          <input id="cerca" type="search" placeholder="Codice, descrizione, marca, categoria, serie, fornitore">
         </label>
       </div>
     </div>
@@ -38,11 +39,17 @@
             <tr>
               <th>Codice</th>
               <th>Descrizione</th>
+              <th>Marca</th>
               <th>Categoria</th>
               <th>Serie</th>
               <th>Anno</th>
               <th>Fornitore</th>
               <th>Prezzo</th>
+              <th>Prezzo applicato</th>
+              <th>Sconto</th>
+              <th>Sconto 1</th>
+              <th>Sconto 2</th>
+              <th>Importo</th>
               <th></th>
             </tr>
           </thead>
@@ -58,9 +65,14 @@
       <label>Fornitore
         <select name="fornitore_id" required></select>
       </label>
-      <label>Codice
-        <input name="codice" maxlength="80">
-      </label>
+      <div class="gruppo-stretto">
+        <label>Codice
+          <input name="codice" maxlength="80">
+        </label>
+        <label>Marca
+          <input name="marca" maxlength="80">
+        </label>
+      </div>
       <div class="gruppo-stretto">
         <label>Categoria
           <select id="categoria-scelta"></select>
@@ -86,18 +98,36 @@
             <option value="corpo">corpo</option>
           </select>
         </label>
-        <label>Prezzo di listino €
-          <input name="prezzo" type="number" min="0" step="0.01" value="0" required>
-        </label>
-      </div>
-      <div class="gruppo-stretto">
-        <label>Maggiorazione %
-          <input name="maggiorazione" type="number" min="0" step="0.01" value="0" required>
-        </label>
         <label>Giacenza minima
           <input name="giacenza_minima" type="number" min="0" step="1" value="5" required>
         </label>
       </div>
+      <label>Prezzo di listino €
+        <input name="prezzo" type="number" min="0" step="0.01" value="0" required>
+      </label>
+      <div class="gruppo-tre">
+        <label>Sconto %
+          <input name="sconto" type="number" min="0" max="100" step="0.01" value="0" required>
+        </label>
+        <label>Sconto 1 %
+          <input name="sconto_1" type="number" min="0" max="100" step="0.01" value="0" required>
+        </label>
+        <label>Sconto 2 %
+          <input name="sconto_2" type="number" min="0" max="100" step="0.01" value="0" required>
+        </label>
+      </div>
+      <div class="gruppo-tre">
+        <label>Importo €
+          <input id="importo" class="calcolato" type="text" readonly tabindex="-1">
+        </label>
+        <label>Maggiorazione %
+          <input name="maggiorazione" type="number" min="0" step="0.01" value="0" required>
+        </label>
+        <label>Prezzo applicato €
+          <input id="prezzo-applicato" class="calcolato" type="text" readonly tabindex="-1">
+        </label>
+      </div>
+      <p class="importo-nota">L'importo è il prezzo meno gli sconti, uno dopo l'altro. Il prezzo applicato è l'importo più la maggiorazione.</p>
       <label>Note
         <textarea name="note" maxlength="2000"></textarea>
       </label>
@@ -112,6 +142,6 @@
       </div>
     </form>
   </dialog>
-  <script type="module" src="js/prodotti.js"></script>
+  <script type="module" src="js/prodotti.js?v=7"></script>
 </body>
 </html>

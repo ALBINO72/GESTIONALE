@@ -1,8 +1,13 @@
 // Catalogo prodotti a tutto schermo. Il prezzo salvato qui è il listino.
 import {
-  avviso, bottone, cellaFiltro, cercaCon, chiedi, collegaCategoria, contesto, controlla, entra, euro, invioNonChiude, leggiAnno, parametro,
+  avviso, cellaFiltro, cercaCon, chiedi, collegaCategoria, contesto, controlla, entra, euro, importoScontato, invioNonChiude, leggiAnno, leggiPercentuale, parametro, prezzoApplicato,
   riempiCategorie, riempiSelect, rigaVuota, spiegaErrore, supabase, uno, vuoto
-} from "./comune.js"
+} from "./comune.js?v=11"
+
+const ICONA = {
+  modifica: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16.5V20h3.5L19 8.5 15.5 5 4 16.5zM16 4.5l3.5 3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>`,
+  elimina: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V5h6v2M7 7l1 13h8l1-13M10 11v6M14 11v6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`
+}
 
 const sessione = await entra()
 if (sessione) {
@@ -35,6 +40,9 @@ if (sessione) {
     aggiornaContesto()
     disegna(filtra(cerca.value))
   })
+  for (const campo of [form.prezzo, form.maggiorazione, form.sconto, form.sconto_1, form.sconto_2]) {
+    campo.addEventListener("input", aggiornaConti)
+  }
   await prepara()
 
   async function prepara() {
@@ -93,13 +101,15 @@ if (sessione) {
     if (!ago) return elenco
     return elenco.filter((prodotto) => {
       const fornitore = uno(prodotto.fornitori)
-      return `${prodotto.codice || ""} ${prodotto.descrizione} ${prodotto.categoria || ""} ${prodotto.serie || ""} ${prodotto.anno ?? ""} ${fornitore?.nome || ""} ${euro(prodotto.prezzo)}`.toLowerCase().includes(ago)
+      const importo = euro(importoDi(prodotto))
+      const applicato = euro(applicatoDi(prodotto))
+      return `${prodotto.codice || ""} ${prodotto.descrizione} ${prodotto.marca || ""} ${prodotto.categoria || ""} ${prodotto.serie || ""} ${prodotto.anno ?? ""} ${fornitore?.nome || ""} ${euro(prodotto.prezzo)} ${percento(prodotto.sconto)} ${percento(prodotto.sconto_1)} ${percento(prodotto.sconto_2)} ${importo} ${applicato}`.toLowerCase().includes(ago)
     })
   }
 
   function disegna(righe) {
     if (!righe.length) {
-      rigaVuota(corpo, 8, elenco.length
+      rigaVuota(corpo, 14, elenco.length
         ? "Nessun prodotto corrisponde alla ricerca."
         : "Nessun prodotto ancora. Si aggiungono dal Magazzino.")
       return
@@ -114,6 +124,11 @@ if (sessione) {
       }
       const fornitore = uno(prodotto.fornitori)?.nome
       const prezzo = euro(prodotto.prezzo)
+      const sconto = percento(prodotto.sconto)
+      const sconto1 = percento(prodotto.sconto_1)
+      const sconto2 = percento(prodotto.sconto_2)
+      const importo = euro(importoDi(prodotto))
+      const applicato = euro(applicatoDi(prodotto))
       const descrizione = cellaFiltro(prodotto.descrizione, filtraTesto, attivo(prodotto.descrizione))
       if (!prodotto.attivo) {
         const spento = document.createElement("span")
@@ -124,17 +139,23 @@ if (sessione) {
       const azioni = document.createElement("td")
       azioni.className = "azioni-riga"
       azioni.append(
-        bottone("Modifica", () => compila(prodotto)),
-        bottone("Elimina", () => elimina(prodotto), "pericolo")
+        azioneIcona("Modifica", ICONA.modifica, () => compila(prodotto)),
+        azioneIcona("Elimina", ICONA.elimina, () => elimina(prodotto), "", "pericolo")
       )
       tr.append(
         cellaFiltro(prodotto.codice, filtraTesto, attivo(prodotto.codice)),
         descrizione,
+        cellaFiltro(prodotto.marca, filtraTesto, attivo(prodotto.marca)),
         cellaFiltro(prodotto.categoria, filtraTesto, attivo(prodotto.categoria)),
         cellaFiltro(prodotto.serie, filtraTesto, attivo(prodotto.serie)),
         cellaFiltro(prodotto.anno, filtraTesto, attivo(prodotto.anno)),
         cellaFiltro(fornitore, filtraTesto, attivo(fornitore)),
         cellaFiltro(prezzo, filtraTesto, attivo(prezzo)),
+        cellaFiltro(applicato, filtraTesto, attivo(applicato)),
+        cellaFiltro(sconto, filtraTesto, attivo(sconto)),
+        cellaFiltro(sconto1, filtraTesto, attivo(sconto1)),
+        cellaFiltro(sconto2, filtraTesto, attivo(sconto2)),
+        cellaFiltro(importo, filtraTesto, attivo(importo)),
         azioni
       )
       corpo.append(tr)
@@ -145,6 +166,7 @@ if (sessione) {
     campoId.value = prodotto.id
     form.fornitore_id.value = prodotto.fornitore_id
     form.codice.value = prodotto.codice || ""
+    form.marca.value = prodotto.marca || ""
     riempiCategorie(document.querySelector("#categoria-scelta"), schede, prodotto.categoria)
     categoria.mostra(prodotto.categoria)
     form.serie.value = prodotto.serie || ""
@@ -153,9 +175,13 @@ if (sessione) {
     form.unita_misura.value = prodotto.unita_misura || "pz"
     form.prezzo.value = Number(prodotto.prezzo || 0)
     form.maggiorazione.value = Number(prodotto.maggiorazione || 0)
+    form.sconto.value = Number(prodotto.sconto || 0)
+    form.sconto_1.value = Number(prodotto.sconto_1 || 0)
+    form.sconto_2.value = Number(prodotto.sconto_2 || 0)
     form.giacenza_minima.value = Number(prodotto.giacenza_minima ?? 5)
     form.note.value = prodotto.note || ""
     form.attivo.checked = Boolean(prodotto.attivo)
+    aggiornaConti()
     titoloForm.textContent = "Modifica prodotto"
     salvaBottone.textContent = "Aggiorna"
     avvisoModale("")
@@ -169,13 +195,28 @@ if (sessione) {
     form.attivo.checked = true
     form.prezzo.value = "0"
     form.maggiorazione.value = "0"
+    form.sconto.value = "0"
+    form.sconto_1.value = "0"
+    form.sconto_2.value = "0"
     form.giacenza_minima.value = "5"
+    aggiornaConti()
     if (filtroFornitore) form.fornitore_id.value = filtroFornitore
     categoria.aggiorna()
     titoloForm.textContent = "Nuovo prodotto"
     salvaBottone.textContent = "Salva"
     salvaBottone.disabled = !puoSalvare
     avvisoModale("")
+  }
+
+  function aggiornaConti() {
+    const importo = importoScontato(
+      form.prezzo.value,
+      form.sconto.value,
+      form.sconto_1.value,
+      form.sconto_2.value
+    )
+    document.querySelector("#importo").value = euro(importo)
+    document.querySelector("#prezzo-applicato").value = euro(prezzoApplicato(importo, form.maggiorazione.value))
   }
 
   function avvisoModale(testo, tipo = "errore") {
@@ -201,9 +242,15 @@ if (sessione) {
       avvisoModale("L'anno va lasciato vuoto, oppure è un numero fra 1900 e 2100.")
       return
     }
+    const sconti = leggiSconti(form)
+    if (!sconti) {
+      avvisoModale("Gli sconti sono percentuali da 0 a 100.")
+      return
+    }
     const dati = {
       fornitore_id: form.fornitore_id.value,
       codice: vuoto(form.codice.value),
+      marca: vuoto(form.marca.value),
       categoria: categoria.leggi(),
       serie: vuoto(form.serie.value),
       anno,
@@ -211,6 +258,9 @@ if (sessione) {
       unita_misura: form.unita_misura.value,
       prezzo: Number(form.prezzo.value || 0),
       maggiorazione: Number(form.maggiorazione.value || 0),
+      sconto: sconti.sconto,
+      sconto_1: sconti.sconto_1,
+      sconto_2: sconti.sconto_2,
       giacenza_minima: Number(form.giacenza_minima.value || 0),
       note: vuoto(form.note.value),
       attivo: form.attivo.checked
@@ -238,4 +288,42 @@ if (sessione) {
       avviso(spiegaErrore(errore), "errore")
     }
   }
+
+  function azioneIcona(etichetta, svg, alClick, href = "", classe = "secondario") {
+    const elemento = href ? document.createElement("a") : document.createElement("button")
+    if (href) {
+      elemento.href = href
+      elemento.className = `bottone ${classe}`.trim()
+    } else {
+      elemento.type = "button"
+      elemento.className = classe
+      elemento.addEventListener("click", alClick)
+    }
+    elemento.title = etichetta
+    elemento.dataset.tooltip = etichetta
+    elemento.classList.add("con-tooltip")
+    elemento.setAttribute("aria-label", etichetta)
+    elemento.innerHTML = svg
+    return elemento
+  }
+}
+
+function importoDi(prodotto) {
+  return importoScontato(prodotto.prezzo, prodotto.sconto, prodotto.sconto_1, prodotto.sconto_2)
+}
+
+function applicatoDi(prodotto) {
+  return prezzoApplicato(importoDi(prodotto), prodotto.maggiorazione)
+}
+
+function percento(valore) {
+  return `${new Intl.NumberFormat("it-IT", { maximumFractionDigits: 2 }).format(Number(valore) || 0)}%`
+}
+
+function leggiSconti(form) {
+  const sconto = leggiPercentuale(form.sconto.value)
+  const sconto1 = leggiPercentuale(form.sconto_1.value)
+  const sconto2 = leggiPercentuale(form.sconto_2.value)
+  if (sconto === undefined || sconto1 === undefined || sconto2 === undefined) return null
+  return { sconto, sconto_1: sconto1, sconto_2: sconto2 }
 }

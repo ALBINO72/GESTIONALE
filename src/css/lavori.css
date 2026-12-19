@@ -152,3 +152,56 @@ dialog.modale form {
     justify-self: start;
   }
 }
+
+td.azioni-riga {
+  flex-wrap: nowrap;
+  gap: 6px;
+}
+
+td.azioni-riga button,
+td.azioni-riga .bottone {
+  width: 40px;
+  min-width: 40px;
+  height: 40px;
+  min-height: 40px;
+  padding: 0;
+  border-radius: 12px;
+  box-shadow: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+td.azioni-riga svg {
+  width: 18px;
+  height: 18px;
+  display: block;
+}
+
+.con-tooltip {
+  position: relative;
+}
+
+.con-tooltip::after {
+  content: attr(data-tooltip);
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 6px);
+  padding: 4px 8px;
+  border-radius: 8px;
+  background: #1b2830;
+  color: white;
+  font-size: 0.75rem;
+  font-weight: 650;
+  letter-spacing: 0;
+  text-transform: none;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  z-index: 5;
+}
+
+.con-tooltip:hover::after,
+.con-tooltip:focus-visible::after {
+  opacity: 1;
+}

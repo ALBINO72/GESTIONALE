@@ -1,10 +1,11 @@
 // Pagina Clienti: elenco a tutto schermo. I nuovi clienti si creano da Lavori.
 import {
-  avviso, bottone, cella, cellaFiltro, cercaCon, chiedi, collegamento, contesto, controlla, entra, indirizzo,
+  avviso, cella, cellaFiltro, cercaCon, chiedi, contesto, controlla, entra, indirizzo,
   invioNonChiude, parametro, rigaVuota, spiegaErrore, supabase, vuoto
-} from "./comune.js"
+} from "./comune.js?v=11"
 
 const ICONA = {
+  visualizza: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/></svg>`,
   modifica: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16.5V20h3.5L19 8.5 15.5 5 4 16.5zM16 4.5l3.5 3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>`,
   cantieri: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V9l8-5 8 5v11M9 20v-6h6v6" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>`,
   preventivi: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l5 5v13a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM14 3v6h6M8 13h8M8 17h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>`,
@@ -28,6 +29,7 @@ if (sessione) {
   let elenco = []
 
   document.querySelector("#chiudi").addEventListener("click", () => modale.close())
+  document.querySelector("#chiudi-scheda").addEventListener("click", () => scheda.close())
   // Il clic chiude solo se parte e finisce sul velo grigio.
   // Un clic sul nome (o un suggerimento del browser sopra il riquadro) non chiude.
   let premutoFuori = false
@@ -126,10 +128,11 @@ if (sessione) {
       const azioni = document.createElement("td")
       azioni.className = "azioni-riga"
       azioni.append(
-        bottone("Modifica", () => compila(cliente)),
-        collegamento("Cantieri", `cantieri.html?cliente=${cliente.id}#cliente=${cliente.id}`),
-        collegamento("Preventivi", indirizzo("offerte.html", { cliente: cliente.id })),
-        bottone("Elimina", () => elimina(cliente), "pericolo")
+        azioneIcona("Visualizza", ICONA.visualizza, () => visualizza(cliente)),
+        azioneIcona("Modifica", ICONA.modifica, () => compila(cliente)),
+        azioneIcona("Cantieri", ICONA.cantieri, null, `cantieri.html?cliente=${cliente.id}#cliente=${cliente.id}`),
+        azioneIcona("Preventivi", ICONA.preventivi, null, indirizzo("offerte.html", { cliente: cliente.id })),
+        azioneIcona("Elimina", ICONA.elimina, () => elimina(cliente), "", "pericolo")
       )
       const filtraTesto = cercaCon(cerca)
       const attivo = (testo) => cerca.value.trim() === String(testo ?? "").trim() && String(testo ?? "").trim() !== ""
@@ -212,6 +215,8 @@ if (sessione) {
       elemento.addEventListener("click", alClick)
     }
     elemento.title = etichetta
+    elemento.dataset.tooltip = etichetta
+    elemento.classList.add("con-tooltip")
     elemento.setAttribute("aria-label", etichetta)
     elemento.innerHTML = svg
     return elemento

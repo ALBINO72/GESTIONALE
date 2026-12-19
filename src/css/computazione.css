@@ -160,7 +160,13 @@ dialog .modulo {
 }
 
 #modulo-riga .gruppo-numeri {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: 0.8fr 0.9fr 1fr 0.8fr 1fr;
+}
+
+#modulo-riga input.calcolato {
+  background: #e7f3f1;
+  color: var(--acqua-scura);
+  font-weight: 700;
 }
 
 #modulo-riga .scelta-corpo {
@@ -187,6 +193,166 @@ dialog .modulo {
   margin: 0;
 }
 
+#modale-acquisto {
+  width: min(720px, calc(100% - 24px));
+}
+
+#modale-acquisto form,
+#modale-offerta form {
+  max-height: calc(100vh - 48px);
+  overflow: auto;
+}
+
+#modale-offerta form {
+  padding: 20px;
+}
+
+#etichetta-da-acquistare {
+  width: fit-content;
+  margin: 0;
+}
+
+.pill.acquistare { background: #e7f3f8; color: #0d5c7a; }
+
+#modulo-offerta .gruppo-tre {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 12px;
+}
+
+#offerta-vista p {
+  margin: 0;
+}
+
+#offerta-elenco-precedenti {
+  display: grid;
+  gap: 10px;
+}
+
+.offerta-precedente {
+  display: grid;
+  gap: 6px;
+  padding: 12px;
+  border: 1px solid var(--linea);
+  border-radius: 12px;
+  background: rgba(14, 107, 103, 0.04);
+}
+
+.offerta-precedente p {
+  margin: 0;
+}
+
+.offerta-carico.ancora {
+  color: var(--ok);
+  font-weight: 700;
+}
+
+.offerta-carico.finito {
+  color: var(--muted);
+}
+
+#modulo-acquisto .pagamento {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 12px;
+  border: 1px solid var(--linea);
+  border-radius: 12px;
+  background: rgba(14, 107, 103, 0.05);
+}
+
+#modulo-acquisto .pagamento legend {
+  padding: 0 6px;
+  font-weight: 700;
+  color: var(--acqua-scura);
+}
+
+#modulo-acquisto .scelta-pagamento {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+}
+
+#modulo-acquisto .scelta-pagamento label {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  width: auto;
+}
+
+#modulo-acquisto .scelta-pagamento input {
+  width: auto;
+  min-height: 0;
+}
+
+#modulo-acquisto .avviso-giorni {
+  max-width: 180px;
+}
+
+#modulo-acquisto .conto-totale {
+  margin: 0;
+}
+
+#modulo-acquisto .elenco-rate {
+  display: grid;
+  gap: 8px;
+}
+
+#modulo-acquisto .riga-rata {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  gap: 8px;
+  align-items: end;
+}
+
+#modulo-acquisto .conto-totale .scarto {
+  color: var(--errore);
+}
+
+#modale-acquisto-prodotto {
+  width: min(640px, calc(100% - 24px));
+}
+
+#acq-scheda {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.scheda-acquisto {
+  display: grid;
+  grid-template-columns: 1fr 1fr 0.7fr;
+  gap: 12px;
+}
+
+#modulo-acquisto .gruppo-tre,
+#modulo-acquisto-prodotto .gruppo-tre {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 12px;
+}
+
+#modulo-acquisto .gruppo-acquisto {
+  display: grid;
+  grid-template-columns: 1.1fr 0.7fr 1fr 0.9fr;
+  gap: 12px;
+}
+
+#modulo-acquisto input.calcolato,
+#modulo-acquisto-prodotto input.calcolato {
+  background: #e7f3f1;
+  color: var(--acqua-scura);
+  font-weight: 700;
+}
+
+.importo-nota,
+.fornitore-scelto {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
 @media (max-width: 860px) {
   .azioni-barra {
     grid-column: 2;
@@ -194,7 +360,13 @@ dialog .modulo {
   }
 
   #modulo-riga .gruppo-stretto,
-  #modulo-riga .gruppo-numeri {
+  #modulo-riga .gruppo-numeri,
+  .scheda-acquisto,
+  #modulo-acquisto .gruppo-tre,
+  #modulo-acquisto-prodotto .gruppo-tre,
+  #modulo-acquisto .gruppo-acquisto,
+  #modulo-acquisto .riga-rata,
+  #modulo-offerta .gruppo-tre {
     grid-template-columns: 1fr;
   }
 }

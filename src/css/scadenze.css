@@ -1,0 +1,291 @@
+/* Elenco delle scadenze di pagamento, dalla più vicina alla più lontana. */
+
+body[data-pagina="scadenze"] {
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+body[data-pagina="scadenze"] main {
+  width: min(1400px, calc(100% - 32px));
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  margin-bottom: 16px;
+  gap: 12px;
+}
+
+.testata {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.testata label {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  width: auto;
+  white-space: nowrap;
+}
+
+.testata label input {
+  width: min(280px, 100%);
+}
+
+.occhiello {
+  margin: 4px 0 0;
+  color: var(--muted);
+}
+
+.riga-filtri {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 16px;
+}
+
+.filtri-stato {
+  display: flex;
+  flex-wrap: wrap;
+  width: fit-content;
+}
+
+.cumulativo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px 16px;
+  margin-left: auto;
+}
+
+.cumulativo .casella {
+  white-space: nowrap;
+}
+
+.cumulativo[hidden] {
+  display: none;
+}
+
+.gruppo-fattura {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.scegli-riga {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.scegli-riga input {
+  width: auto;
+  min-height: 0;
+  margin-top: 4px;
+}
+
+@media (max-width: 700px) {
+  .gruppo-fattura { grid-template-columns: 1fr; }
+}
+
+.filtri-stato button {
+  min-height: 40px;
+  background: #e7eeed;
+  color: var(--inchiostro);
+  border-radius: 0;
+}
+
+.filtri-stato button:first-child {
+  border-radius: 10px 0 0 10px;
+}
+
+.filtri-stato button:last-child {
+  border-radius: 0 10px 10px 0;
+}
+
+.filtri-stato button.attivo {
+  background: var(--acqua);
+  color: white;
+}
+
+.elenco {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.elenco .tabella-wrap {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+.elenco td.azioni-riga {
+  flex-wrap: nowrap;
+}
+
+.elenco .azioni-riga button {
+  width: 40px;
+  min-width: 40px;
+  height: 40px;
+  min-height: 40px;
+  padding: 0;
+  border-radius: 12px;
+  box-shadow: none;
+}
+
+.elenco .azioni-riga svg {
+  width: 18px;
+  height: 18px;
+  display: block;
+}
+
+.con-tooltip {
+  position: relative;
+}
+
+.con-tooltip::after {
+  content: attr(data-tooltip);
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  padding: 4px 8px;
+  border-radius: 8px;
+  background: #1b2830;
+  color: white;
+  font-size: 0.75rem;
+  font-weight: 650;
+  letter-spacing: 0;
+  text-transform: none;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  z-index: 5;
+}
+
+.con-tooltip:hover::after,
+.con-tooltip:focus-visible::after {
+  opacity: 1;
+}
+
+.pill.aperta { background: #fff6e8; color: #8a4b12; }
+.pill.ritardo { background: #fdecec; color: var(--errore); }
+.pill.saldata { background: #e5f4ea; color: var(--ok); }
+.pill.acquistare { background: #e7f3f8; color: #0d5c7a; }
+
+tr.ritardo td:first-child {
+  font-weight: 700;
+  color: var(--errore);
+}
+
+#modale-pagamento {
+  width: min(560px, calc(100vw - 32px));
+}
+
+#modale-pagamento form {
+  padding: 20px;
+}
+
+.importo-nota {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.pagamento {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 12px;
+  border: 1px solid var(--linea);
+  border-radius: 12px;
+  background: rgba(14, 107, 103, 0.05);
+}
+
+.pagamento legend {
+  padding: 0 6px;
+  font-weight: 700;
+  color: var(--acqua-scura);
+}
+
+.scelta-pagamento {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+}
+
+.scelta-pagamento label {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  width: auto;
+}
+
+.scelta-pagamento input {
+  width: auto;
+  min-height: 0;
+}
+
+.avviso-giorni {
+  max-width: 180px;
+}
+
+.conto-totale {
+  margin: 0;
+}
+
+.riga-unica {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px 16px;
+  align-items: center;
+}
+
+.giorni-pagamento {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.giorni-pagamento input {
+  width: 76px;
+}
+
+.elenco-rate {
+  display: grid;
+  gap: 8px;
+}
+
+.riga-rata {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  gap: 8px;
+  align-items: end;
+}
+
+.riga-rata.con-giorni {
+  grid-template-columns: minmax(0, 1fr) 78px minmax(0, 1fr) auto;
+}
+
+.conto-totale .scarto {
+  color: var(--errore);
+}
+
+@media (max-width: 860px) {
+  .riga-rata,
+  .riga-rata.con-giorni,
+  .riga-unica { grid-template-columns: 1fr; }
+}

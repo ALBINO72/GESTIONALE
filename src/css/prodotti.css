@@ -90,8 +90,32 @@ body[data-pagina="prodotti"] main {
   overflow: auto;
 }
 
+.elenco th:nth-child(9),
+.elenco td:nth-child(9) {
+  white-space: nowrap;
+  font-weight: 700;
+}
+
+.gruppo-tre {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 12px;
+}
+
+input.calcolato {
+  background: #e7f3f1;
+  color: var(--acqua-scura);
+  font-weight: 700;
+}
+
+.importo-nota {
+  margin: -4px 0 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
 #modale {
-  width: min(560px, calc(100% - 24px));
+  width: min(640px, calc(100% - 24px));
   border: 0;
   border-radius: 16px;
   padding: 0;
@@ -108,5 +132,62 @@ body[data-pagina="prodotti"] main {
   padding: 20px;
   max-height: calc(100vh - 48px);
   overflow: auto;
+}
+
+@media (max-width: 860px) {
+  .gruppo-tre { grid-template-columns: 1fr; }
+}
+
+td.azioni-riga {
+  flex-wrap: nowrap;
+  gap: 6px;
+}
+
+td.azioni-riga button,
+td.azioni-riga .bottone {
+  width: 40px;
+  min-width: 40px;
+  height: 40px;
+  min-height: 40px;
+  padding: 0;
+  border-radius: 12px;
+  box-shadow: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+td.azioni-riga svg {
+  width: 18px;
+  height: 18px;
+  display: block;
+}
+
+.con-tooltip {
+  position: relative;
+}
+
+.con-tooltip::after {
+  content: attr(data-tooltip);
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 6px);
+  padding: 4px 8px;
+  border-radius: 8px;
+  background: #1b2830;
+  color: white;
+  font-size: 0.75rem;
+  font-weight: 650;
+  letter-spacing: 0;
+  text-transform: none;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  z-index: 5;
+}
+
+.con-tooltip:hover::after,
+.con-tooltip:focus-visible::after {
+  opacity: 1;
 }
 

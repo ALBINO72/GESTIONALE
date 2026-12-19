@@ -37,13 +37,164 @@ body[data-pagina="acquisti"] main {
   width: min(280px, 100%);
 }
 
+.titolo-blocco {
+  margin: 4px 0 0;
+  font-size: 1.15rem;
+}
+
+.blocco-acquistare,
 .elenco {
-  flex: 1;
+  flex: 1 1 0;
   min-height: 0;
   display: flex;
   flex-direction: column;
 }
 
+.blocco-acquistare .occhiello {
+  margin: 0 0 8px;
+}
+
+.gruppo-computazione td {
+  background: #e8eef6;
+  color: #2c4a6e;
+  font-weight: 600;
+}
+
+.gruppo-computazione .pill {
+  margin-left: 8px;
+  font-weight: 600;
+}
+
+.cumulativo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+  margin-bottom: 8px;
+}
+
+.gruppo-fattura {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.scegli-riga {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.scegli-riga input {
+  width: auto;
+  min-height: 0;
+  margin-top: 4px;
+}
+
+#modale-pagamento {
+  width: min(560px, calc(100vw - 32px));
+}
+
+#modale-pagamento form {
+  padding: 20px;
+}
+
+.importo-nota {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.pagamento {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 12px;
+  border: 1px solid var(--linea);
+  border-radius: 12px;
+  background: rgba(14, 107, 103, 0.05);
+}
+
+.pagamento legend {
+  padding: 0 6px;
+  font-weight: 700;
+  color: var(--acqua-scura);
+}
+
+.scelta-pagamento {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+}
+
+.scelta-pagamento label {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  width: auto;
+}
+
+.scelta-pagamento input {
+  width: auto;
+  min-height: 0;
+}
+
+.avviso-giorni {
+  max-width: 180px;
+}
+
+.conto-totale {
+  margin: 0;
+}
+
+.riga-unica {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px 16px;
+  align-items: center;
+}
+
+.giorni-pagamento {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.giorni-pagamento input {
+  width: 76px;
+}
+
+.elenco-rate {
+  display: grid;
+  gap: 8px;
+}
+
+.riga-rata {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  gap: 8px;
+  align-items: end;
+}
+
+.riga-rata.con-giorni {
+  grid-template-columns: minmax(0, 1fr) 78px minmax(0, 1fr) auto;
+}
+
+.conto-totale .scarto {
+  color: var(--errore);
+}
+
+@media (max-width: 860px) {
+  .riga-rata,
+  .riga-rata.con-giorni,
+  .riga-unica { grid-template-columns: 1fr; }
+}
+
+.blocco-acquistare .tabella-wrap,
 .elenco .tabella-wrap {
   flex: 1;
   min-height: 0;

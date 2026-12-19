@@ -1,17 +1,23 @@
-// Elenco di tutte le offerte, dalla più recente.
+// Elenco di tutti i preventivi, bozze comprese, dalla più recente.
 // Nuovo apre il modale: cliente, cantiere, unità e lavoro, poi la computazione.
 import {
-  agganciaFiltro, avviso, cellaFiltro, cercaCon, collegamento, conRitorno, contesto, controlla, dataIt, entra, euro, indirizzo, invioNonChiude, numeroOfferta, offertaAccettata, oggi, parametro, riempiSelect, sceltaCon,
-  pillola, rigaVuota, spiegaErrore, STATI_OFFERTA, supabase, uno, vuoto
-} from "./comune.js"
+  agganciaFiltro, avviso, cellaFiltro, cercaCon, conRitorno, contesto, controlla, dataIt, entra, euro, indirizzo, invioNonChiude, numeroOfferta, offertaAccettata, oggi, parametro, riempiSelect, sceltaCon,
+  pillola, rigaVuota, spiegaErrore, STATI_OFFERTA, statoPreventivo, supabase, uno, vuoto
+} from "./comune.js?v=11"
 import { nuovaComputazione } from "./flusso.js"
 import { totali } from "./totali.js"
+
+const ICONA = {
+  apri: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/></svg>`,
+  modifica: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16.5V20h3.5L19 8.5 15.5 5 4 16.5zM16 4.5l3.5 3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>`
+}
 
 const sessione = await entra()
 if (sessione) {
   const filtro = document.querySelector("#filtro")
   const cerca = document.querySelector("#cerca")
   const corpo = document.querySelector("#righe")
+  let extraPerOfferta = new Map()
   const filtroCliente = parametro("cliente")
   const form = document.querySelector("#modulo")
   const modale = document.querySelector("#modale")
@@ -80,18 +86,28 @@ if (sessione) {
   form.lavoro_id.addEventListener("change", mostraOffertaAccettata)
   if (parametro("stato")) filtro.value = parametro("stato")
   if (parametro("salvata") === "1") avviso("Preventivo salvato in archivio.")
-  await prepara()
+  // Le liste servono solo al pulsante Nuovo: la tabella non deve aspettarle.
+  const listePronte = preparaListe()
+  if (filtroCliente) mostraTitoloCliente()
+  await carica()
 
-  async function prepara() {
+  async function preparaListe() {
     try {
-      clienti = controlla(await supabase.from("clienti").select("id, nome").order("nome")) || []
-      cantieri = controlla(await supabase.from("cantieri").select("id, nome, cliente_id").order("nome")) || []
-      unita = controlla(await supabase.from("unita").select("id, nome, cantiere_id").order("nome")) || []
-      lavori = controlla(await supabase.from("lavori").select("id, titolo, unita_id").order("titolo")) || []
-      const accettate = controlla(await supabase.from("offerte").select(`
-        id, numero, revisione, stato,
-        computazioni!inner (lavoro_id)
-      `).in("stato", ["accettata", "accettata_revisione"])) || []
+      const [rispostaClienti, rispostaCantieri, rispostaUnita, rispostaLavori, rispostaAccettate] = await Promise.all([
+        supabase.from("clienti").select("id, nome").order("nome"),
+        supabase.from("cantieri").select("id, nome, cliente_id").order("nome"),
+        supabase.from("unita").select("id, nome, cantiere_id").order("nome"),
+        supabase.from("lavori").select("id, titolo, unita_id").order("titolo"),
+        supabase.from("offerte").select(`
+          id, numero, revisione, stato,
+          computazioni!inner (lavoro_id)
+        `).in("stato", ["accettata", "accettata_revisione"])
+      ])
+      clienti = controlla(rispostaClienti) || []
+      cantieri = controlla(rispostaCantieri) || []
+      unita = controlla(rispostaUnita) || []
+      lavori = controlla(rispostaLavori) || []
+      const accettate = controlla(rispostaAccettate) || []
       accettatePerLavoro = new Map()
       for (const offerta of accettate) {
         const lavoroId = uno(offerta.computazioni)?.lavoro_id
@@ -102,24 +118,25 @@ if (sessione) {
     } catch (errore) {
       avviso(spiegaErrore(errore), "errore")
     }
-    if (filtroCliente) {
-      try {
-        const cliente = controlla(await supabase.from("clienti").select("nome").eq("id", filtroCliente).maybeSingle())
-        const titolo = document.querySelector("h1")
-        titolo.textContent = cliente ? `Preventivi di ${cliente.nome}` : "Preventivi del cliente"
-        document.title = `${titolo.textContent} · Albino`
-        contesto("Solo i preventivi di questo cliente", "offerte.html")
-      } catch (errore) {
-        avviso(spiegaErrore(errore), "errore")
-      }
+  }
+
+  async function mostraTitoloCliente() {
+    try {
+      const cliente = controlla(await supabase.from("clienti").select("nome").eq("id", filtroCliente).maybeSingle())
+      const titolo = document.querySelector("h1")
+      titolo.textContent = cliente ? `Preventivi di ${cliente.nome}` : "Preventivi del cliente"
+      document.title = `${titolo.textContent} · Albino`
+      contesto("Solo i preventivi di questo cliente", "offerte.html")
+    } catch (errore) {
+      avviso(spiegaErrore(errore), "errore")
     }
-    await carica()
   }
 
   async function carica() {
     try {
       let query = supabase.from("offerte").select(`
         id, numero, revisione, data, stato, iva_percentuale,
+        fatture (stato),
         computazioni!inner (
           computazione_righe (quantita, prezzo_unitario),
           lavori!inner (
@@ -135,24 +152,78 @@ if (sessione) {
         )
       `).order("numero", { ascending: false }).order("revisione", { ascending: false })
       if (filtroCliente) query = query.eq("computazioni.lavori.unita.cantieri.cliente_id", filtroCliente)
-      elenco = controlla(await query) || []
+      let queryBozze = supabase.from("computazioni").select(`
+        id, titolo, revisione, stato, iva_percentuale, creato_il,
+        computazione_righe (quantita, prezzo_unitario),
+        lavori!inner (
+          titolo,
+          unita!inner (
+            cantieri!inner (
+              nome,
+              cliente_id,
+              clienti (nome)
+            )
+          )
+        )
+      `).eq("stato", "bozza").order("creato_il", { ascending: false })
+      if (filtroCliente) queryBozze = queryBozze.eq("lavori.unita.cantieri.cliente_id", filtroCliente)
+      const [rispostaEmesse, rispostaBozze] = await Promise.all([query, queryBozze])
+      const emesse = controlla(rispostaEmesse) || []
+      const bozze = (controlla(rispostaBozze) || []).map((computazione) => ({
+        id: computazione.id,
+        bozza: true,
+        titolo: computazione.titolo,
+        numero: null,
+        revisione: computazione.revisione,
+        data: computazione.creato_il,
+        stato: "bozza",
+        iva_percentuale: computazione.iva_percentuale,
+        computazioni: {
+          computazione_righe: computazione.computazione_righe,
+          lavori: computazione.lavori
+        }
+      }))
+      elenco = [...bozze, ...emesse]
+      await caricaExtraElenco(emesse.map((offerta) => offerta.id))
       disegna()
     } catch (errore) {
       avviso(spiegaErrore(errore), "errore")
     }
   }
 
+  async function caricaExtraElenco(ids) {
+    extraPerOfferta = new Map()
+    if (!ids.length) return
+    const risposta = await supabase.from("offerta_extra").select("offerta_id, quantita, prezzo_unitario").in("offerta_id", ids)
+    if (risposta.error) return
+    for (const riga of risposta.data || []) {
+      const lista = extraPerOfferta.get(riga.offerta_id) || []
+      lista.push(riga)
+      extraPerOfferta.set(riga.offerta_id, lista)
+    }
+  }
+
+  function totaleOfferta(offerta) {
+    const righe = [
+      ...(uno(offerta.computazioni)?.computazione_righe || []),
+      ...(extraPerOfferta.get(offerta.id) || [])
+    ]
+    return totali(righe, 0).totale
+  }
+
   function disegna() {
     const testoCerca = cerca.value.trim().toLowerCase()
     const righe = elenco.filter((offerta) => {
+      const stato = statoPreventivo(offerta)
       if (filtro.value === "accettate") {
-        if (!offertaAccettata(offerta.stato)) return false
-      } else if (filtro.value && offerta.stato !== filtro.value) {
+        if (!offertaAccettata(stato)) return false
+      } else if (filtro.value && stato !== filtro.value) {
         return false
       }
       if (!testoCerca) return true
       const pezzi = pezziOfferta(offerta)
-      const insieme = [numeroOfferta(offerta.numero, offerta.revisione), dataIt(offerta.data), pezzi.cantiere, pezzi.cliente, pezzi.lavoro, euro(totali(uno(offerta.computazioni)?.computazione_righe || [], offerta.iva_percentuale).totale)].join(" ").toLowerCase()
+      const nome = offerta.bozza ? `${etichettaBozza(offerta)} bozza` : numeroOfferta(offerta.numero, offerta.revisione)
+      const insieme = [nome, dataIt(offerta.data), pezzi.cantiere, pezzi.cliente, pezzi.lavoro, euro(totaleOfferta(offerta))].join(" ").toLowerCase()
       return insieme.includes(testoCerca)
     })
     if (!righe.length) {
@@ -169,23 +240,25 @@ if (sessione) {
     corpo.replaceChildren()
     for (const offerta of righe) {
       const pezzi = pezziOfferta(offerta)
-      const computazione = uno(offerta.computazioni)
-      const conto = totali(computazione?.computazione_righe || [], offerta.iva_percentuale)
+      const conto = { totale: totaleOfferta(offerta) }
       const tr = document.createElement("tr")
       const filtraTesto = cercaCon(cerca)
       const attivo = (testo) => {
         const valore = String(testo ?? "").trim()
         return valore !== "" && cerca.value.trim() === valore
       }
-      const numero = numeroOfferta(offerta.numero, offerta.revisione)
+      const numero = offerta.bozza ? etichettaBozza(offerta) : numeroOfferta(offerta.numero, offerta.revisione)
       const data = dataIt(offerta.data)
       const totale = euro(conto.totale)
+      const statoVisibile = statoPreventivo(offerta)
       const stato = document.createElement("td")
-      stato.append(pillola(offerta.stato, STATI_OFFERTA))
-      agganciaFiltro(stato, sceltaCon(filtro, offerta.stato), filtro.value === offerta.stato)
+      stato.append(pillola(statoVisibile, { ...STATI_OFFERTA, bozza: "Bozza" }))
+      agganciaFiltro(stato, sceltaCon(filtro, statoVisibile), filtro.value === statoVisibile)
       const azioni = document.createElement("td")
       azioni.className = "azioni-riga"
-      azioni.append(collegamento("Apri", conRitorno("offerta.html", { id: offerta.id }), ""))
+      azioni.append(offerta.bozza
+        ? azioneIcona("Modifica", ICONA.modifica, conRitorno("computazione.html", { id: offerta.id }))
+        : azioneIcona("Apri", ICONA.apri, conRitorno("offerta.html", { id: offerta.id })))
       tr.append(
         cellaFiltro(numero, filtraTesto, attivo(numero)),
         cellaFiltro(data, filtraTesto, attivo(data)),
@@ -198,6 +271,22 @@ if (sessione) {
       )
       corpo.append(tr)
     }
+  }
+
+  function azioneIcona(etichetta, svg, href) {
+    const elemento = document.createElement("a")
+    elemento.href = href
+    elemento.className = "bottone secondario con-tooltip"
+    elemento.title = etichetta
+    elemento.dataset.tooltip = etichetta
+    elemento.setAttribute("aria-label", etichetta)
+    elemento.innerHTML = svg
+    return elemento
+  }
+
+  function etichettaBozza(offerta) {
+    const titolo = offerta.titolo || "Bozza"
+    return Number(offerta.revisione) > 0 ? `${titolo} (n. ${offerta.revisione})` : titolo
   }
 
   function pezziOfferta(offerta) {
@@ -262,7 +351,8 @@ if (sessione) {
     link.textContent = `Vedi ${numeroOfferta(offerta.numero, offerta.revisione)}`
   }
 
-  function apriNuovo() {
+  async function apriNuovo() {
+    await listePronte
     pulisci()
     if (filtroCliente && clienti.some((cliente) => cliente.id === filtroCliente)) {
       form.cliente_id.value = filtroCliente
@@ -383,16 +473,9 @@ if (sessione) {
     bottone.disabled = true
     try {
       const creato = controlla(await supabase.from("cantieri").insert(dati).select("id, nome, cliente_id").single())
-      const unitaCreata = controlla(await supabase.from("unita").insert({
-        cantiere_id: creato.id,
-        nome: creato.nome,
-        tipologia: "appartamento"
-      }).select("id, nome, cantiere_id").single())
       cantieri.push(creato)
       cantieri.sort((a, b) => a.nome.localeCompare(b.nome, "it"))
-      unita.push(unitaCreata)
       aggiornaCantieri(creato.id)
-      aggiornaUnita(unitaCreata.id)
       modaleCantiere.close()
     } catch (errore) {
       avvisoPopup(document.querySelector("#avviso-cantiere"), spiegaErrore(errore))

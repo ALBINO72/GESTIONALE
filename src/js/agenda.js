@@ -1,8 +1,8 @@
 // Agenda: un elenco di appunti per ogni giorno.
-// Privato = solo tu. Selezionati = le persone che spunti. Tutti = chiunque entri in Albino.
+// Ogni appunto è visibile a chi entra in Albino.
 import {
   aggiornaBadgeAgenda, avviso, chiedi, controlla, dataIt, entra, invioNonChiude, oggi, registraProfilo, spiegaErrore, supabase
-} from "./comune.js"
+} from "./comune.js?v=11"
 import { aggiornaSuGoogle, idGooglePronto, mettiSuGoogle, togliDaGoogle } from "./google-agenda.js"
 
 let giorno = oggi()
@@ -16,6 +16,7 @@ let calendarioAperto = false
 let daEvidenziare = ""
 let inSalvataggio = new Set()
 let conOra = true
+let conRipeti = true
 let conGoogle = true
 let conEvidenzia = true
 
@@ -64,16 +65,10 @@ function prepara() {
   document.querySelector("#vuoto-annulla").addEventListener("click", chiudiVuoto)
   document.querySelector("#modulo-nuovo").addEventListener("submit", salvaNuovo)
   invioNonChiude(document.querySelector("#modulo-nuovo"))
-  document.querySelector("#modulo-nuovo").addEventListener("change", (evento) => {
-    if (evento.target.name === "visibilita") mostraDestinatari()
-  })
 
   document.querySelector("#nuovo-apri").addEventListener("click", apriAltraData)
   document.querySelector("#modulo-altro").addEventListener("submit", salvaAltraData)
   invioNonChiude(document.querySelector("#modulo-altro"))
-  document.querySelector("#modulo-altro").addEventListener("change", (evento) => {
-    if (evento.target.name === "visibilita-altro") mostraDestinatariAltro()
-  })
   document.querySelector("#cerca-apri").addEventListener("click", () => {
     document.querySelector("#dialogo-cerca").showModal()
     document.querySelector("#cerca-testo").focus()
@@ -99,7 +94,13 @@ function prepara() {
   window.addEventListener("resize", () => adattaTesti())
 
   vaiAlGiorno(giornoIniziale())
-  caricaPersone()
+  caricaNomi()
+  segnaVisibiliATutti()
+}
+
+async function segnaVisibiliATutti() {
+  const { error } = await supabase.from("appunti").update({ visibilita: "tutti" }).neq("visibilita", "tutti")
+  if (error) console.warn(error)
 }
 
 function giornoIniziale() {
@@ -240,7 +241,8 @@ function campiAppunti() {
   const ora = conOra ? "ora, " : ""
   const google = conGoogle ? "google_event_id, " : ""
   const evidenzia = conEvidenzia ? "evidenzia, " : ""
-  return `id, utente_id, data, ${ora}${google}${evidenzia}testo, fatto, ordine, visibilita, autore, creato_il, appunti_destinatari(utente_id), appunti_risposte(id)`
+  const ripeti = conRipeti ? "ripeti, " : ""
+  return `id, utente_id, data, ${ora}${google}${evidenzia}${ripeti}testo, fatto, ordine, autore, creato_il, appunti_risposte(id)`
 }
 
 async function caricaGiorno() {
@@ -261,6 +263,10 @@ async function caricaGiorno() {
     conOra = false
     return caricaGiorno()
   }
+  if (error && conRipeti && /ripeti/i.test(error.message || "")) {
+    conRipeti = false
+    return caricaGiorno()
+  }
   if (error) {
     appunti = []
     disegnaLista()
@@ -272,7 +278,16 @@ async function caricaGiorno() {
     }
     return
   }
-  appunti = data || []
+  let ripetutiPrima = []
+  if (conRipeti) {
+    const prima = await supabase.from("appunti").select(campiAppunti()).eq("ripeti", true).eq("fatto", false).lt("data", da)
+    if (prima.error && /ripeti/i.test(prima.error.message || "")) {
+      conRipeti = false
+    } else if (!prima.error) {
+      ripetutiPrima = prima.data || []
+    }
+  }
+  appunti = espandiRipetizioni([...(data || []), ...ripetutiPrima], da, a)
   document.querySelectorAll(".campo-ora").forEach((campo) => {
     campo.hidden = !conOra
   })
@@ -285,6 +300,8 @@ async function caricaGiorno() {
     avviso("Per salvare l'orario, in Supabase esegui il file supabase/appunti-ora.sql e premi Run.", "info")
   } else if (!conEvidenzia) {
     avviso("Per la spunta Evidenzia, in Supabase esegui supabase/appunti-evidenzia.sql e premi Run.", "info")
+  } else if (!conRipeti) {
+    avviso("Per ripetere gli avvisi delle scadenze ogni giorno, in Supabase esegui una volta il file appunti-ripeti.sql.", "info")
   } else if (!appunti.length && vista !== "giorno") {
     avviso("Nessun appunto in questo periodo", "ok")
   } else {
@@ -308,12 +325,6 @@ function mio(appunto) {
 function nomeDi(id) {
   const persona = persone.find((voce) => voce.id === id)
   return persona?.nome || persona?.email || "Utente"
-}
-
-function etichettaVisibilita(valore) {
-  if (valore === "tutti") return ["tutti", "Tutti"]
-  if (valore === "selezionati") return ["selezionati", "Persone scelte"]
-  return ["privato", "Solo io"]
 }
 
 function disegnaLista() {
@@ -342,6 +353,22 @@ function adattaTesto(area) {
 
 function adattaTesti(radice = document) {
   radice.querySelectorAll(".appunto .testo").forEach(adattaTesto)
+}
+
+function espandiRipetizioni(righe, da, a) {
+  const risultato = []
+  for (const appunto of righe) {
+    const inizio = String(appunto.data).slice(0, 10)
+    if (!appunto.ripeti || appunto.fatto) {
+      if (inizio >= da && inizio <= a) risultato.push(appunto)
+      continue
+    }
+    const dal = inizio > da ? inizio : da
+    for (let iso = dal; iso <= a; iso = sposta(iso, 1)) {
+      risultato.push({ ...appunto, data: iso })
+    }
+  }
+  return risultato
 }
 
 function appuntiPerGiorno() {
@@ -457,25 +484,19 @@ function rigaAppunto(appunto) {
   articolo.className = `appunto${appunto.fatto ? " is-fatto" : ""}${appunto.evidenzia ? " is-evidenzia" : ""}`
   articolo.dataset.id = appunto.id
   articolo.dataset.mio = mio(appunto) ? "1" : "0"
+  articolo.dataset.ripeti = appunto.ripeti ? "1" : "0"
 
   const meta = document.createElement("div")
   meta.className = "meta"
-  const [classe, testoVis] = etichettaVisibilita(appunto.visibilita)
-  const badge = document.createElement("span")
-  badge.className = `pill ${classe}`
-  badge.textContent = testoVis
-  meta.append(badge)
-  if (!mio(appunto)) {
-    const condiviso = document.createElement("span")
-    condiviso.className = "pill condiviso"
-    condiviso.textContent = "Condiviso"
-    meta.append(condiviso)
-  }
   const autore = document.createElement("span")
   autore.className = "autore"
-  const destinatari = (appunto.appunti_destinatari || []).map((voce) => nomeDi(voce.utente_id))
-  const verso = destinatari.length ? ` · a: ${destinatari.join(", ")}` : ""
-  autore.textContent = `Da ${appunto.autore || nomeDi(appunto.utente_id)}${verso}`
+  autore.textContent = `Da ${appunto.autore || nomeDi(appunto.utente_id)}`
+  if (appunto.ripeti && !appunto.fatto) {
+    const ogniGiorno = document.createElement("span")
+    ogniGiorno.className = "pill tutti"
+    ogniGiorno.textContent = "Ogni giorno"
+    meta.append(ogniGiorno)
+  }
   meta.append(autore)
   if (appunto.google_event_id) {
     const sulCalendario = document.createElement("span")
@@ -488,8 +509,8 @@ function rigaAppunto(appunto) {
   fatto.type = "checkbox"
   fatto.className = "fatto"
   fatto.checked = appunto.fatto === true
-  fatto.disabled = !mio(appunto)
-  fatto.title = "Segna come fatto"
+  fatto.disabled = !mio(appunto) && !appunto.ripeti
+  fatto.title = appunto.ripeti ? "Segna come eseguito. Da questo giorno in poi non si ripete." : "Segna come fatto"
 
   const ora = document.createElement("input")
   ora.type = "time"
@@ -533,7 +554,7 @@ function rigaAppunto(appunto) {
   }
 
   articolo.append(meta, fatto, ora, testo, colonnaEvidenzia, azioni)
-  if (appunto.visibilita === "selezionati" || appunto.visibilita === "tutti") {
+  if ((appunto.appunti_risposte || []).length) {
     articolo.append(bloccoChat(appunto))
   }
   return articolo
@@ -607,54 +628,19 @@ function alClickLista(evento) {
   if (azione === "togli-risposta") togliRisposta(evento.target.closest("[data-risposta]"), articolo)
 }
 
-async function caricaPersone() {
+async function caricaNomi() {
   const { data, error } = await supabase.from("profili").select("id, nome, email").order("nome")
   if (error) {
     console.warn(error)
     return
   }
   persone = data || []
-  disegnaDestinatari()
   if (appunti.length) disegnaLista()
-}
-
-function disegnaDestinatari() {
-  document.querySelectorAll(".destinatari").forEach((lista) => {
-    lista.replaceChildren()
-    const altri = persone.filter((persona) => persona.id !== sessione.user.id)
-    if (!altri.length) {
-      const vuoto = document.createElement("p")
-      vuoto.className = "muted"
-      vuoto.textContent = "Nessun altro utente. Quando un collega entra in Albino, il suo nome compare qui."
-      lista.append(vuoto)
-      return
-    }
-    for (const persona of altri) {
-      const label = document.createElement("label")
-      label.className = "casella"
-      const input = document.createElement("input")
-      input.type = "checkbox"
-      input.value = persona.id
-      label.append(input, document.createTextNode(persona.nome || persona.email))
-      lista.append(label)
-    }
-  })
-}
-
-function mostraDestinatari() {
-  const scelta = document.querySelector('input[name="visibilita"]:checked')?.value
-  document.querySelector("#destinatari").hidden = scelta !== "selezionati"
-}
-
-function mostraDestinatariAltro() {
-  const scelta = document.querySelector('input[name="visibilita-altro"]:checked')?.value
-  document.querySelector("#altro-destinatari").hidden = scelta !== "selezionati"
 }
 
 function apriAltraData() {
   document.querySelector("#modulo-altro").reset()
   avvisoAltro("")
-  mostraDestinatariAltro()
   document.querySelector("#dialogo-nuovo").showModal()
   document.querySelector("#altro-ora").focus()
 }
@@ -677,7 +663,7 @@ async function prossimoOrdine(data) {
   return numeri.length ? Math.max(...numeri) + 1 : 1
 }
 
-async function creaAppunto({ data, testo, ora, visibilita, destinatari, ordine, evidenzia = false }) {
+async function creaAppunto({ data, testo, ora, ordine, evidenzia = false }) {
   const { data: utenteVivo, error: erroreUtente } = await supabase.auth.getUser()
   if (erroreUtente || !utenteVivo.user) throw new Error("La sessione è scaduta. Esci e entra di nuovo.")
   const dati = {
@@ -686,20 +672,12 @@ async function creaAppunto({ data, testo, ora, visibilita, destinatari, ordine, 
     testo,
     fatto: false,
     ordine,
-    visibilita,
+    visibilita: "tutti",
     autore: nomeDi(sessione.user.id)
   }
   if (conOra) dati.ora = ora || null
   if (conEvidenzia) dati.evidenzia = evidenzia === true
-  const inserisci = async () => {
-    const creato = controlla(await supabase.from("appunti").insert(dati).select("id").single())
-    if (destinatari.length) {
-      controlla(await supabase.from("appunti_destinatari").insert(
-        destinatari.map((utente_id) => ({ appunto_id: creato.id, utente_id }))
-      ))
-    }
-    return creato
-  }
+  const inserisci = async () => controlla(await supabase.from("appunti").insert(dati).select("id").single())
   try {
     return await inserisci()
   } catch (errore) {
@@ -724,7 +702,6 @@ function chiudiVuoto() {
   document.querySelector("#modulo-nuovo").reset()
   document.querySelector("#vuoto-corpo").hidden = true
   document.querySelector("#vuoto-apri").hidden = false
-  mostraDestinatari()
 }
 
 function oraCorta(valore) {
@@ -787,19 +764,11 @@ async function salvaNuovo(evento) {
   evento.preventDefault()
   const testo = document.querySelector("#nuovo-testo").value.trim()
   if (!testo) return
-  const visibilita = document.querySelector('input[name="visibilita"]:checked')?.value || "privato"
-  const destinatari = visibilita === "selezionati"
-    ? [...document.querySelectorAll("#destinatari-lista input:checked")].map((input) => input.value)
-    : []
-  if (visibilita === "selezionati" && !destinatari.length) {
-    avviso("Scegli almeno una persona, oppure «Solo io» o «Tutti».", "errore")
-    return
-  }
   const ora = oraCorta(document.querySelector("#nuovo-ora").value)
   const ordini = appunti.map((voce) => Number(voce.ordine) || 0)
   const ordine = ordini.length ? Math.max(...ordini) + 1 : 1
   try {
-    const creato = await creaAppunto({ data: giorno, testo, ora, visibilita, destinatari, ordine })
+    const creato = await creaAppunto({ data: giorno, testo, ora, ordine })
     chiudiVuoto()
     await caricaGiorno()
     avviso(creato.senzaOra ? "Appunto salvato. L'orario si attiva dopo supabase/appunti-ora.sql." : "Appunto aggiunto", creato.senzaOra ? "info" : "ok")
@@ -813,20 +782,12 @@ async function salvaAltraData(evento) {
   const data = document.querySelector("#altro-data").value
   const testo = document.querySelector("#altro-testo").value.trim()
   if (!/^\d{4}-\d{2}-\d{2}$/.test(data) || !testo) return
-  const visibilita = document.querySelector('input[name="visibilita-altro"]:checked')?.value || "privato"
-  const destinatari = visibilita === "selezionati"
-    ? [...document.querySelectorAll("#altro-destinatari-lista input:checked")].map((input) => input.value)
-    : []
-  if (visibilita === "selezionati" && !destinatari.length) {
-    avvisoAltro("Scegli almeno una persona, oppure «Solo io» o «Tutti».")
-    return
-  }
   const ora = oraCorta(document.querySelector("#altro-ora").value)
   try {
     avvisoAltro("")
     const ordine = await prossimoOrdine(data)
     const evidenzia = document.querySelector("#altro-evidenzia").checked
-    const creato = await creaAppunto({ data, testo, ora, visibilita, destinatari, ordine, evidenzia })
+    const creato = await creaAppunto({ data, testo, ora, ordine, evidenzia })
     document.querySelector("#dialogo-nuovo").close()
     const { da, a } = periodoVista()
     if (data >= da && data <= a) await caricaGiorno()
@@ -841,7 +802,9 @@ function trova(id) {
 }
 
 async function salvaRiga(articolo) {
-  if (!articolo || articolo.dataset.mio !== "1") return
+  const puoModificare = articolo?.dataset.mio === "1"
+  const puoSegnare = puoModificare || articolo?.dataset.ripeti === "1"
+  if (!articolo || !puoSegnare) return
   const id = articolo.dataset.id
   const precedente = trova(id)
   if (!precedente || inSalvataggio.has(id)) return
@@ -859,18 +822,18 @@ async function salvaRiga(articolo) {
   }
   inSalvataggio.add(id)
   try {
-    const dati = {
-      testo,
-      fatto,
-      aggiornato_il: new Date().toISOString()
-    }
-    if (conOra) dati.ora = ora || null
-    if (conEvidenzia) dati.evidenzia = evidenzia
+    const dati = puoModificare
+      ? { testo, fatto, aggiornato_il: new Date().toISOString() }
+      : { fatto, aggiornato_il: new Date().toISOString() }
+    if (conRipeti && precedente.ripeti && fatto) dati.data = giorno
+    if (puoModificare && conOra) dati.ora = ora || null
+    if (puoModificare && conEvidenzia) dati.evidenzia = evidenzia
     controlla(await supabase.from("appunti").update(dati).eq("id", id))
     const testoCambiato = testo !== (precedente.testo || "").trim()
     const oraCambiata = ora !== oraPrima
     precedente.testo = testo
     precedente.fatto = fatto
+    if (dati.data) precedente.data = dati.data
     precedente.evidenzia = evidenzia
     precedente.ora = ora || null
     articolo.classList.toggle("is-fatto", fatto)
@@ -947,17 +910,11 @@ async function copia(articolo) {
       testo: articolo.querySelector(".testo").value.trim() || precedente.testo,
       fatto: false,
       ordine: precedente.ordine || 1,
-      visibilita: precedente.visibilita,
+      visibilita: "tutti",
       autore: precedente.autore || nomeDi(sessione.user.id)
     }
     if (conOra) datiCopia.ora = oraCorta(articolo.querySelector(".ora")?.value) || oraCorta(precedente.ora) || null
-    const creato = controlla(await supabase.from("appunti").insert(datiCopia).select("id").single())
-    const destinatari = (precedente.appunti_destinatari || []).map((voce) => voce.utente_id)
-    if (precedente.visibilita === "selezionati" && destinatari.length) {
-      controlla(await supabase.from("appunti_destinatari").insert(
-        destinatari.map((utente_id) => ({ appunto_id: creato.id, utente_id }))
-      ))
-    }
+    controlla(await supabase.from("appunti").insert(datiCopia).select("id").single())
     if (await chiedi(`Appunto copiato sul ${dataIt(nuovaData)}. Aprire quel giorno?`)) {
       await vaiAlGiorno(nuovaData)
     }
@@ -1087,7 +1044,7 @@ async function cerca(evento) {
   const sicuro = testo.replace(/[%_]/g, "")
   const { data, error } = await supabase
     .from("appunti")
-    .select("id, data, testo, visibilita, autore")
+    .select("id, data, testo, autore")
     .ilike("testo", `%${sicuro}%`)
     .order("data", { ascending: false })
     .limit(40)
@@ -1106,7 +1063,7 @@ async function cerca(evento) {
   if (!trovati.length) {
     const vuoto = document.createElement("p")
     vuoto.className = "muted"
-    vuoto.textContent = "Nessun appunto trovato tra i tuoi e quelli condivisi con te."
+    vuoto.textContent = "Nessun appunto trovato."
     box.append(vuoto)
     return
   }
@@ -1165,6 +1122,21 @@ async function disegnaCalendario() {
     const iso = String(voce.data).slice(0, 10)
     giorniConAppunto.add(iso)
     if (voce.evidenzia === true) giorniConEvidenzia.add(iso)
+  }
+  if (conRipeti) {
+    const aperti = await supabase.from("appunti").select("data").eq("ripeti", true).eq("fatto", false).lte("data", a)
+    if (!aperti.error) {
+      const inizi = (aperti.data || []).map((voce) => String(voce.data).slice(0, 10))
+      const primo = new Date(meseVista.anno, meseVista.mese, 1)
+      const offset = (primo.getDay() + 6) % 7
+      const start = new Date(meseVista.anno, meseVista.mese, 1 - offset)
+      for (let i = 0; i < 42; i++) {
+        const cella = new Date(start)
+        cella.setDate(start.getDate() + i)
+        const iso = `${cella.getFullYear()}-${String(cella.getMonth() + 1).padStart(2, "0")}-${String(cella.getDate()).padStart(2, "0")}`
+        if (inizi.some((inizio) => inizio <= iso)) giorniConAppunto.add(iso)
+      }
+    }
   }
 
   const griglia = document.querySelector("#cal-griglia")

@@ -1,0 +1,255 @@
+/* Elenco delle fatture dei fornitori, una riga per fattura. */
+
+body[data-pagina="fatture-passive"] {
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+body[data-pagina="fatture-passive"] main {
+  width: min(1400px, calc(100% - 32px));
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  margin-bottom: 0;
+  gap: 12px;
+}
+
+.testata {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.testata label {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  width: auto;
+  white-space: nowrap;
+}
+
+.comandi {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.testata label input {
+  width: min(280px, 100%);
+}
+
+#modale-fattura,
+#modale-prodotti,
+#modale-rata {
+  width: min(560px, calc(100vw - 32px));
+}
+
+#modale-fattura form,
+#modale-prodotti .modulo,
+#modale-rata form {
+  padding: 20px;
+}
+
+.gruppo-fattura {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.importo-nota {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.pagamento {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 12px;
+  border: 1px solid var(--linea);
+  border-radius: 12px;
+  background: rgba(14, 107, 103, 0.05);
+}
+
+.pagamento legend {
+  padding: 0 6px;
+  font-weight: 700;
+  color: var(--acqua-scura);
+}
+
+.scelta-pagamento {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+}
+
+.scelta-pagamento label {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  width: auto;
+}
+
+.scelta-pagamento input {
+  width: auto;
+  min-height: 0;
+}
+
+.avviso-giorni {
+  max-width: 180px;
+}
+
+.conto-totale {
+  margin: 0;
+}
+
+.riga-unica {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px 16px;
+  align-items: center;
+}
+
+.giorni-pagamento {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.giorni-pagamento input {
+  width: 76px;
+}
+
+.elenco-rate {
+  display: grid;
+  gap: 8px;
+}
+
+.riga-rata {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  gap: 8px;
+  align-items: end;
+}
+
+.riga-rata.con-giorni {
+  grid-template-columns: minmax(0, 1fr) 78px minmax(0, 1fr) auto;
+}
+
+.conto-totale .scarto {
+  color: var(--errore);
+}
+
+@media (max-width: 700px) {
+  .gruppo-fattura,
+  .riga-rata,
+  .riga-rata.con-giorni,
+  .riga-unica { grid-template-columns: 1fr; }
+}
+
+.occhiello {
+  margin: 4px 0 0;
+  color: var(--muted);
+}
+
+.elenco {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 0;
+}
+
+.elenco .tabella-wrap {
+  flex: 1;
+  min-height: 0;
+}
+
+.piede-videata {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 24px;
+  width: min(1400px, calc(100% - 32px));
+  margin: 12px auto;
+  padding: 12px 16px;
+  background: var(--bianco);
+  border-radius: 16px;
+  box-shadow: var(--ombra);
+  font-weight: 700;
+}
+
+.piede-videata strong {
+  min-width: 8rem;
+  text-align: right;
+}
+
+.soldi,
+th.soldi {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.soldi .muted {
+  font-size: 0.85rem;
+}
+
+body[data-pagina="fatture-passive"] tbody tr.da-preventivo td {
+  background: #e5f4ea;
+}
+
+body[data-pagina="fatture-passive"] tbody tr.altra-spesa td {
+  background: #f6f0e4;
+}
+
+body[data-pagina="fatture-passive"] tbody tr.da-preventivo:hover td {
+  background: #d7efdc;
+}
+
+body[data-pagina="fatture-passive"] tbody tr.altra-spesa:hover td {
+  background: #efe4d0;
+}
+
+.apre {
+  cursor: pointer;
+  color: var(--acqua-scura);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.gia-pagata {
+  color: var(--ok);
+  text-decoration: none;
+}
+
+.prodotti-fattura {
+  margin: 0 0 12px;
+}
+
+.prodotti-fattura p {
+  margin: 0 0 8px;
+}
+
+.prodotti-fattura table {
+  width: 100%;
+  background: white;
+}
+
+.prodotti-fattura th:last-child,
+.prodotti-fattura td:last-child {
+  text-align: right;
+  white-space: nowrap;
+}

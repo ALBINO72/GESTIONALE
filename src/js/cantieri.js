@@ -1,8 +1,15 @@
 // Pagina Cantieri: elenco a tutta pagina. I nuovi cantieri si creano da Lavori.
 import {
-  agganciaFiltro, avviso, bottone, cellaFiltro, cercaCon, chiedi, collegamento, conRitorno, contesto, controlla, entra, invioNonChiude,
+  agganciaFiltro, avviso, cellaFiltro, cercaCon, chiedi, conRitorno, contesto, controlla, entra, invioNonChiude,
   parametro, pillola, riempiSelect, rigaVuota, spiegaErrore, STATI_CANTIERE, supabase, uno, vuoto
-} from "./comune.js"
+} from "./comune.js?v=11"
+
+const ICONA = {
+  unita: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V9l8-5 8 5v11M9 20v-6h6v6" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>`,
+  modifica: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16.5V20h3.5L19 8.5 15.5 5 4 16.5zM16 4.5l3.5 3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>`,
+  usato: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8l8-4 8 4-8 4-8-4zM4 8v8l8 4 8-4V8M12 12v8" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>`,
+  elimina: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V5h6v2M7 7l1 13h8l1-13M10 11v6M14 11v6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`
+}
 
 const sessione = await entra()
 if (sessione) {
@@ -143,10 +150,10 @@ if (sessione) {
       const azioni = document.createElement("td")
       azioni.className = "azioni-riga"
       azioni.append(
-        collegamento("Unità", conRitorno("unita.html", { cantiere: cantiere.id })),
-        bottone("Modifica", () => compila(cantiere)),
-        collegamento("Usato", `usato.html?cantiere=${cantiere.id}`),
-        bottone("Elimina", () => elimina(cantiere), "pericolo")
+        azioneIcona("Unità", ICONA.unita, null, conRitorno("unita.html", { cantiere: cantiere.id })),
+        azioneIcona("Modifica", ICONA.modifica, () => compila(cantiere)),
+        azioneIcona("Usato", ICONA.usato, null, `usato.html?cantiere=${cantiere.id}`),
+        azioneIcona("Elimina", ICONA.elimina, () => elimina(cantiere), "", "pericolo")
       )
       tr.append(
         cellaFiltro(cantiere.nome, filtraTesto, attivo(cantiere.nome)),
@@ -230,5 +237,23 @@ if (sessione) {
     } catch (errore) {
       avviso(spiegaErrore(errore), "errore")
     }
+  }
+
+  function azioneIcona(etichetta, svg, alClick, href = "", classe = "secondario") {
+    const elemento = href ? document.createElement("a") : document.createElement("button")
+    if (href) {
+      elemento.href = href
+      elemento.className = `bottone ${classe}`.trim()
+    } else {
+      elemento.type = "button"
+      elemento.className = classe
+      elemento.addEventListener("click", alClick)
+    }
+    elemento.title = etichetta
+    elemento.dataset.tooltip = etichetta
+    elemento.classList.add("con-tooltip")
+    elemento.setAttribute("aria-label", etichetta)
+    elemento.innerHTML = svg
+    return elemento
   }
 }

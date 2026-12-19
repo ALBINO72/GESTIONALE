@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#0a4e4b">
+  <title>Fatture passive · Albino</title>
+  <link rel="icon" href="LOGO.png?v=2">
+  <link rel="apple-touch-icon" href="LOGO.png?v=2">
+  <link rel="stylesheet" href="css/base.css?v=6">
+  <link rel="stylesheet" href="css/fatture-passive.css?v=10">
+</head>
+<body data-pagina="fatture-passive">
+  <header class="barra">
+    <nav id="menu"></nav>
+    <button id="esci" class="chiaro" type="button">Esci</button>
+  </header>
+  <main id="contenuto">
+    <div class="testata">
+      <div>
+        <h1>Fatture passive</h1>
+        <p class="occhiello">Clicca il numero per i prodotti. Clicca Unica o una rata per segnarla pagata.</p>
+      </div>
+      <div class="comandi">
+        <label>Cerca
+          <input id="cerca" type="search" placeholder="Emettitore o prodotto">
+        </label>
+        <button id="aggiungi" type="button">Aggiungi</button>
+      </div>
+    </div>
+    <p id="avviso" class="avviso" hidden></p>
+    <section class="scheda elenco">
+      <div class="tabella-wrap">
+        <table>
+          <thead>
+            <tr id="intestazione">
+              <th>Emettitore</th>
+              <th>Numero</th>
+              <th>Data</th>
+              <th>Modalità</th>
+              <th class="soldi">Unica</th>
+              <th class="soldi">Rata 1</th>
+              <th class="soldi">Rata 2</th>
+              <th class="soldi">Totale</th>
+            </tr>
+          </thead>
+          <tbody id="righe"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+  <footer id="piede" class="piede-videata">
+    <span>Totale</span>
+    <strong id="piede-importo">0,00 €</strong>
+  </footer>
+  <dialog id="modale-fattura">
+    <form id="modulo-fattura" class="modulo">
+      <h2>Nuova fattura passiva</h2>
+      <p class="muted">Per una bolletta o un'altra spesa che non arriva da un preventivo.</p>
+      <label>Cosa paghi
+        <input id="voce-descrizione" type="text" maxlength="160" placeholder="Bolletta luce, riscaldamento..." required>
+      </label>
+      <div class="gruppo-fattura">
+        <label>Numero fattura
+          <input id="fattura-numero" type="text" maxlength="40" required>
+        </label>
+        <label>Data fattura
+          <input id="fattura-data" type="date" required>
+        </label>
+        <label>Emettitore fattura
+          <input id="fattura-emettitore" type="text" maxlength="120" required>
+        </label>
+        <label>Modalità di pagamento
+          <select id="fattura-metodo" required>
+            <option value="">Scegli</option>
+            <option value="CONTANTE">CONTANTE</option>
+            <option value="RIBA">RIBA</option>
+            <option value="BONIFICO">BONIFICO</option>
+          </select>
+        </label>
+        <label>Importo €
+          <input id="fattura-importo" type="number" min="0.01" step="0.01" required>
+        </label>
+      </div>
+      <fieldset id="pagamento" class="pagamento">
+        <legend>Come lo paghi</legend>
+        <div class="scelta-pagamento">
+          <label><input type="radio" name="modalita_pagamento" value="unica" checked> Rata unica</label>
+          <label><input type="radio" name="modalita_pagamento" value="rate"> Più rate</label>
+        </div>
+        <label class="avviso-giorni">Avviso (giorni prima)
+          <input name="avviso_giorni" type="number" min="0" max="365" step="1" value="10">
+        </label>
+        <p class="importo-nota">L'agenda avvisa questi giorni prima di ogni scadenza. Di base sono 10 e puoi cambiarli. Lo vedono tutti.</p>
+        <div class="rata-unica">
+          <p class="conto-totale">Conto da saldare: <strong data-conto>0,00 €</strong></p>
+          <div class="riga-unica">
+            <p class="conto-totale">Importo rata: <strong data-importo-unica>0,00 €</strong></p>
+            <label class="giorni-pagamento">Pagamento a giorni
+              <input name="giorni_pagamento" type="number" min="0" max="9999" step="1" value="30">
+            </label>
+          </div>
+          <label>Scadenza
+            <input name="scadenza" type="date">
+          </label>
+        </div>
+        <div class="rate" hidden>
+          <p class="conto-totale">Conto da saldare: <strong data-conto>0,00 €</strong> · Somma rate: <strong data-somma>0,00 €</strong></p>
+          <div class="elenco-rate"></div>
+          <button type="button" class="secondario aggiungi-rata">Aggiungi rata</button>
+        </div>
+      </fieldset>
+      <p id="avviso-pagamento" class="avviso" hidden></p>
+      <div class="azioni">
+        <button id="salva-fattura" type="submit">Salva</button>
+        <button id="chiudi-fattura" class="secondario" type="button">Annulla</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="modale-prodotti">
+    <div class="modulo">
+      <h2 id="prodotti-titolo">Prodotti</h2>
+      <div id="prodotti-corpo"></div>
+      <div class="azioni">
+        <button id="chiudi-prodotti" class="secondario" type="button">Chiudi</button>
+      </div>
+    </div>
+  </dialog>
+  <dialog id="modale-rata">
+    <form id="modulo-rata" class="modulo">
+      <h2 id="rata-titolo">Pagamento</h2>
+      <p id="rata-testo"></p>
+      <label id="rata-data-campo">Data pagamento
+        <input id="rata-data" type="date" required>
+      </label>
+      <p id="avviso-rata" class="avviso" hidden></p>
+      <div class="azioni">
+        <button id="salva-rata" type="submit">Segna pagata</button>
+        <button id="chiudi-rata" class="secondario" type="button">Chiudi</button>
+      </div>
+    </form>
+  </dialog>
+  <script type="module" src="js/fatture-passive.js?v=21"></script>
+</body>
+</html>

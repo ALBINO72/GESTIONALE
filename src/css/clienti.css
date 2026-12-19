@@ -85,6 +85,63 @@ body[data-pagina="clienti"] main {
   min-height: 240px;
 }
 
+.elenco td.azioni-riga {
+  flex-wrap: nowrap;
+  gap: 6px;
+}
+
+.elenco .azioni-riga button,
+.elenco .azioni-riga .bottone {
+  width: 40px;
+  min-width: 40px;
+  height: 40px;
+  min-height: 40px;
+  padding: 0;
+  border-radius: 12px;
+  box-shadow: none;
+}
+
+.elenco .azioni-riga svg {
+  width: 18px;
+  height: 18px;
+  display: block;
+}
+
+.con-tooltip {
+  position: relative;
+}
+
+.con-tooltip::after {
+  content: attr(data-tooltip);
+  position: absolute;
+  left: 50%;
+  top: calc(100% + 6px);
+  transform: translateX(-50%);
+  padding: 4px 8px;
+  border-radius: 8px;
+  background: #1b2830;
+  color: white;
+  font-size: 0.75rem;
+  font-weight: 650;
+  letter-spacing: 0;
+  text-transform: none;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  z-index: 5;
+}
+
+.con-tooltip:hover::after,
+.con-tooltip:focus-visible::after {
+  opacity: 1;
+}
+
+.elenco .azioni-riga .con-tooltip:last-child::after {
+  left: auto;
+  right: 0;
+  transform: none;
+}
+
 #modale {
   width: min(560px, calc(100% - 24px));
   border: 0;
@@ -105,9 +162,9 @@ body[data-pagina="clienti"] main {
   overflow: auto;
 }
 
-/* Scheda che si apre solo dal telefono, toccando il nome. */
+/* Scheda in sola lettura: sul computer si apre dall'icona Visualizza, sul telefono toccando il nome. */
 #scheda {
-  width: min(420px, calc(100% - 24px));
+  width: min(520px, calc(100% - 24px));
   border: 0;
   border-radius: 16px;
   padding: 0;
@@ -186,6 +243,22 @@ body[data-pagina="clienti"] main {
   width: 18px;
   height: 18px;
   display: block;
+}
+
+#scheda .azioni {
+  margin: 0;
+}
+
+@media (min-width: 861px) {
+  #scheda dl {
+    display: grid;
+    grid-template-columns: 140px 1fr;
+    gap: 8px 12px;
+  }
+
+  #scheda .coppia {
+    display: contents;
+  }
 }
 
 @media (max-width: 860px) {

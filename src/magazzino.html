@@ -6,9 +6,10 @@
   <meta name="robots" content="noindex">
   <meta name="theme-color" content="#0a4e4b">
   <title>Magazzino · Albino</title>
-  <link rel="icon" href="LOGO.png">
-  <link rel="stylesheet" href="css/base.css?v=5">
-  <link rel="stylesheet" href="css/magazzino.css?v=3">
+  <link rel="icon" href="LOGO.png?v=2">
+  <link rel="apple-touch-icon" href="LOGO.png?v=2">
+  <link rel="stylesheet" href="css/base.css?v=6">
+  <link rel="stylesheet" href="css/magazzino.css?v=12">
 </head>
 <body data-pagina="magazzino">
   <header class="barra">
@@ -63,16 +64,53 @@
         </label>
         <button id="nuovo-prodotto" class="secondario" type="button" disabled>Nuovo</button>
       </div>
-      <div id="campi-scheda" class="scheda-acquisto">
-        <label>Categoria
-          <select id="categoria-acquisto"></select>
-        </label>
-        <label>Serie
-          <input name="serie" maxlength="80">
-        </label>
-        <label>Anno
-          <input name="anno" type="number" min="1900" max="2100" step="1" inputmode="numeric">
-        </label>
+      <p id="etichetta-da-acquistare" class="pill acquistare" hidden>Da acquistare</p>
+      <div id="campi-scheda">
+        <div class="scelta-con-nuovo">
+          <label>Marca
+            <select id="marca-acquisto" name="marca"></select>
+          </label>
+          <button id="nuova-marca" class="secondario" type="button">Nuovo</button>
+        </div>
+        <div class="scheda-acquisto">
+          <label>Categoria
+            <select id="categoria-acquisto"></select>
+          </label>
+          <label>Serie
+            <input name="serie" maxlength="80">
+          </label>
+          <label>Anno
+            <input name="anno" type="number" min="1900" max="2100" step="1" inputmode="numeric">
+          </label>
+        </div>
+        <div class="gruppo-stretto">
+          <label>Prezzo di listino €
+            <input name="prezzo" type="number" min="0" step="0.01" value="0">
+          </label>
+          <label>Maggiorazione %
+            <input name="maggiorazione" type="number" min="0" step="0.01" value="0">
+          </label>
+        </div>
+        <div class="gruppo-tre">
+          <label>Sconto %
+            <input name="sconto" type="number" min="0" max="100" step="0.01" value="0">
+          </label>
+          <label>Sconto 1 %
+            <input name="sconto_1" type="number" min="0" max="100" step="0.01" value="0">
+          </label>
+          <label>Sconto 2 %
+            <input name="sconto_2" type="number" min="0" max="100" step="0.01" value="0">
+          </label>
+        </div>
+        <div class="gruppo-stretto">
+          <label>Importo €
+            <input id="importo-acquisto" class="calcolato" type="text" readonly tabindex="-1">
+          </label>
+          <label>Prezzo applicato €
+            <input id="prezzo-applicato-acquisto" class="calcolato" type="text" readonly tabindex="-1">
+          </label>
+        </div>
+        <p class="importo-nota">L'importo è il prezzo di listino meno gli sconti, uno dopo l'altro. Il prezzo di acquisto è uguale all'importo. Il prezzo applicato è l'importo più la maggiorazione.</p>
       </div>
       <p id="disponibile" class="muted"></p>
       <div class="gruppo-acquisto">
@@ -83,7 +121,7 @@
           <input name="quantita" type="number" min="0.001" step="0.001" value="1" required>
         </label>
         <label id="campo-prezzo">Prezzo di acquisto €
-          <input name="prezzo_acquisto" type="number" min="0" step="0.01" required>
+          <input name="prezzo_acquisto" class="calcolato" type="number" min="0" step="0.01" readonly tabindex="-1" required>
         </label>
         <label id="campo-giacenza-minima">Giacenza minima
           <input name="giacenza_minima" type="number" min="0" step="1" value="5">
@@ -95,6 +133,28 @@
       <label id="campo-lavoro" hidden>Lavoro
         <select name="lavoro_id"></select>
       </label>
+      <fieldset id="pagamento" class="pagamento">
+        <legend>Pagamento</legend>
+        <div class="scelta-pagamento">
+          <label><input type="radio" name="modalita_pagamento" value="unica" checked> Rata unica</label>
+          <label><input type="radio" name="modalita_pagamento" value="rate"> Più rate</label>
+        </div>
+        <label class="avviso-giorni">Avviso (giorni prima)
+          <input name="avviso_giorni" type="number" min="0" max="365" step="1" value="10">
+        </label>
+        <p class="importo-nota">L'agenda avvisa questi giorni prima di ogni scadenza. Di base sono 10 e puoi cambiarli ogni volta. Se quel giorno è già passato, l'avviso compare oggi. Lo vedono tutti.</p>
+        <div class="rata-unica">
+          <p class="conto-totale">Conto da saldare: <strong data-conto>0,00 €</strong></p>
+          <label>Scadenza
+            <input name="scadenza" type="date">
+          </label>
+        </div>
+        <div class="rate" hidden>
+          <p class="conto-totale">Conto da saldare: <strong data-conto>0,00 €</strong> · Somma rate: <strong data-somma>0,00 €</strong></p>
+          <div class="elenco-rate"></div>
+          <button type="button" class="secondario aggiungi-rata">Aggiungi rata</button>
+        </div>
+      </fieldset>
       <label>Note
         <textarea name="note" maxlength="2000" placeholder="Numero bolla, dove è stato posato..."></textarea>
       </label>
@@ -102,6 +162,59 @@
       <div class="azioni">
         <button id="salva-movimento" type="submit">Salva</button>
         <button id="chiudi" class="secondario" type="button">Annulla</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="modale-offerta" class="modale modale-sopra">
+    <form id="modulo-offerta" class="modulo">
+      <h2 id="offerta-titolo">Offerta</h2>
+      <p id="offerta-prodotto" class="muted"></p>
+      <div id="offerta-vista">
+        <p>Prezzo di listino: <strong id="offerta-listino"></strong></p>
+        <p>Sconto: <strong id="offerta-sconto"></strong></p>
+        <p>Sconto 1: <strong id="offerta-sconto-1"></strong></p>
+        <p>Sconto 2: <strong id="offerta-sconto-2"></strong></p>
+        <p>Data offerta: <strong id="offerta-data"></strong></p>
+        <p id="offerta-stato" class="muted"></p>
+      </div>
+      <div id="offerta-precedenti" hidden>
+        <p class="importo-nota">Qui vedi le offerte più vecchie. Per ogni acquisto ti dico se quei pezzi sono ancora in magazzino. Il magazzino tiene un solo totale: i pezzi usciti si tolgono prima dai carichi più vecchi.</p>
+        <div id="offerta-elenco-precedenti"></div>
+      </div>
+      <div id="offerta-nuova" hidden>
+        <p class="importo-nota">Scrivi listino, sconti e data. Non vengono copiati nel modulo. Il prodotto resta da acquistare e compare in Scadenze.</p>
+        <label>Data offerta
+          <input name="data_offerta" type="date" required>
+        </label>
+        <label>Prezzo di listino €
+          <input name="prezzo" type="number" min="0" step="0.01">
+        </label>
+        <div class="gruppo-tre">
+          <label>Sconto %
+            <input name="sconto" type="number" min="0" max="100" step="0.01" value="0">
+          </label>
+          <label>Sconto 1 %
+            <input name="sconto_1" type="number" min="0" max="100" step="0.01" value="0">
+          </label>
+          <label>Sconto 2 %
+            <input name="sconto_2" type="number" min="0" max="100" step="0.01" value="0">
+          </label>
+        </div>
+      </div>
+      <p id="avviso-offerta" class="avviso" hidden></p>
+      <div class="azioni" id="offerta-azioni-vista">
+        <button id="offerta-usa" type="button">Usa</button>
+        <button id="offerta-aggiorna" class="secondario" type="button">Aggiorna</button>
+        <button id="offerta-precedenti-btn" class="secondario" type="button" hidden>Precedenti</button>
+        <button id="offerta-chiudi" class="secondario" type="button">Chiudi</button>
+      </div>
+      <div class="azioni" id="offerta-azioni-precedenti" hidden>
+        <button id="offerta-indietro" class="secondario" type="button">Indietro</button>
+        <button id="offerta-chiudi-precedenti" class="secondario" type="button">Chiudi</button>
+      </div>
+      <div class="azioni" id="offerta-azioni-nuova" hidden>
+        <button type="submit">Salva offerta</button>
+        <button id="offerta-annulla" class="secondario" type="button">Annulla</button>
       </div>
     </form>
   </dialog>
@@ -122,6 +235,12 @@
           <input name="email" type="email" maxlength="200">
         </label>
       </div>
+      <label>PEC
+        <input name="pec" type="email" maxlength="200">
+      </label>
+      <label>IBAN
+        <input name="iban" maxlength="34" autocomplete="off">
+      </label>
       <label>Indirizzo
         <input name="indirizzo" maxlength="200">
       </label>
@@ -142,9 +261,14 @@
     <form id="modulo-prodotto" class="modulo">
       <h2>Nuovo prodotto</h2>
       <p id="fornitore-scelto" class="fornitore-scelto"></p>
-      <label>Codice
-        <input name="codice" maxlength="80">
-      </label>
+      <div class="gruppo-stretto">
+        <label>Codice
+          <input name="codice" maxlength="80">
+        </label>
+        <label>Marca
+          <input name="marca" maxlength="80">
+        </label>
+      </div>
       <div class="gruppo-stretto">
         <label>Categoria
           <select id="categoria-prodotto"></select>
@@ -170,18 +294,36 @@
             <option value="corpo">corpo</option>
           </select>
         </label>
-        <label>Prezzo di listino €
-          <input name="prezzo" type="number" min="0" step="0.01" value="0">
-        </label>
-      </div>
-      <div class="gruppo-stretto">
-        <label>Maggiorazione %
-          <input name="maggiorazione" type="number" min="0" step="0.01" value="0">
-        </label>
         <label>Giacenza minima
           <input name="giacenza_minima" type="number" min="0" step="1" value="5">
         </label>
       </div>
+      <label>Prezzo di listino €
+        <input name="prezzo" type="number" min="0" step="0.01" value="0">
+      </label>
+      <div class="gruppo-tre">
+        <label>Sconto %
+          <input name="sconto" type="number" min="0" max="100" step="0.01" value="0">
+        </label>
+        <label>Sconto 1 %
+          <input name="sconto_1" type="number" min="0" max="100" step="0.01" value="0">
+        </label>
+        <label>Sconto 2 %
+          <input name="sconto_2" type="number" min="0" max="100" step="0.01" value="0">
+        </label>
+      </div>
+      <div class="gruppo-tre">
+        <label>Importo €
+          <input id="importo-prodotto" class="calcolato" type="text" readonly tabindex="-1">
+        </label>
+        <label>Maggiorazione %
+          <input name="maggiorazione" type="number" min="0" step="0.01" value="0">
+        </label>
+        <label>Prezzo applicato €
+          <input id="prezzo-applicato-prodotto" class="calcolato" type="text" readonly tabindex="-1">
+        </label>
+      </div>
+      <p class="importo-nota">L'importo è il prezzo meno gli sconti, uno dopo l'altro. Il prezzo applicato è l'importo più la maggiorazione.</p>
       <label>Note
         <textarea name="note" maxlength="2000"></textarea>
       </label>
@@ -252,6 +394,6 @@
       </section>
     </div>
   </dialog>
-  <script type="module" src="js/magazzino.js"></script>
+  <script type="module" src="js/magazzino.js?v=13"></script>
 </body>
 </html>

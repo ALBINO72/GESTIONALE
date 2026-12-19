@@ -625,13 +625,10 @@ body[data-pagina="agenda"] .scheda.elenco {
   }
 
   #modulo-altro .griglia-altro {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
   }
 
-  #modulo-altro .altro-testo {
-    min-height: 180px;
-  }
-
+  #modulo-altro .altro-testo,
   #modulo-altro .altro-testo textarea {
     min-height: 140px;
   }
@@ -889,10 +886,7 @@ body[data-pagina="agenda"] .scheda.elenco {
   min-height: 44px;
 }
 
-.pill.privato { background: #dfeceb; color: #0a4e4b; }
-.pill.selezionati { background: #ffe5d2; color: #8a4b12; }
 .pill.tutti { background: #d4eef7; color: #0d5c7a; }
-.pill.condiviso { background: #ebe4f5; color: #5c3d78; }
 
 dialog {
   width: min(560px, calc(100% - 24px));
@@ -915,13 +909,17 @@ dialog form {
 }
 
 #dialogo-nuovo {
-  width: min(600px, calc(100% - 24px));
+  width: min(640px, calc(100% - 24px));
+}
+
+#modulo-altro h2 {
+  text-align: center;
 }
 
 #modulo-altro .griglia-altro {
   display: grid;
-  grid-template-columns: 150px minmax(0, 1fr);
-  gap: 12px 10px;
+  grid-template-columns: minmax(150px, 0.75fr) minmax(0, 1.25fr);
+  gap: 14px 18px;
   align-items: start;
 }
 
@@ -930,27 +928,32 @@ dialog form {
   width: 100%;
 }
 
-#modulo-altro .altro-lato {
-  display: grid;
-  align-content: start;
-  gap: 12px;
-}
-
 #modulo-altro .altro-testo {
+  grid-column: 1 / -1;
   display: flex;
   flex-direction: column;
-  min-height: 280px;
+  min-height: 220px;
 }
 
 #modulo-altro .altro-testo textarea {
   flex: 1;
   width: 100%;
-  min-height: 240px;
-  height: 100%;
-  resize: none;
+  min-height: 180px;
+  resize: vertical;
 }
 
-.destinatari,
+#modulo-altro .azioni-nuovo {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  margin-top: 16px;
+}
+
+#modulo-altro .azioni-nuovo .casella {
+  justify-self: center;
+  margin: 0;
+}
+
 .risultati {
   display: grid;
   gap: 6px;
