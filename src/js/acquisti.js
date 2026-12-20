@@ -4,7 +4,7 @@
 import {
   aggiornaAvvisoOrdini, avviso, bottone, cella, cellaFiltro, cercaCon, chiedi, contesto, controlla, dataIt, entra, euro, importoScontato, indirizzo, invioNonChiude, oggi, parametro,
   pillola, quantita, rigaVuota, spiegaErrore, STATI_COMPUTAZIONE, supabase, uno, vuoto
-} from "./comune.js?v=11"
+} from "./comune.js?v=12"
 import { preparaPagamento, registraAcquistiPagati } from "./scadenze.js?v=10"
 
 const sessione = await entra()

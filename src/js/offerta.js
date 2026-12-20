@@ -2,9 +2,9 @@
 import {
   aggiornaAvvisoPreventivi, avviso, bottone, caricaDatiAzienda, chiedi, controlla, dataIt, DITTA, entra, euro, indirizzo, indirizzoDitta, invioNonChiude, mostraSchedaProdotto, numeroFattura, numeroOfferta, offertaAccettata, oggi, parametro, quantita,
   pillola, riempiSelect, spiegaErrore, STATI_OFFERTA, statoPreventivo, supabase, uno, vuoto
-} from "./comune.js?v=11"
+} from "./comune.js?v=12"
 import { disegnaRigheDocumento, scriviCliente, scriviContesto, scriviDitta, scriviTotali } from "./documenti.js?v=10"
-import { totali } from "./totali.js?v=2"
+import { arrotonda, importoRiga, totali } from "./totali.js?v=2"
 import {
   accettaOfferta, annullaAccettazione, emettiFattura,
   nuovaRevisione, rifiutaOfferta
@@ -29,7 +29,15 @@ if (sessione && offertaId) {
   document.querySelector("#rifiuta").addEventListener("click", () => azione("rifiuta"))
   document.querySelector("#annulla-accettazione").addEventListener("click", () => azione("riapri"))
   document.querySelector("#fattura").addEventListener("click", creaFattura)
-  document.querySelector("#stampa").addEventListener("click", () => window.print())
+  document.querySelector("#stampa").addEventListener("click", async () => {
+    await salvaSconto()
+    const conPrezzi = await chiediStampaPrezzi()
+    if (conPrezzi == null) return
+    if (datiStampaOfferta) {
+      scriviStampaOfferta({ ...datiStampaOfferta, scontoTesto, conPrezzi })
+    }
+    window.print()
+  })
   const bottoneDuplica = document.querySelector("#duplica")
   const modaleDuplica = document.querySelector("#modale-duplica")
   const formDuplica = document.querySelector("#modulo-duplica")
@@ -51,6 +59,11 @@ if (sessione && offertaId) {
   let esclusioni = []
   let tabellaEsclusaMancante = false
   let prodottiExtra = []
+  let scontoTesto = ""
+  let scontoAperto = false
+  let scontoSalvabile = true
+  let totaleSconto = 0
+  let datiStampaOfferta = null
   const modaleExtra = document.querySelector("#modale-extra")
   const formExtra = document.querySelector("#modulo-extra")
   document.querySelector("#apri-extra").addEventListener("click", apriExtra)
@@ -138,8 +151,11 @@ if (sessione && offertaId) {
       disegnaRigheDocumento(document.querySelector("#righe"), nelFoglio, siPossonoAggiungere ? {
         azioneRiga: iconaRiga
       } : {})
-      scriviTotali(document.querySelector("#totali"), nelFoglio, 0, false)
-      scriviStampaOfferta({ offerta, cliente, cantiere, lavoro, righe: nelFoglio })
+      const conto = scriviTotali(document.querySelector("#totali"), nelFoglio, 0, false)
+      if (!scontoAperto) scontoTesto = String(offerta.sconto_testo || "")
+      preparaSconto(conto.totale)
+      datiStampaOfferta = { offerta, cliente, cantiere, lavoro, righe: nelFoglio }
+      scriviStampaOfferta({ ...datiStampaOfferta, scontoTesto })
       scriviContoNonEseguito(righe, nelFoglio)
       document.querySelector("#nota-non-eseguito").hidden = !siPossonoAggiungere
       disegnaExtra(siPossonoAggiungere)
@@ -763,10 +779,117 @@ if (sessione && offertaId) {
       conferma.disabled = false
     }
   }
+
+  function preparaSconto(totale) {
+    totaleSconto = totale
+    const apri = document.querySelector("#apri-sconto")
+    const tipo = document.querySelector("#tipo-sconto")
+    const campo = document.querySelector("#campo-sconto")
+    apri.onclick = () => {
+      scontoAperto = true
+      disegnaSconto(totale, true)
+    }
+    tipo.onchange = () => {
+      aggiornaAspettoSconto()
+      scontoTesto = componiSconto(tipo.value, campo.value)
+      aggiornaTotaleScontato(totale)
+      aggiornaStampaSconto(totale)
+      salvaSconto()
+    }
+    campo.oninput = () => {
+      scontoTesto = componiSconto(tipo.value, campo.value)
+      aggiornaTotaleScontato(totale)
+      aggiornaStampaSconto(totale)
+    }
+    campo.onchange = () => salvaSconto()
+    disegnaSconto(totale, scontoAperto || Boolean(scontoTesto))
+  }
+
+  function disegnaSconto(totale, mostraCasella) {
+    const tipo = document.querySelector("#tipo-sconto")
+    const campo = document.querySelector("#campo-sconto")
+    const unita = document.querySelector("#unita-sconto")
+    tipo.hidden = !mostraCasella
+    campo.hidden = !mostraCasella
+    unita.hidden = !mostraCasella
+    if (scontoTesto) tipo.value = tipoDaTesto(scontoTesto)
+    campo.value = valoreDaTesto(scontoTesto)
+    aggiornaAspettoSconto()
+    if (mostraCasella && scontoAperto) campo.focus()
+    aggiornaTotaleScontato(totale)
+  }
+
+  function aggiornaAspettoSconto() {
+    const percentuale = document.querySelector("#tipo-sconto").value === "percentuale"
+    document.querySelector("#campo-sconto").placeholder = percentuale ? "10" : "780,00"
+    document.querySelector("#unita-sconto").textContent = percentuale ? "%" : "€"
+  }
+
+  function aggiornaTotaleScontato(totale) {
+    const box = document.querySelector("#totali")
+    box.querySelector(".totale-scontato")?.remove()
+    const sconto = leggiSconto(scontoTesto, totale)
+    if (!(sconto?.importo > 0)) return
+    const riga = document.createElement("div")
+    riga.className = "riga-totale totale-scontato"
+    const label = document.createElement("span")
+    label.textContent = "Totale scontato"
+    const cifra = document.createElement("strong")
+    cifra.textContent = euro(sconto.totaleScontato)
+    riga.append(label, cifra)
+    box.append(riga)
+  }
+
+  async function salvaSconto() {
+    const pulito = String(scontoTesto || "").trim()
+    if (pulito && !leggiSconto(pulito, totaleSconto)) {
+      const percentuale = document.querySelector("#tipo-sconto").value === "percentuale"
+      avviso(
+        percentuale
+          ? "Scrivi una percentuale da 1 a 100, per esempio 10."
+          : "Scrivi la cifra finale dell'offerta, più bassa del totale, per esempio 780,00.",
+        "errore"
+      )
+      return
+    }
+    scontoTesto = pulito
+    if (!scontoSalvabile) return
+    try {
+      const { error } = await supabase.rpc("salva_sconto_offerta", {
+        p_offerta: offertaId,
+        p_testo: pulito
+      })
+      if (error) throw error
+      if (scheda) scheda.sconto_testo = pulito || null
+    } catch (errore) {
+      const testo = String(errore?.message || "")
+      if (/salva_sconto_offerta|sconto_testo|schema cache|does not exist|could not find/i.test(testo)) {
+        scontoSalvabile = false
+        avviso("Lo sconto vale per questa stampa. Per salvarlo, in Supabase esegui una volta il file offerta_sconto.sql.", "info")
+        return
+      }
+      avviso(spiegaErrore(errore), "errore")
+    }
+  }
 }
 
 // Foglio che esce solo in stampa. Lo schermo resta con i tre riquadri.
-function scriviStampaOfferta({ offerta, cliente, cantiere, lavoro, righe }) {
+function chiediStampaPrezzi() {
+  const dialogo = document.querySelector("#modale-stampa")
+  dialogo.returnValue = ""
+  return new Promise((resolve) => {
+    const fine = () => {
+      dialogo.removeEventListener("close", fine)
+      if (dialogo.returnValue === "si") resolve(true)
+      else if (dialogo.returnValue === "no") resolve(false)
+      else resolve(null)
+    }
+    dialogo.addEventListener("close", fine)
+    dialogo.showModal()
+  })
+}
+
+function scriviStampaOfferta({ offerta, cliente, cantiere, lavoro, righe, scontoTesto = "", conPrezzi = false }) {
   scriviNomeStampa(DITTA.nome || "")
   document.querySelector("#stampa-attivita").textContent = DITTA.attivita || ""
   document.querySelector("#stampa-numero").textContent = numeroOfferta(offerta.numero, offerta.revisione)
@@ -783,6 +906,7 @@ function scriviStampaOfferta({ offerta, cliente, cantiere, lavoro, righe }) {
   const luogoCliente = [cliente?.cap, cliente?.citta].filter(Boolean).join(" ")
   document.querySelector("#stampa-cliente-luogo").textContent = [viaCliente, luogoCliente].filter(Boolean).join(", ")
 
+  scriviColonneStampa(conPrezzi)
   const corpo = document.querySelector("#stampa-righe")
   corpo.replaceChildren()
   for (const riga of righe) {
@@ -792,13 +916,20 @@ function scriviStampaOfferta({ offerta, cliente, cantiere, lavoro, righe }) {
     const nr = document.createElement("td")
     nr.textContent = testoNr(riga)
     tr.append(descrizione, nr)
+    if (conPrezzi) {
+      const prezzo = document.createElement("td")
+      prezzo.textContent = euro(riga.prezzo_unitario)
+      const importo = document.createElement("td")
+      importo.textContent = euro(importoRiga(riga))
+      tr.append(prezzo, importo)
+    }
     corpo.append(tr)
   }
 
   const conto = totali(righe, 0)
-  const cifra = euro(conto.totale)
-  document.querySelector("#stampa-totale-preventivo").textContent = cifra
-  document.querySelector("#stampa-totale-offerta").textContent = cifra
+  const sconto = leggiSconto(scontoTesto, conto.totale)
+  document.querySelector("#stampa-totale-preventivo").textContent = euro(conto.totale)
+  aggiornaStampaSconto(conto.totale, sconto)
 
   const note = document.querySelector("#stampa-note")
   note.textContent = offerta.note || ""
@@ -816,6 +947,99 @@ function scriviNomeStampa(testo) {
     pezzo.textContent = lettera === " " ? "\u00a0" : lettera
     nome.append(pezzo)
   }
+}
+
+function aggiornaStampaSconto(totale, sconto = leggiSconto(
+  componiSconto(
+    document.querySelector("#tipo-sconto")?.value || "percentuale",
+    document.querySelector("#campo-sconto")?.value || ""
+  ),
+  totale
+)) {
+  const riga = document.querySelector("#stampa-riga-sconto")
+  const valore = document.querySelector("#stampa-sconto-valore")
+  const attivo = Boolean(sconto?.importo > 0)
+  riga.hidden = !attivo
+  if (!attivo) {
+    valore.textContent = ""
+    document.querySelector("#stampa-totale-offerta").textContent = euro(totale)
+    return
+  }
+  valore.textContent = sconto.percentuale
+    ? `${testoPercento(sconto.valore)}%`
+    : ""
+  document.querySelector("#stampa-totale-offerta").textContent = euro(sconto.totaleScontato)
+}
+
+function tipoDaTesto(testo) {
+  return String(testo || "").trim().endsWith("%") ? "percentuale" : (String(testo || "").trim() ? "libero" : "percentuale")
+}
+
+function valoreDaTesto(testo) {
+  return String(testo || "").trim().replace(/%/g, "").replace("€", "").trim()
+}
+
+function componiSconto(tipo, valore) {
+  const pulito = String(valore || "").trim().replace(/%/g, "").replace("€", "").trim()
+  if (!pulito) return ""
+  return tipo === "percentuale" ? `${pulito}%` : pulito
+}
+
+function leggiSconto(testo, totale) {
+  const pulito = String(testo || "").trim().replace(/\s+/g, "").replace("€", "")
+  if (!pulito) return null
+  const percentuale = pulito.endsWith("%")
+  const grezzo = percentuale ? pulito.slice(0, -1) : pulito
+  const numero = Number(grezzo.includes(",") ? grezzo.replace(/\./g, "").replace(",", ".") : grezzo)
+  if (!Number.isFinite(numero) || numero <= 0) return null
+  if (percentuale) {
+    if (numero > 100) return null
+    const importo = arrotonda(totale * numero / 100)
+    return {
+      percentuale: true,
+      valore: numero,
+      importo,
+      totaleScontato: arrotonda(Math.max(totale - importo, 0))
+    }
+  }
+  const totaleScontato = arrotonda(numero)
+  if (totaleScontato >= totale) return null
+  const importo = arrotonda(totale - totaleScontato)
+  return {
+    percentuale: false,
+    valore: totaleScontato,
+    importo,
+    totaleScontato
+  }
+}
+
+function testoPercento(valore) {
+  return String(valore).replace(".", ",")
+}
+
+function scriviColonneStampa(conPrezzi) {
+  const tabella = document.querySelector("#stampa-tabella")
+  const testa = document.querySelector("#stampa-intestazione")
+  tabella.classList.toggle("stampa-con-prezzi", conPrezzi)
+  testa.replaceChildren()
+  const descrizione = document.createElement("th")
+  descrizione.textContent = "Contenuto dell'offerta"
+  testa.append(descrizione)
+  if (conPrezzi) {
+    for (const nome of ["Qtà", "Prezzo", "Importo"]) {
+      const th = document.createElement("th")
+      th.textContent = nome
+      testa.append(th)
+    }
+  } else {
+    const nr = document.createElement("th")
+    nr.textContent = "Nr"
+    testa.append(nr)
+  }
+  const span = conPrezzi ? 3 : 1
+  document.querySelector("#stampa-etichetta-preventivo").colSpan = span
+  document.querySelector("#stampa-etichetta-sconto").colSpan = span
+  document.querySelector("#stampa-etichetta-offerta").colSpan = span
 }
 
 function testoNr(riga) {

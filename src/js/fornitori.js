@@ -2,7 +2,7 @@
 import {
   avviso, cella, cellaFiltro, cercaCon, chiedi, contesto, controlla, entra, indirizzo, invioNonChiude,
   rigaVuota, spiegaErrore, supabase, vuoto
-} from "./comune.js?v=11"
+} from "./comune.js?v=12"
 
 const ICONA = {
   visualizza: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/></svg>`,

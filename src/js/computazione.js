@@ -3,7 +3,7 @@ import {
   aggiornaAvvisoOrdini, avviso, bottone, cella, chiedi, conRitorno, controlla, DITTA, entra, euro, importoScontato, indirizzo, invioNonChiude, mostraSchedaProdotto, numeroOfferta, oggi, parametro, prezzoApplicato,
   pillola, quantita, riempiSelect, rigaVuota, spiegaErrore,
   STATI_COMPUTAZIONE, supabase, uno, vuoto
-} from "./comune.js?v=11"
+} from "./comune.js?v=12"
 import { scriviTotali } from "./documenti.js?v=10"
 import { eliminaBozza, emettiOfferta } from "./flusso.js"
 import { preparaAcquisto } from "./registra-acquisto.js?v=10"

@@ -1,7 +1,7 @@
 // Elenco delle rate da pagare. Lo vedono tutti gli utenti della ditta.
 import {
   aggiornaAvvisoOrdini, avviso, cella, chiedi, controlla, dataIt, entra, euro, importoScontato, oggi, quantita, rigaVuota, spiegaErrore, supabase, uno
-} from "./comune.js?v=11"
+} from "./comune.js?v=12"
 import { annullaMovimentiAcquisto, preparaPagamento, registraAcquistiPagati } from "./scadenze.js?v=10"
 
 const ICONA = {

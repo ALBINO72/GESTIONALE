@@ -194,12 +194,6 @@
     <form id="modulo-unita" class="modulo">
       <h2>Nuova unità</h2>
       <p id="cantiere-scelto" class="cliente-scelto"></p>
-      <label>Nome
-        <input name="nome" required maxlength="200" placeholder="Interno 3">
-      </label>
-      <label>Piano
-        <input name="piano" maxlength="40" placeholder="2">
-      </label>
       <label>Tipologia
         <select name="tipologia">
           <option value="appartamento">Appartamento</option>
@@ -209,6 +203,12 @@
           <option value="centrale termica">Centrale termica</option>
           <option value="altro">Altro</option>
         </select>
+      </label>
+      <label>Nome
+        <input name="nome" required maxlength="200" placeholder="Interno 3">
+      </label>
+      <label>Piano
+        <input name="piano" maxlength="40" placeholder="2">
       </label>
       <label>Note
         <textarea name="note" maxlength="2000"></textarea>
@@ -220,6 +220,6 @@
       </div>
     </form>
   </dialog>
-  <script type="module" src="js/lavori.js?v=7"></script>
+  <script type="module" src="js/lavori.js?v=8"></script>
 </body>
 </html>

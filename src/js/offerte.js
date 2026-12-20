@@ -3,7 +3,7 @@
 import {
   agganciaFiltro, avviso, cellaFiltro, cercaCon, conRitorno, contesto, controlla, dataIt, entra, euro, indirizzo, invioNonChiude, numeroOfferta, offertaAccettata, oggi, parametro, riempiSelect, sceltaCon,
   pillola, rigaVuota, spiegaErrore, STATI_OFFERTA, statoPreventivo, supabase, uno, vuoto
-} from "./comune.js?v=11"
+} from "./comune.js?v=12"
 import { nuovaComputazione } from "./flusso.js"
 import { totali } from "./totali.js"
 

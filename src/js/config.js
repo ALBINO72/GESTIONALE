@@ -11,9 +11,11 @@ export const SUPABASE_ANON_KEY = "sb_publishable_rGdb3ceW3YoTNeJmmYrE4g_lkzv3N80
 // Serve per creare l'evento e poi aggiornarlo o cancellarlo insieme all'appunto.
 // Esempio: "123456-abc.apps.googleusercontent.com"
 export const GOOGLE_CLIENT_ID = ""
+// Secret del client desktop. Google lo chiede anche se non è davvero riservato.
+export const GOOGLE_CLIENT_SECRET = ""
 
 // Deve restare uguale a "version" in src-tauri/tauri.conf.json
-export const VERSIONE = "0.1.9"
+export const VERSIONE = "0.1.10"
 
 export const DITTA = {
   nome: "POZZOLI ALBINO",

@@ -70,6 +70,21 @@
   display: none;
 }
 
+#modale-impostazioni .intro-google {
+  margin: 0;
+  color: var(--muted);
+}
+
+#modale-impostazioni .stato-google {
+  margin: 0;
+  font-weight: 650;
+  color: var(--muted);
+}
+
+#modale-impostazioni .stato-google.ok {
+  color: var(--ok);
+}
+
 #modale-impostazioni .gruppo-via,
 #modale-impostazioni .gruppo-luogo {
   display: grid;

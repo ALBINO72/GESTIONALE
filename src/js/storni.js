@@ -1,6 +1,6 @@
 import {
   avviso, controlla, dataIt, entra, euro, indirizzo, numeroFattura, rigaVuota, spiegaErrore, supabase, uno
-} from "./comune.js?v=11"
+} from "./comune.js?v=12"
 import { arrotonda } from "./totali.js?v=2"
 
 const ICONA = {

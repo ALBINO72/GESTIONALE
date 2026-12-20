@@ -1070,7 +1070,7 @@ export async function entra() {
   // I dati azienda e il menu Impostazioni arrivano dopo: la tabella non deve aspettarli.
   caricaDatiAzienda()
   preparaBarra(true)
-  import("./impostazioni.js?v=5").then((modulo) => modulo.preparaImpostazioni())
+  import("./impostazioni.js?v=6").then((modulo) => modulo.preparaImpostazioni())
   registraProfilo(data.session)
   const indietro = ritornoSicuro(parametro("ritorno"))
   if (indietro) mettiFreccia(indietro, "Torna alla videata precedente")

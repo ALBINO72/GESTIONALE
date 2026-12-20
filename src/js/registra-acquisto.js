@@ -2,7 +2,7 @@
 import {
   collegaCategoria, collegaMarca, controlla, euro, importoScontato, invioNonChiude, leggiAnno, leggiPercentuale, oggi, prezzoApplicato,
   quantita, riempiCategorie, riempiMarche, riempiSelect, spiegaErrore, supabase, vuoto
-} from "./comune.js?v=11"
+} from "./comune.js?v=12"
 import { preparaOffertaProdotto } from "./offerte-prodotto.js?v=9"
 import { preparaPagamento, salvaScadenze } from "./scadenze.js?v=10"
 

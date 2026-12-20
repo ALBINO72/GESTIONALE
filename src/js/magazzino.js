@@ -3,7 +3,7 @@
 import {
   avviso, cella, cellaFiltro, cercaCon, collegaCategoria, collegaMarca, contesto, controlla, dataIt, entra, euro, importoScontato, indirizzo, invioNonChiude, leggiAnno, leggiPercentuale, oggi, parametro, prezzoApplicato,
   quantita, riempiCategorie, riempiMarche, riempiSelect, rigaVuota, spiegaErrore, supabase, uno, vuoto
-} from "./comune.js?v=11"
+} from "./comune.js?v=12"
 
 const ICONA = {
   scarica: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v12M7 11l5 5 5-5M5 20h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`,

@@ -1,6 +1,6 @@
 import {
   avviso, cella, controlla, dataIt, entra, euro, importoScontato, oggi, quantita, rigaVuota, spiegaErrore, supabase, uno
-} from "./comune.js?v=11"
+} from "./comune.js?v=12"
 import { preparaPagamento, registraFatturaPassivaLibera } from "./scadenze.js?v=10"
 
 const cerca = document.querySelector("#cerca")

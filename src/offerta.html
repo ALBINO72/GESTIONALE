@@ -10,7 +10,7 @@
   <link rel="apple-touch-icon" href="LOGO.png?v=2">
   <link rel="stylesheet" href="css/base.css?v=9">
   <link rel="stylesheet" href="css/stampa.css">
-  <link rel="stylesheet" href="css/offerta.css?v=18">
+  <link rel="stylesheet" href="css/offerta.css?v=28">
 </head>
 <body data-pagina="offerte">
   <header class="barra">
@@ -68,11 +68,30 @@
         <tbody id="righe"></tbody>
       </table>
       <div class="blocco-totali">
+        <div class="riga-sconto-preventivo no-stampa">
+          <button id="apri-sconto" class="secondario sconto-apri" type="button">SCONTO</button>
+          <select id="tipo-sconto" aria-label="Tipo di sconto" hidden>
+            <option value="percentuale">Percentuale</option>
+            <option value="libero">Libero</option>
+          </select>
+          <input id="campo-sconto" type="text" inputmode="decimal" placeholder="10" aria-label="Valore dello sconto: percentuale oppure cifra finale dell'offerta" hidden>
+          <span id="unita-sconto" class="unita-sconto" hidden>%</span>
+        </div>
         <div id="totali" class="riquadro-totali"></div>
         <p id="conto-non-eseguito" class="conto-non-eseguito no-stampa" hidden></p>
       </div>
       <p id="note"></p>
       <section class="stampa-offerta" aria-hidden="true">
+        <table class="stampa-impaginazione">
+          <thead>
+            <tr><td><div class="stampa-spazio-alto"></div></td></tr>
+          </thead>
+          <tfoot>
+            <tr><td><div class="stampa-spazio-piede"></div></td></tr>
+          </tfoot>
+          <tbody>
+            <tr>
+              <td>
         <header class="stampa-testa">
           <div class="stampa-marca">
             <img class="stampa-logo" src="LOGO-pa-quadrato.png?v=2" alt="">
@@ -99,9 +118,9 @@
           </section>
         </div>
         <p class="stampa-oggetto"><span>Oggetto:</span> <strong id="stampa-oggetto"></strong></p>
-        <table class="stampa-tabella">
+        <table class="stampa-tabella" id="stampa-tabella">
           <thead>
-            <tr>
+            <tr id="stampa-intestazione">
               <th>Contenuto dell'offerta</th>
               <th>Nr</th>
             </tr>
@@ -109,15 +128,15 @@
           <tbody id="stampa-righe"></tbody>
           <tfoot>
             <tr>
-              <th>Totale preventivo</th>
+              <th id="stampa-etichetta-preventivo">Totale preventivo</th>
               <td id="stampa-totale-preventivo"></td>
             </tr>
-            <tr class="stampa-sconto">
-              <th>Sconto a Voi riservato %</th>
-              <td><span class="stampa-casella"></span> %</td>
+            <tr class="stampa-sconto" id="stampa-riga-sconto" hidden>
+              <th id="stampa-etichetta-sconto">Sconto a Voi riservato</th>
+              <td id="stampa-sconto-valore"></td>
             </tr>
             <tr class="stampa-totale-offerta">
-              <th>Totale offerta</th>
+              <th id="stampa-etichetta-offerta">Totale offerta</th>
               <td id="stampa-totale-offerta"></td>
             </tr>
           </tfoot>
@@ -135,6 +154,10 @@
           <p>Data</p>
           <p>Firma per accettazione</p>
         </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
         <footer class="stampa-piede">
           <div>
             <p id="stampa-piede-ditta"></p>
@@ -144,6 +167,16 @@
       </section>
     </article>
   </main>
+  <dialog id="modale-stampa" class="no-stampa">
+    <form method="dialog" class="modulo">
+      <h2>Stampa PDF</h2>
+      <p>Vuoi inserire anche prezzo parziale e importo per ciascun prodotto?</p>
+      <div class="azioni">
+        <button value="no" class="secondario">No</button>
+        <button value="si">Sì</button>
+      </div>
+    </form>
+  </dialog>
   <dialog id="modale-duplica" class="no-stampa">
     <form id="modulo-duplica" class="modulo">
       <h2>Duplica computazione</h2>
@@ -265,12 +298,6 @@
     <form id="modulo-unita" class="modulo">
       <h2>Nuova unità</h2>
       <p id="cantiere-scelto" class="cliente-scelto"></p>
-      <label>Nome
-        <input name="nome" required maxlength="200" placeholder="Interno 3">
-      </label>
-      <label>Piano
-        <input name="piano" maxlength="40" placeholder="2">
-      </label>
       <label>Tipologia
         <select name="tipologia">
           <option value="appartamento">Appartamento</option>
@@ -280,6 +307,12 @@
           <option value="centrale termica">Centrale termica</option>
           <option value="altro">Altro</option>
         </select>
+      </label>
+      <label>Nome
+        <input name="nome" required maxlength="200" placeholder="Interno 3">
+      </label>
+      <label>Piano
+        <input name="piano" maxlength="40" placeholder="2">
       </label>
       <label>Note
         <textarea name="note" maxlength="2000"></textarea>
@@ -356,6 +389,6 @@
       </form>
     </div>
   </dialog>
-  <script type="module" src="js/offerta.js?v=19"></script>
+  <script type="module" src="js/offerta.js?v=26"></script>
 </body>
 </html>

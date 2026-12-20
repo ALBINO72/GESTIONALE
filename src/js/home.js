@@ -1,4 +1,4 @@
-import { avviso, entra, euro, indirizzo, offertaAccettata, spiegaErrore, supabase, uno } from "./comune.js?v=11"
+import { avviso, entra, euro, indirizzo, offertaAccettata, spiegaErrore, supabase, uno } from "./comune.js?v=12"
 import { preparaAggiornamenti } from "./aggiornamenti.js"
 import { arrotonda, totaliDopoStorno } from "./totali.js?v=2"
 

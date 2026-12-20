@@ -2,7 +2,7 @@
 import {
   avviso, cellaFiltro, cercaCon, chiedi, collegaCategoria, contesto, controlla, entra, euro, importoScontato, invioNonChiude, leggiAnno, leggiPercentuale, parametro, prezzoApplicato,
   riempiCategorie, riempiSelect, rigaVuota, spiegaErrore, supabase, uno, vuoto
-} from "./comune.js?v=11"
+} from "./comune.js?v=12"
 
 const ICONA = {
   modifica: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16.5V20h3.5L19 8.5 15.5 5 4 16.5zM16 4.5l3.5 3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>`,

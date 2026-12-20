@@ -2,7 +2,7 @@
 import {
   agganciaFiltro, avviso, cellaFiltro, cercaCon, chiedi, conRitorno, contesto, controlla, entra, invioNonChiude,
   parametro, pillola, riempiSelect, rigaVuota, spiegaErrore, STATI_CANTIERE, supabase, uno, vuoto
-} from "./comune.js?v=11"
+} from "./comune.js?v=12"
 
 const ICONA = {
   unita: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V9l8-5 8 5v11M9 20v-6h6v6" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>`,

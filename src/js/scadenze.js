@@ -1,5 +1,5 @@
 // Pagamento di un acquisto: rata unica o più rate, con avviso in agenda.
-import { controlla, dataIt, euro, oggi, supabase } from "./comune.js?v=11"
+import { controlla, dataIt, euro, oggi, supabase } from "./comune.js?v=12"
 
 const GIORNI_DEFAULT = 10
 const GIORNI_PRIMA_RATA = 30

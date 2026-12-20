@@ -1,5 +1,5 @@
 // Disegna il foglio di offerta e di fattura, quello che si stampa.
-import { DITTA, euro, indirizzoDitta, quantita } from "./comune.js?v=11"
+import { DITTA, euro, indirizzoDitta, quantita } from "./comune.js?v=12"
 import { totali, importoRiga } from "./totali.js"
 
 export function scriviDitta(elemento) {

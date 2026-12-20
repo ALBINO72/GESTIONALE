@@ -1,6 +1,6 @@
 // All'ultima offerta di un prodotto: Usa la copia nel modulo, Aggiorna ne salva una nuova.
 // Precedenti mostra le offerte più vecchie e dice se quei pezzi sono ancora in magazzino.
-import { aggiornaAvvisoOrdini, controlla, dataIt, euro, leggiPercentuale, oggi, quantita, spiegaErrore, supabase } from "./comune.js?v=11"
+import { aggiornaAvvisoOrdini, controlla, dataIt, euro, leggiPercentuale, oggi, quantita, spiegaErrore, supabase } from "./comune.js?v=12"
 
 export function preparaOffertaProdotto({
   alUsa,

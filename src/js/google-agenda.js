@@ -1,13 +1,52 @@
 // Collegamento a Google Calendar.
 // Il pulsante Google crea l'evento e ne salva il numero.
 // Se poi cambi o elimini l'appunto, lo stesso evento viene aggiornato o tolto.
-import { GOOGLE_CLIENT_ID } from "./config.js"
+import { GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET } from "./config.js"
 
 const CHIAVE = "albino.google.calendar"
+const CHIAVE_EMAIL = "albino.google.email"
 const FUSO = "Europe/Rome"
 
 export function idGooglePronto() {
   return typeof GOOGLE_CLIENT_ID === "string" && GOOGLE_CLIENT_ID.endsWith(".apps.googleusercontent.com")
+}
+
+export function secretGooglePronto() {
+  return typeof GOOGLE_CLIENT_SECRET === "string" && GOOGLE_CLIENT_SECRET.trim().length > 8
+}
+
+export function googleNelProgramma() {
+  return Boolean(window.__TAURI__?.core?.invoke)
+}
+
+export function googleCollegato() {
+  const salvato = leggiToken()
+  return Boolean(salvato?.access_token || salvato?.refresh_token)
+}
+
+export function emailGoogleSalvata() {
+  return leggiEmailLocale()
+}
+
+export function salvaEmailGoogleLocale(email) {
+  const pulita = pulisciEmail(email)
+  if (!pulita) throw new Error("Scrivi un'email Google valida.")
+  salvaEmailLocale(pulita)
+  return pulita
+}
+
+export function pulisciEmailGoogle(valore) {
+  return pulisciEmail(valore)
+}
+
+export async function collegaGoogle() {
+  if (!idGooglePronto()) throw new Error("Manca l'ID di Google in js/config.js.")
+  if (!secretGooglePronto()) throw new Error("Manca il secret di Google in js/config.js.")
+  return collega()
+}
+
+export function scollegaGoogle() {
+  localStorage.removeItem(CHIAVE)
 }
 
 export async function mettiSuGoogle(appunto) {
@@ -112,11 +151,13 @@ async function tokenValido() {
   if (!idGooglePronto()) {
     throw new Error("Manca l'ID di Google in js/config.js.")
   }
+  if (!secretGooglePronto()) {
+    throw new Error("Manca il secret di Google in js/config.js.")
+  }
   const salvato = leggiToken()
   if (salvato?.access_token && salvato.scade > Date.now() + 60_000) return salvato.access_token
   if (salvato?.refresh_token) {
     const rinnovato = await chiediToken({
-      client_id: GOOGLE_CLIENT_ID,
       grant_type: "refresh_token",
       refresh_token: salvato.refresh_token
     })
@@ -144,10 +185,11 @@ async function collega() {
   indirizzo.searchParams.set("code_challenge_method", "S256")
   indirizzo.searchParams.set("access_type", "offline")
   indirizzo.searchParams.set("prompt", "consent")
+  const email = leggiEmailLocale()
+  if (email) indirizzo.searchParams.set("login_hint", email)
   await tauri.core.invoke("plugin:opener|open_url", { url: indirizzo.toString() })
   const codice = await tauri.core.invoke("leggi_codice_google")
   const token = await chiediToken({
-    client_id: GOOGLE_CLIENT_ID,
     grant_type: "authorization_code",
     code: codice,
     code_verifier: verificatore,
@@ -158,10 +200,15 @@ async function collega() {
 }
 
 async function chiediToken(campi) {
+  const corpo = {
+    client_id: GOOGLE_CLIENT_ID,
+    client_secret: GOOGLE_CLIENT_SECRET,
+    ...campi
+  }
   const risposta = await fetch("https://oauth2.googleapis.com/token", {
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams(campi)
+    body: new URLSearchParams(corpo)
   })
   const dati = await risposta.json()
   if (!risposta.ok) throw new Error(dati.error_description || "Google non ha dato il permesso.")
@@ -182,6 +229,24 @@ function salvaToken(token, refresh) {
     refresh_token: refresh || token.refresh_token || "",
     scade: Date.now() + (Number(token.expires_in) || 3600) * 1000
   }))
+}
+
+function chiaveEmail() {
+  return CHIAVE_EMAIL
+}
+
+function leggiEmailLocale() {
+  return pulisciEmail(localStorage.getItem(chiaveEmail()) || "")
+}
+
+function salvaEmailLocale(email) {
+  localStorage.setItem(chiaveEmail(), email)
+}
+
+function pulisciEmail(valore) {
+  const testo = String(valore || "").trim().toLowerCase()
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(testo)) return ""
+  return testo
 }
 
 function casuale(lunghezza) {

@@ -3,7 +3,7 @@ import {
   avviso, bottone, chiedi, controlla, dataIt, entra, euro, indirizzo, invioNonChiude, METODI, mostraSchedaProdotto, numeroFattura,
   numeroOfferta, oggi, parametro, pillola, quantita, riempiSelect, spiegaErrore,
   STATI_FATTURA, supabase, uno, vuoto
-} from "./comune.js?v=11"
+} from "./comune.js?v=12"
 import { disegnaRigheDocumento, scriviCliente, scriviContesto, scriviTotali } from "./documenti.js?v=10"
 import { annullaFattura, stornaFattura, togliStorno } from "./flusso.js?v=6"
 import { arrotonda, importoRiga, totaliDopoStorno } from "./totali.js?v=2"

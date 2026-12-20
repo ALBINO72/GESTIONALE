@@ -2,8 +2,8 @@
 // Ogni appunto è visibile a chi entra in Albino.
 import {
   aggiornaBadgeAgenda, avviso, chiedi, controlla, dataIt, entra, invioNonChiude, oggi, registraProfilo, spiegaErrore, supabase
-} from "./comune.js?v=11"
-import { aggiornaSuGoogle, idGooglePronto, mettiSuGoogle, togliDaGoogle } from "./google-agenda.js"
+} from "./comune.js?v=12"
+import { aggiornaSuGoogle, idGooglePronto, mettiSuGoogle, secretGooglePronto, togliDaGoogle } from "./google-agenda.js?v=2"
 
 let giorno = oggi()
 let vista = "giorno"
@@ -729,8 +729,8 @@ async function apriGoogle(articolo) {
     avviso("In Supabase esegui supabase/appunti-google.sql e premi Run, poi riprova.", "errore")
     return
   }
-  if (!idGooglePronto()) {
-    avviso("Manca l'ID di Google in js/config.js. Senza quello non posso aggiornare il calendario.", "errore")
+  if (!idGooglePronto() || !secretGooglePronto()) {
+    avviso("Manca l'ID o il secret di Google in js/config.js. Poi, da Impostazioni, collega il calendario.", "errore")
     return
   }
   const precedente = trova(articolo.dataset.id) || {}

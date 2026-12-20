@@ -2,7 +2,7 @@
 import {
   agganciaFiltro, avviso, cellaFiltro, cercaCon, controlla, dataIt, DITTA, entra, euro, importoScontato, indirizzo, invioNonChiude, numeroFattura,
   oggi, parametro, pillola, prezzoApplicato, riempiSelect, rigaVuota, spiegaErrore, STATI_FATTURA, supabase, uno, vuoto
-} from "./comune.js?v=11"
+} from "./comune.js?v=12"
 import { arrotonda, totaliDopoStorno } from "./totali.js?v=2"
 
 const ICONA = {

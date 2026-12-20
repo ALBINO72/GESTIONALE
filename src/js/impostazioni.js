@@ -2,10 +2,12 @@
 import {
   applicaDatiAzienda, avviso, caricaDatiAzienda, controlla, DITTA, invioNonChiude,
   spiegaErrore, supabase, tabellaDatiAziendaMancante, vuoto
-} from "./comune.js?v=11"
+} from "./comune.js?v=12"
+import { creaPannelloGoogle, riempiSchedaGoogle } from "./impostazioni-google.js?v=1"
 
 const SCHEDE = [
-  { id: "azienda", titolo: "Dati azienda" }
+  { id: "azienda", titolo: "Dati azienda" },
+  { id: "google", titolo: "Google Calendar" }
 ]
 
 export function preparaImpostazioni() {
@@ -23,6 +25,7 @@ async function apriImpostazioni() {
   document.body.classList.remove("menu-aperto")
   dialogo.showModal()
   await riempiDatiAzienda()
+  await riempiSchedaGoogle()
 }
 
 function creaModale() {
@@ -103,6 +106,10 @@ function creaModale() {
     tab.addEventListener("click", () => mostraScheda(scheda.id))
     raccoglitore.append(tab)
   }
+  dialogo.querySelector(".corpo").insertBefore(
+    creaPannelloGoogle(),
+    dialogo.querySelector("#chiudi-impostazioni").parentElement
+  )
   dialogo.querySelector("#chiudi-impostazioni").addEventListener("click", () => dialogo.close())
   dialogo.addEventListener("click", (evento) => {
     if (evento.target === dialogo) dialogo.close()
@@ -110,6 +117,7 @@ function creaModale() {
   const form = dialogo.querySelector("#modulo-dati-azienda")
   form.addEventListener("submit", salvaDatiAzienda)
   invioNonChiude(form)
+  invioNonChiude(dialogo.querySelector("#modulo-google-calendar"))
   return dialogo
 }
 
@@ -121,6 +129,7 @@ function mostraScheda(nome) {
     tab.setAttribute("aria-selected", attiva ? "true" : "false")
   }
   dialogo.querySelector("#impostazioni-pannello-azienda").hidden = nome !== "azienda"
+  dialogo.querySelector("#impostazioni-pannello-google").hidden = nome !== "google"
 }
 
 async function riempiDatiAzienda() {
@@ -211,7 +220,7 @@ function mettiStile() {
   if (document.querySelector("link[data-impostazioni]")) return
   const link = document.createElement("link")
   link.rel = "stylesheet"
-  link.href = "css/impostazioni.css?v=3"
+  link.href = "css/impostazioni.css?v=4"
   link.dataset.impostazioni = "1"
   document.head.append(link)
 }
