@@ -59,6 +59,8 @@ if (sessione) {
         if (fattura.stato === "annullata") return false
       } else if (situazione.value === "aperte") {
         if (fattura.stato !== "emessa" && fattura.stato !== "parziale") return false
+      } else if (situazione.value === "pagata") {
+        if (fattura.stato !== "pagata" && fattura.stato !== "parziale") return false
       } else if (situazione.value && fattura.stato !== situazione.value) {
         return false
       }
