@@ -9,7 +9,7 @@
   <link rel="icon" href="LOGO.png?v=2">
   <link rel="apple-touch-icon" href="LOGO.png?v=2">
   <link rel="stylesheet" href="css/base.css?v=6">
-  <link rel="stylesheet" href="css/fatture-passive.css?v=10">
+  <link rel="stylesheet" href="css/fatture-passive.css?v=11">
 </head>
 <body data-pagina="fatture-passive">
   <header class="barra">
@@ -51,8 +51,18 @@
     </section>
   </main>
   <footer id="piede" class="piede-videata">
-    <span>Totale</span>
-    <strong id="piede-importo">0,00 €</strong>
+    <div class="piede-voce">
+      <span>Totale</span>
+      <strong id="piede-importo">0,00 €</strong>
+    </div>
+    <div class="piede-voce">
+      <span>Pagato</span>
+      <strong id="piede-pagato">0,00 €</strong>
+    </div>
+    <div class="piede-voce">
+      <span>Da pagare</span>
+      <strong id="piede-da-pagare">0,00 €</strong>
+    </div>
   </footer>
   <dialog id="modale-fattura">
     <form id="modulo-fattura" class="modulo">
@@ -141,6 +151,6 @@
       </div>
     </form>
   </dialog>
-  <script type="module" src="js/fatture-passive.js?v=22"></script>
+  <script type="module" src="js/fatture-passive.js?v=31"></script>
 </body>
 </html>

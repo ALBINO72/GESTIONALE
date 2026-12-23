@@ -1,8 +1,8 @@
 // Pagina Clienti: elenco a tutto schermo. I nuovi clienti si creano da Lavori.
 import {
-  avviso, cella, cellaFiltro, cercaCon, chiedi, contesto, controlla, entra, indirizzo,
+  avviso, cella, cellaFiltro, cercaCon, chiedi, contesto, controlla, dataIt, entra, indirizzo,
   invioNonChiude, parametro, rigaVuota, spiegaErrore, supabase, vuoto
-} from "./comune.js?v=12"
+} from "./comune.js?v=22"
 
 const ICONA = {
   visualizza: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/></svg>`,
@@ -108,7 +108,7 @@ if (sessione) {
       if (filtroTipo === "privato" && cliente.tipo === "azienda") return false
       if (!ago) return true
       const tipo = cliente.tipo === "azienda" ? "Azienda" : "Privato"
-      return [cliente.nome, tipo, cliente.citta, cliente.telefono, cliente.email]
+      return [cliente.nome, tipo, cliente.citta, cliente.telefono, cliente.email, cliente.nato_a]
         .join(" ")
         .toLowerCase()
         .includes(ago)
@@ -176,6 +176,8 @@ if (sessione) {
     voce(dati, "Email", cliente.email)
     voce(dati, "Codice fiscale", cliente.codice_fiscale)
     voce(dati, "Partita IVA", cliente.partita_iva)
+    voce(dati, "Nato a", cliente.nato_a)
+    voce(dati, "Nato il", cliente.nato_il ? dataIt(cliente.nato_il) : "")
     voce(dati, "Indirizzo", cliente.indirizzo)
     voce(dati, "CAP", cliente.cap)
     voce(dati, "Città", cliente.citta)
@@ -235,6 +237,8 @@ if (sessione) {
     form.tipo.value = cliente.tipo || "privato"
     form.codice_fiscale.value = cliente.codice_fiscale || ""
     form.partita_iva.value = cliente.partita_iva || ""
+    form.nato_a.value = cliente.nato_a || ""
+    form.nato_il.value = String(cliente.nato_il || "").slice(0, 10)
     form.telefono.value = cliente.telefono || ""
     form.email.value = cliente.email || ""
     form.indirizzo.value = cliente.indirizzo || ""
@@ -275,6 +279,8 @@ if (sessione) {
       tipo: form.tipo.value,
       codice_fiscale: vuoto(form.codice_fiscale.value),
       partita_iva: vuoto(form.partita_iva.value),
+      nato_a: vuoto(form.nato_a.value),
+      nato_il: vuoto(form.nato_il.value),
       telefono: vuoto(form.telefono.value),
       email: vuoto(form.email.value),
       indirizzo: vuoto(form.indirizzo.value),

@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#0a4e4b">
+  <title>Note · Albino</title>
+  <link rel="icon" href="LOGO.png?v=2">
+  <link rel="apple-touch-icon" href="LOGO.png?v=2">
+  <link rel="stylesheet" href="css/base.css?v=7">
+  <link rel="stylesheet" href="css/note.css?v=2">
+</head>
+<body data-pagina="note">
+  <header class="barra">
+    <nav id="menu"></nav>
+    <button id="esci" class="chiaro" type="button">Esci</button>
+  </header>
+  <main id="contenuto">
+    <div class="testata">
+      <div>
+        <h1>Note</h1>
+        <p id="contesto" class="contesto" hidden></p>
+      </div>
+      <div class="filtri">
+        <button id="nuovo" class="nuovo" type="button">Nuovo</button>
+        <label>Cerca
+          <input id="cerca" type="search" placeholder="Committente o lavoro">
+        </label>
+      </div>
+    </div>
+    <p id="avviso" class="avviso" hidden></p>
+    <section class="scheda elenco">
+      <div class="tabella-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Committente</th>
+              <th>Data</th>
+              <th>Lavoro</th>
+              <th>Somma</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="righe"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+  <footer id="piede" class="piede-videata">
+    <span>Totale</span>
+    <strong id="piede-importo">0,00 €</strong>
+  </footer>
+  <dialog id="modale">
+    <form id="modulo" class="modulo" autocomplete="off">
+      <h2 id="titolo-form">Nuova nota</h2>
+      <input id="id" name="id" type="hidden">
+      <label>Committente
+        <input name="committente" required maxlength="200" autocomplete="off">
+      </label>
+      <label>Data
+        <input name="data" type="date" required>
+      </label>
+      <label>Lavoro
+        <input name="lavoro" maxlength="200" autocomplete="off">
+      </label>
+      <label>Somma
+        <input name="somma" inputmode="decimal" placeholder="0,00" autocomplete="off">
+      </label>
+      <label>Note extra
+        <textarea name="note_extra" maxlength="4000"></textarea>
+      </label>
+      <p id="avviso-modale" class="avviso" hidden></p>
+      <div class="azioni">
+        <button type="submit">Salva</button>
+        <button id="chiudi" class="secondario" type="button">Chiudi</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="scheda">
+    <div class="corpo">
+      <h2 id="scheda-titolo">Nota</h2>
+      <dl id="scheda-dati"></dl>
+      <div id="scheda-azioni" class="azioni-icone"></div>
+      <div class="azioni">
+        <button id="chiudi-scheda" class="secondario" type="button">Chiudi</button>
+      </div>
+    </div>
+  </dialog>
+  <script type="module" src="js/note.js?v=10"></script>
+</body>
+</html>

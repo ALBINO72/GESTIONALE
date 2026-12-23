@@ -1,10 +1,11 @@
 // Il foglio dell'offerta. I pulsanti chiamano le funzioni di Supabase.
 import {
-  aggiornaAvvisoPreventivi, avviso, bottone, caricaDatiAzienda, chiedi, controlla, dataIt, DITTA, entra, euro, indirizzo, indirizzoDitta, invioNonChiude, mostraSchedaProdotto, numeroFattura, numeroOfferta, offertaAccettata, oggi, parametro, quantita,
+  aggiornaAvvisoPreventivi, avviso, bottone, caricaDatiAzienda, chiedi, conRitorno, controlla, dataIt, DITTA, entra, euro, indirizzo, invioNonChiude, mostraSchedaProdotto, numeroFattura, numeroOfferta, offertaAccettata, oggi, parametro,
   pillola, riempiSelect, spiegaErrore, STATI_OFFERTA, statoPreventivo, supabase, uno, vuoto
-} from "./comune.js?v=12"
-import { disegnaRigheDocumento, scriviCliente, scriviContesto, scriviDitta, scriviTotali } from "./documenti.js?v=10"
-import { arrotonda, importoRiga, totali } from "./totali.js?v=2"
+} from "./comune.js?v=22"
+import { disegnaRigheDocumento, scriviCliente, scriviContesto, scriviDitta, scriviTotali } from "./documenti.js?v=13"
+import { aggiornaStampaSconto, chiediStampa, componiSconto, leggiSconto, scriviStampaOfferta, tipoDaTesto, valoreDaTesto } from "./stampa-offerta.js?v=5"
+import { totali } from "./totali.js?v=2"
 import {
   accettaOfferta, annullaAccettazione, emettiFattura,
   nuovaRevisione, rifiutaOfferta
@@ -31,10 +32,10 @@ if (sessione && offertaId) {
   document.querySelector("#fattura").addEventListener("click", creaFattura)
   document.querySelector("#stampa").addEventListener("click", async () => {
     await salvaSconto()
-    const conPrezzi = await chiediStampaPrezzi()
-    if (conPrezzi == null) return
+    const scelte = await chiediStampa(datiStampaOfferta?.righe)
+    if (!scelte) return
     if (datiStampaOfferta) {
-      scriviStampaOfferta({ ...datiStampaOfferta, scontoTesto, conPrezzi })
+      scriviStampaOfferta({ ...datiStampaOfferta, scontoTesto, ...scelte })
     }
     window.print()
   })
@@ -222,7 +223,7 @@ if (sessione && offertaId) {
       if (tipo === "revisione") {
         if (!await chiedi("Creare una revisione? Questo preventivo diventa Revisionato e si apre una nuova bozza.")) return
         const nuovaId = await nuovaRevisione(offertaId)
-        location.href = indirizzo("computazione.html", { id: nuovaId })
+        location.href = conRitorno("computazione.html", { id: nuovaId })
         return
       }
       if (tipo === "rifiuta") {
@@ -629,6 +630,8 @@ if (sessione && offertaId) {
       tipo: formCliente.tipo.value,
       codice_fiscale: vuoto(formCliente.codice_fiscale.value),
       partita_iva: vuoto(formCliente.partita_iva.value),
+      nato_a: vuoto(formCliente.nato_a.value),
+      nato_il: vuoto(formCliente.nato_il.value),
       telefono: vuoto(formCliente.telefono.value),
       email: vuoto(formCliente.email.value),
       indirizzo: vuoto(formCliente.indirizzo.value),
@@ -748,16 +751,24 @@ if (sessione && offertaId) {
       }
       const revisione = gia.reduce((massimo, voce) => Math.max(massimo, Number(voce.revisione) || 0), -1) + 1
       const titolo = `Copia di ${computazione.titolo || "Computazione"}`.slice(0, 200)
-      creata = controlla(await supabase.from("computazioni").insert({
+      const nuova = {
         lavoro_id: lavoroId,
         revisione,
         titolo,
         note: computazione.note || scheda.note || null,
         stato: "bozza",
-        iva_percentuale: Number(scheda.iva_percentuale ?? computazione.iva_percentuale ?? DITTA.iva)
-      }).select("id").single())
+        iva_percentuale: Number(scheda.iva_percentuale ?? computazione.iva_percentuale ?? DITTA.iva),
+        sconto_testo: scheda.sconto_testo || computazione.sconto_testo || null
+      }
+      try {
+        creata = controlla(await supabase.from("computazioni").insert(nuova).select("id").single())
+      } catch (errore) {
+        if (!/sconto_testo/i.test(String(errore?.message || ""))) throw errore
+        delete nuova.sconto_testo
+        creata = controlla(await supabase.from("computazioni").insert(nuova).select("id").single())
+      }
       if (righe.length) {
-        controlla(await supabase.from("computazione_righe").insert(righe.map((riga) => ({
+        const copia = righe.map((riga) => ({
           computazione_id: creata.id,
           prodotto_id: riga.prodotto_id,
           descrizione: riga.descrizione,
@@ -766,10 +777,24 @@ if (sessione && offertaId) {
           prezzo_acquisto: riga.prezzo_acquisto,
           maggiorazione: riga.maggiorazione,
           unita_misura: riga.unita_misura || "pz",
-          ordine: riga.ordine
-        }))))
+          ordine: riga.ordine,
+          capitolo: String(riga.capitolo || "").trim() || null
+        }))
+        try {
+          controlla(await supabase.from("computazione_righe").insert(copia))
+        } catch (errore) {
+          if (/capitolo/i.test(String(errore?.message || "")) && copia.every((riga) => !riga.capitolo)) {
+            controlla(await supabase.from("computazione_righe").insert(copia.map((riga) => {
+              const senza = { ...riga }
+              delete senza.capitolo
+              return senza
+            })))
+          } else {
+            throw errore
+          }
+        }
       }
-      location.href = indirizzo("computazione.html", { id: creata.id })
+      location.href = conRitorno("computazione.html", { id: creata.id })
     } catch (errore) {
       if (creata?.id) {
         await supabase.from("computazioni").delete().eq("id", creata.id)
@@ -871,195 +896,4 @@ if (sessione && offertaId) {
       avviso(spiegaErrore(errore), "errore")
     }
   }
-}
-
-// Foglio che esce solo in stampa. Lo schermo resta con i tre riquadri.
-function chiediStampaPrezzi() {
-  const dialogo = document.querySelector("#modale-stampa")
-  dialogo.returnValue = ""
-  return new Promise((resolve) => {
-    const fine = () => {
-      dialogo.removeEventListener("close", fine)
-      if (dialogo.returnValue === "si") resolve(true)
-      else if (dialogo.returnValue === "no") resolve(false)
-      else resolve(null)
-    }
-    dialogo.addEventListener("close", fine)
-    dialogo.showModal()
-  })
-}
-
-function scriviStampaOfferta({ offerta, cliente, cantiere, lavoro, righe, scontoTesto = "", conPrezzi = false }) {
-  scriviNomeStampa(DITTA.nome || "")
-  document.querySelector("#stampa-attivita").textContent = DITTA.attivita || ""
-  document.querySelector("#stampa-numero").textContent = numeroOfferta(offerta.numero, offerta.revisione)
-  document.querySelector("#stampa-data").textContent = dataIt(offerta.data)
-  document.querySelector("#stampa-oggetto").textContent = lavoro?.titolo || "—"
-
-  const viaCantiere = cantiere?.indirizzo || cantiere?.nome || ""
-  const luogoCantiere = [cantiere?.cap, cantiere?.citta].filter(Boolean).join(" ")
-  document.querySelector("#stampa-cantiere-indirizzo").textContent = viaCantiere
-  document.querySelector("#stampa-cantiere-luogo").textContent = luogoCantiere
-
-  document.querySelector("#stampa-cliente-nome").textContent = cliente?.nome || ""
-  const viaCliente = cliente?.indirizzo || ""
-  const luogoCliente = [cliente?.cap, cliente?.citta].filter(Boolean).join(" ")
-  document.querySelector("#stampa-cliente-luogo").textContent = [viaCliente, luogoCliente].filter(Boolean).join(", ")
-
-  scriviColonneStampa(conPrezzi)
-  const corpo = document.querySelector("#stampa-righe")
-  corpo.replaceChildren()
-  for (const riga of righe) {
-    const tr = document.createElement("tr")
-    const descrizione = document.createElement("td")
-    descrizione.textContent = riga.descrizione || ""
-    const nr = document.createElement("td")
-    nr.textContent = testoNr(riga)
-    tr.append(descrizione, nr)
-    if (conPrezzi) {
-      const prezzo = document.createElement("td")
-      prezzo.textContent = euro(riga.prezzo_unitario)
-      const importo = document.createElement("td")
-      importo.textContent = euro(importoRiga(riga))
-      tr.append(prezzo, importo)
-    }
-    corpo.append(tr)
-  }
-
-  const conto = totali(righe, 0)
-  const sconto = leggiSconto(scontoTesto, conto.totale)
-  document.querySelector("#stampa-totale-preventivo").textContent = euro(conto.totale)
-  aggiornaStampaSconto(conto.totale, sconto)
-
-  const note = document.querySelector("#stampa-note")
-  note.textContent = offerta.note || ""
-  note.hidden = !offerta.note
-
-  document.querySelector("#stampa-piede-ditta").textContent = piedeDitta()
-  document.querySelector("#stampa-piede-fiscale").textContent = piedeFiscale()
-}
-
-function scriviNomeStampa(testo) {
-  const nome = document.querySelector("#stampa-nome")
-  nome.replaceChildren()
-  for (const lettera of testo) {
-    const pezzo = document.createElement("span")
-    pezzo.textContent = lettera === " " ? "\u00a0" : lettera
-    nome.append(pezzo)
-  }
-}
-
-function aggiornaStampaSconto(totale, sconto = leggiSconto(
-  componiSconto(
-    document.querySelector("#tipo-sconto")?.value || "percentuale",
-    document.querySelector("#campo-sconto")?.value || ""
-  ),
-  totale
-)) {
-  const riga = document.querySelector("#stampa-riga-sconto")
-  const valore = document.querySelector("#stampa-sconto-valore")
-  const attivo = Boolean(sconto?.importo > 0)
-  riga.hidden = !attivo
-  if (!attivo) {
-    valore.textContent = ""
-    document.querySelector("#stampa-totale-offerta").textContent = euro(totale)
-    return
-  }
-  valore.textContent = sconto.percentuale
-    ? `${testoPercento(sconto.valore)}%`
-    : ""
-  document.querySelector("#stampa-totale-offerta").textContent = euro(sconto.totaleScontato)
-}
-
-function tipoDaTesto(testo) {
-  return String(testo || "").trim().endsWith("%") ? "percentuale" : (String(testo || "").trim() ? "libero" : "percentuale")
-}
-
-function valoreDaTesto(testo) {
-  return String(testo || "").trim().replace(/%/g, "").replace("€", "").trim()
-}
-
-function componiSconto(tipo, valore) {
-  const pulito = String(valore || "").trim().replace(/%/g, "").replace("€", "").trim()
-  if (!pulito) return ""
-  return tipo === "percentuale" ? `${pulito}%` : pulito
-}
-
-function leggiSconto(testo, totale) {
-  const pulito = String(testo || "").trim().replace(/\s+/g, "").replace("€", "")
-  if (!pulito) return null
-  const percentuale = pulito.endsWith("%")
-  const grezzo = percentuale ? pulito.slice(0, -1) : pulito
-  const numero = Number(grezzo.includes(",") ? grezzo.replace(/\./g, "").replace(",", ".") : grezzo)
-  if (!Number.isFinite(numero) || numero <= 0) return null
-  if (percentuale) {
-    if (numero > 100) return null
-    const importo = arrotonda(totale * numero / 100)
-    return {
-      percentuale: true,
-      valore: numero,
-      importo,
-      totaleScontato: arrotonda(Math.max(totale - importo, 0))
-    }
-  }
-  const totaleScontato = arrotonda(numero)
-  if (totaleScontato >= totale) return null
-  const importo = arrotonda(totale - totaleScontato)
-  return {
-    percentuale: false,
-    valore: totaleScontato,
-    importo,
-    totaleScontato
-  }
-}
-
-function testoPercento(valore) {
-  return String(valore).replace(".", ",")
-}
-
-function scriviColonneStampa(conPrezzi) {
-  const tabella = document.querySelector("#stampa-tabella")
-  const testa = document.querySelector("#stampa-intestazione")
-  tabella.classList.toggle("stampa-con-prezzi", conPrezzi)
-  testa.replaceChildren()
-  const descrizione = document.createElement("th")
-  descrizione.textContent = "Contenuto dell'offerta"
-  testa.append(descrizione)
-  if (conPrezzi) {
-    for (const nome of ["Qtà", "Prezzo", "Importo"]) {
-      const th = document.createElement("th")
-      th.textContent = nome
-      testa.append(th)
-    }
-  } else {
-    const nr = document.createElement("th")
-    nr.textContent = "Nr"
-    testa.append(nr)
-  }
-  const span = conPrezzi ? 3 : 1
-  document.querySelector("#stampa-etichetta-preventivo").colSpan = span
-  document.querySelector("#stampa-etichetta-sconto").colSpan = span
-  document.querySelector("#stampa-etichetta-offerta").colSpan = span
-}
-
-function testoNr(riga) {
-  if (riga.quantita_testo) return riga.quantita_testo
-  if (riga.quantita == null || riga.quantita === "") return ""
-  return quantita(riga.quantita)
-}
-
-function piedeDitta() {
-  const pezzi = [DITTA.nome, indirizzoDitta()]
-  if (DITTA.telefono) pezzi.push(`Tel. ${DITTA.telefono}`)
-  if (DITTA.email) pezzi.push(`Email: ${DITTA.email}`)
-  if (DITTA.pec) pezzi.push(`PEC: ${DITTA.pec}`)
-  return pezzi.filter(Boolean).join(" · ")
-}
-
-function piedeFiscale() {
-  const pezzi = []
-  if (DITTA.partitaIva) pezzi.push(`Part. I.V.A. ${DITTA.partitaIva}`)
-  if (DITTA.codiceFiscale) pezzi.push(`Cod. Fisc. ${DITTA.codiceFiscale}`)
-  if (DITTA.iban) pezzi.push(`IBAN ${DITTA.iban}`)
-  return pezzi.join(" – ")
 }

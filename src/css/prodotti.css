@@ -90,8 +90,8 @@ body[data-pagina="prodotti"] main {
   overflow: auto;
 }
 
-.elenco th:nth-child(9),
-.elenco td:nth-child(9) {
+.elenco th:nth-child(8),
+.elenco td:nth-child(8) {
   white-space: nowrap;
   font-weight: 700;
 }
@@ -134,8 +134,73 @@ input.calcolato {
   overflow: auto;
 }
 
+#modale-offerte {
+  width: min(1100px, calc(100% - 24px));
+  border: 0;
+  border-radius: 16px;
+  padding: 0;
+  background: var(--bianco);
+  color: var(--inchiostro);
+  box-shadow: var(--ombra);
+}
+
+#modale-offerte::backdrop {
+  background: rgba(27, 40, 48, 0.45);
+}
+
+#modale-offerte .corpo {
+  padding: 20px;
+  max-height: calc(100vh - 48px);
+  overflow: auto;
+}
+
+#modale-offerte .scheda-testata {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: start;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+#modale-offerte .scheda-testata h2 {
+  margin: 0;
+}
+
+#modale-offerte .occhiello {
+  margin: 0 0 4px;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+#modale-offerte .elenco-offerte .tabella-wrap {
+  max-height: min(50vh, 420px);
+  overflow: auto;
+}
+
+#modale-offerte .elenco-offerte td:nth-child(7) {
+  font-weight: 700;
+  white-space: nowrap;
+}
+
 @media (max-width: 860px) {
   .gruppo-tre { grid-template-columns: 1fr; }
+}
+
+.elenco th:last-child,
+.elenco td.azioni-riga {
+  position: sticky;
+  right: 0;
+  z-index: 2;
+  background: var(--bianco);
+}
+
+.elenco th:last-child {
+  background: #eef6f4;
+}
+
+.elenco tbody tr:hover td.azioni-riga {
+  background: #f4faf8;
 }
 
 td.azioni-riga {

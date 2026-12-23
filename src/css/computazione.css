@@ -88,20 +88,45 @@ dialog.modale-sopra::backdrop {
   table-layout: fixed;
 }
 
-.tabella-computazione .col-fornitore { width: 16%; }
-.tabella-computazione .col-prodotto { width: 28%; }
+.tabella-computazione .col-fornitore { width: 15%; }
+.tabella-computazione .col-prodotto { width: 26%; }
+.tabella-computazione .col-um { width: 7%; }
 .tabella-computazione .col-qta { width: 8%; }
 .tabella-computazione .col-magg { width: 8%; }
 .tabella-computazione .col-prezzo { width: 11%; }
 .tabella-computazione .col-importo { width: 11%; }
-.tabella-computazione .col-azioni { width: 18%; }
+.tabella-computazione .col-azioni { width: 14%; }
 
-.tabella-computazione th:nth-child(n+3):nth-child(-n+6),
-.tabella-computazione td:nth-child(n+3):nth-child(-n+6) {
+.tabella-computazione th:nth-child(3),
+.tabella-computazione td:nth-child(3) {
+  text-align: center;
+}
+
+.tabella-computazione th:nth-child(n+4):nth-child(-n+7),
+.tabella-computazione td:nth-child(n+4):nth-child(-n+7) {
   text-align: right;
 }
 
 .tabella-computazione td.azioni-riga {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.tabella-computazione tr.riga-capitolo td {
+  padding-top: 16px;
+  border-bottom: 1px solid var(--acqua);
+  background: rgba(14, 107, 103, 0.08);
+  color: var(--acqua-scura);
+  font-weight: 700;
+}
+
+.tabella-computazione tr.riga-capitolo td:first-child {
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  font-size: 0.82rem;
+}
+
+.tabella-computazione tr.riga-capitolo td.importo-capitolo {
   text-align: right;
   white-space: nowrap;
 }
@@ -122,6 +147,47 @@ dialog.modale-sopra::backdrop {
 }
 
 #totali .riga-totale span { text-align: left; }
+
+.riga-sconto-preventivo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-right: auto;
+  min-height: 52px;
+}
+
+.sconto-apri {
+  min-height: 36px;
+  padding: 4px 12px;
+  font-size: 0.78rem;
+  letter-spacing: 0.04em;
+}
+
+#tipo-sconto {
+  width: auto;
+  min-width: 132px;
+  min-height: 36px;
+  padding: 4px 10px;
+}
+
+#campo-sconto {
+  width: min(120px, 32vw);
+  min-height: 36px;
+  padding: 4px 10px;
+}
+
+.unita-sconto {
+  min-width: 1.2em;
+  color: var(--acqua-scura);
+  font-weight: 700;
+}
+
+.riga-totale.totale-scontato span,
+.riga-totale.totale-scontato strong {
+  color: var(--acqua-scura);
+  font-weight: 700;
+}
 
 dialog {
   width: min(640px, calc(100% - 24px));

@@ -2,7 +2,7 @@
 import {
   agganciaFiltro, avviso, cellaFiltro, cercaCon, collegamento, conRitorno, controlla, DITTA, entra, invioNonChiude, mostraFreccia, numeroOfferta, offertaAccettata, parametro,
   pillola, rigaVuota, spiegaErrore, STATI_COMPUTAZIONE, STATI_OFFERTA, supabase, uno, vuoto
-} from "./comune.js?v=12"
+} from "./comune.js?v=21"
 import { nuovaComputazione } from "./flusso.js"
 
 const sessione = await entra()

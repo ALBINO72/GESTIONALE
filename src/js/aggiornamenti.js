@@ -1,7 +1,7 @@
 // Nel programma Windows, all'avvio, chiede se c'è una versione nuova.
 // Non installa da sola: l'utente sceglie Aggiorna oppure Posticipa.
 // Sul sito del telefono non fa nulla.
-import { avviso } from "./comune.js?v=12"
+import { avviso } from "./comune.js?v=21"
 
 export function preparaAggiornamenti() {
   const tauri = window.__TAURI__

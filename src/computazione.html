@@ -9,7 +9,7 @@
   <link rel="icon" href="LOGO.png?v=2">
   <link rel="apple-touch-icon" href="LOGO.png?v=2">
   <link rel="stylesheet" href="css/base.css?v=6">
-  <link rel="stylesheet" href="css/computazione.css?v=8">
+  <link rel="stylesheet" href="css/computazione.css?v=12">
 </head>
 <body data-pagina="lavori" data-elenco="computazione">
   <header class="barra">
@@ -38,6 +38,7 @@
           <colgroup>
             <col class="col-fornitore">
             <col class="col-prodotto">
+            <col class="col-um">
             <col class="col-qta">
             <col class="col-magg">
             <col class="col-prezzo">
@@ -48,6 +49,7 @@
             <tr>
               <th>Fornitore</th>
               <th>Prodotto</th>
+              <th title="Unità di misura">U.M.</th>
               <th>Qtà</th>
               <th>Magg.%</th>
               <th>Prezzo applicato</th>
@@ -61,9 +63,19 @@
       <div class="piedi">
         <div class="azioni">
           <button id="salva-bozza" class="secondario" type="button">Salva bozza</button>
+          <button id="anteprima" class="secondario" type="button">Anteprima</button>
           <button id="emetti" type="button">Emetti preventivo</button>
           <button id="elimina-bozza" class="pericolo" type="button">Annulla bozza</button>
           <a id="vai-offerta" class="bottone" hidden href="#">Apri preventivo</a>
+        </div>
+        <div id="blocco-sconto" class="riga-sconto-preventivo" hidden>
+          <button id="apri-sconto" class="secondario sconto-apri" type="button">SCONTO</button>
+          <select id="tipo-sconto" aria-label="Tipo di sconto" hidden>
+            <option value="percentuale">Percentuale</option>
+            <option value="libero">Libero</option>
+          </select>
+          <input id="campo-sconto" type="text" inputmode="decimal" placeholder="10" aria-label="Valore dello sconto: percentuale oppure cifra finale dell'offerta" hidden>
+          <span id="unita-sconto" class="unita-sconto" hidden>%</span>
         </div>
         <div id="totali"></div>
       </div>
@@ -85,6 +97,9 @@
         </label>
       </div>
       <p id="riga-scheda" class="scheda-prodotto" hidden></p>
+      <label>Capitolo
+        <input id="riga-capitolo" maxlength="80" list="elenco-capitoli" placeholder="Facoltativo">
+      </label>
       <label>Descrizione
         <input id="riga-descrizione" required maxlength="300" placeholder="Testo libero">
       </label>
@@ -200,6 +215,14 @@
         </label>
         <label>Partita IVA
           <input name="partita_iva" maxlength="20" autocomplete="off">
+        </label>
+      </div>
+      <div class="gruppo-stretto">
+        <label>Nato a
+          <input name="nato_a" maxlength="80" autocomplete="off">
+        </label>
+        <label>Nato il
+          <input name="nato_il" type="date">
         </label>
       </div>
       <label>Telefono
@@ -341,6 +364,9 @@
         </label>
         <button id="acq-nuovo-prodotto" class="secondario" type="button" disabled>Nuovo</button>
       </div>
+      <label>Capitolo
+        <input name="capitolo" maxlength="80" list="elenco-capitoli" placeholder="Facoltativo">
+      </label>
       <p id="etichetta-da-acquistare" class="pill acquistare" hidden>Da acquistare</p>
       <div id="acq-scheda">
         <div class="scelta-con-nuovo">
@@ -609,6 +635,7 @@
       </div>
     </form>
   </dialog>
-  <script type="module" src="js/computazione.js?v=16"></script>
+  <datalist id="elenco-capitoli"></datalist>
+  <script type="module" src="js/computazione.js?v=31"></script>
 </body>
 </html>

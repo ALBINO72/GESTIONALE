@@ -9,7 +9,7 @@
   <link rel="icon" href="LOGO.png?v=2">
   <link rel="apple-touch-icon" href="LOGO.png?v=2">
   <link rel="stylesheet" href="css/base.css?v=6">
-  <link rel="stylesheet" href="css/fatture.css?v=6">
+  <link rel="stylesheet" href="css/fatture.css?v=8">
 </head>
 <body data-pagina="fatture">
   <header class="barra">
@@ -54,6 +54,7 @@
               <th>Lavoro</th>
               <th>Totale</th>
               <th>Pagato</th>
+              <th>Da pagare</th>
               <th>Stato</th>
               <th></th>
             </tr>
@@ -63,6 +64,20 @@
       </div>
     </section>
   </main>
+  <footer id="piede" class="piede-videata">
+    <div class="piede-voce">
+      <span>Totale</span>
+      <strong id="piede-importo">0,00 €</strong>
+    </div>
+    <div class="piede-voce">
+      <span>Pagato</span>
+      <strong id="piede-pagato">0,00 €</strong>
+    </div>
+    <div class="piede-voce">
+      <span>Da pagare</span>
+      <strong id="piede-da-pagare">0,00 €</strong>
+    </div>
+  </footer>
   <dialog id="modale-fattura" class="modale">
     <form id="modulo-fattura" class="modulo">
       <h2>Nuova fattura</h2>
@@ -139,6 +154,14 @@
         </label>
         <label>Partita IVA
           <input name="partita_iva" maxlength="20" autocomplete="off">
+        </label>
+      </div>
+      <div class="gruppo-stretto">
+        <label>Nato a
+          <input name="nato_a" maxlength="80" autocomplete="off">
+        </label>
+        <label>Nato il
+          <input name="nato_il" type="date">
         </label>
       </div>
       <label>Telefono
@@ -264,6 +287,6 @@
       </div>
     </form>
   </dialog>
-  <script type="module" src="js/fatture.js?v=14"></script>
+  <script type="module" src="js/fatture.js?v=25"></script>
 </body>
 </html>

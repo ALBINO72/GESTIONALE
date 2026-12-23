@@ -1,6 +1,6 @@
 // All'ultima offerta di un prodotto: Usa la copia nel modulo, Aggiorna ne salva una nuova.
 // Precedenti mostra le offerte più vecchie e dice se quei pezzi sono ancora in magazzino.
-import { aggiornaAvvisoOrdini, controlla, dataIt, euro, leggiPercentuale, oggi, quantita, spiegaErrore, supabase } from "./comune.js?v=12"
+import { aggiornaAvvisoOrdini, controlla, dataIt, euro, leggiPercentuale, oggi, quantita, spiegaErrore, supabase } from "./comune.js?v=21"
 
 export function preparaOffertaProdotto({
   alUsa,
@@ -292,7 +292,7 @@ function messaggioTabellaMancante(testo) {
 }
 
 function percento(valore) {
-  return `${Number(valore || 0).toLocaleString("it-IT")}%`
+  return `${Number(valore || 0).toLocaleString("it-IT", { useGrouping: true })}%`
 }
 
 // Il magazzino tiene un solo totale. Per capire se restano i pezzi di un acquisto,

@@ -182,7 +182,8 @@ body[data-pagina="fatture-passive"] main {
   display: flex;
   justify-content: flex-end;
   align-items: center;
-  gap: 24px;
+  flex-wrap: wrap;
+  gap: 8px 28px;
   width: min(1400px, calc(100% - 32px));
   margin: 12px auto;
   padding: 12px 16px;
@@ -192,8 +193,14 @@ body[data-pagina="fatture-passive"] main {
   font-weight: 700;
 }
 
+.piede-voce {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
 .piede-videata strong {
-  min-width: 8rem;
+  min-width: 7rem;
   text-align: right;
 }
 

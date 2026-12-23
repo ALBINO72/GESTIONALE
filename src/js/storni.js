@@ -1,6 +1,6 @@
 import {
   avviso, controlla, dataIt, entra, euro, indirizzo, numeroFattura, rigaVuota, spiegaErrore, supabase, uno
-} from "./comune.js?v=12"
+} from "./comune.js?v=21"
 import { arrotonda } from "./totali.js?v=2"
 
 const ICONA = {
@@ -50,6 +50,7 @@ if (sessione) {
       if (!ago) return true
       return testoRicerca(storno).includes(ago)
     })
+    disegnaPiede(righe)
     if (!righe.length) {
       rigaVuota(corpo, 8, ago ? "Nessuno storno corrisponde alla ricerca." : "Nessuno storno registrato.")
       return
@@ -78,6 +79,14 @@ if (sessione) {
       )
       corpo.append(tr)
     }
+  }
+
+  function disegnaPiede(righe) {
+    const somma = arrotonda(righe.reduce((totale, storno) => {
+      const fattura = uno(storno.fatture)
+      return totale + totaleStorno(storno, fattura?.iva_percentuale)
+    }, 0))
+    document.querySelector("#piede-importo").textContent = euro(somma)
   }
 
   function azioneIcona(etichetta, svg, alClick, href = "", classe = "secondario") {

@@ -9,7 +9,7 @@
   <link rel="icon" href="LOGO.png?v=2">
   <link rel="apple-touch-icon" href="LOGO.png?v=2">
   <link rel="stylesheet" href="css/base.css?v=6">
-  <link rel="stylesheet" href="css/prodotti.css?v=8">
+  <link rel="stylesheet" href="css/prodotti.css?v=11">
 </head>
 <body data-pagina="prodotti">
   <header class="barra">
@@ -41,7 +41,6 @@
               <th>Descrizione</th>
               <th>Marca</th>
               <th>Categoria</th>
-              <th>Serie</th>
               <th>Anno</th>
               <th>Fornitore</th>
               <th>Prezzo</th>
@@ -142,6 +141,41 @@
       </div>
     </form>
   </dialog>
-  <script type="module" src="js/prodotti.js?v=8"></script>
+  <dialog id="modale-offerte" class="modale">
+    <div class="corpo">
+      <div class="scheda-testata">
+        <div>
+          <p class="occhiello">Solo lettura</p>
+          <h2 id="offerte-titolo">Offerte del prodotto</h2>
+        </div>
+        <div class="azioni">
+          <button id="chiudi-offerte" class="secondario" type="button">Chiudi</button>
+        </div>
+      </div>
+      <p id="avviso-offerte" class="avviso" hidden></p>
+      <section class="scheda elenco-offerte">
+        <div class="tabella-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Data</th>
+                <th>Fornitore</th>
+                <th>Listino</th>
+                <th>Sconto</th>
+                <th>Sconto 1</th>
+                <th>Sconto 2</th>
+                <th>Importo</th>
+                <th>Quantità</th>
+                <th>Stato</th>
+                <th>Computazione</th>
+              </tr>
+            </thead>
+            <tbody id="offerte-righe"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </dialog>
+  <script type="module" src="js/prodotti.js?v=17"></script>
 </body>
 </html>

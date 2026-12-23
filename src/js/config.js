@@ -15,7 +15,7 @@ export const GOOGLE_CLIENT_ID = ""
 export const GOOGLE_CLIENT_SECRET = ""
 
 // Deve restare uguale a "version" in src-tauri/tauri.conf.json
-export const VERSIONE = "0.1.11"
+export const VERSIONE = "0.1.12"
 
 export const DITTA = {
   nome: "POZZOLI ALBINO",

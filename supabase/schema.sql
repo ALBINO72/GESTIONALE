@@ -27,6 +27,8 @@ create table clienti (
   tipo text not null default 'privato' check (tipo in ('privato', 'azienda')),
   codice_fiscale text,
   partita_iva text,
+  nato_a text,
+  nato_il date,
   telefono text,
   email text,
   indirizzo text,
@@ -257,7 +259,8 @@ create table computazione_righe (
   prezzo_acquisto numeric(12, 2) check (prezzo_acquisto is null or prezzo_acquisto >= 0),
   maggiorazione numeric(8, 2) check (maggiorazione is null or maggiorazione >= 0),
   unita_misura text not null default 'pz',
-  ordine integer not null default 0
+  ordine integer not null default 0,
+  capitolo text
 );
 
 -- Contatore nascosto: le pagine non lo leggono, lo usano solo le funzioni sotto.
@@ -566,10 +569,10 @@ begin
 
   insert into computazione_righe (
     computazione_id, prodotto_id, descrizione, quantita, prezzo_unitario,
-    prezzo_acquisto, maggiorazione, unita_misura, ordine
+    prezzo_acquisto, maggiorazione, unita_misura, ordine, capitolo
   )
   select v_nuova, prodotto_id, descrizione, quantita, prezzo_unitario,
-    prezzo_acquisto, maggiorazione, unita_misura, ordine
+    prezzo_acquisto, maggiorazione, unita_misura, ordine, capitolo
   from computazione_righe
   where computazione_id = v_computazione;
 

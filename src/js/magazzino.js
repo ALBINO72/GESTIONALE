@@ -3,7 +3,7 @@
 import {
   avviso, cella, cellaFiltro, cercaCon, collegaCategoria, collegaMarca, contesto, controlla, dataIt, entra, euro, importoScontato, indirizzo, invioNonChiude, leggiAnno, leggiPercentuale, oggi, parametro, prezzoApplicato,
   quantita, riempiCategorie, riempiMarche, riempiSelect, rigaVuota, spiegaErrore, supabase, uno, vuoto
-} from "./comune.js?v=12"
+} from "./comune.js?v=21"
 
 const ICONA = {
   scarica: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v12M7 11l5 5 5-5M5 20h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
@@ -11,8 +11,8 @@ const ICONA = {
   prezzi: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12V5h7l9 9-7 7-9-9z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="8.5" cy="8.5" r="1.2" fill="currentColor"/></svg>`,
   acquisti: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 7h15l-1.5 8.5H8L6 7zM6 7L5 4H2" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="9" cy="19" r="1.5" fill="currentColor"/><circle cx="17" cy="19" r="1.5" fill="currentColor"/></svg>`
 }
-import { preparaOffertaProdotto } from "./offerte-prodotto.js?v=9"
-import { preparaPagamento, salvaScadenze } from "./scadenze.js?v=10"
+import { preparaOffertaProdotto } from "./offerte-prodotto.js?v=11"
+import { preparaPagamento, salvaScadenze } from "./scadenze.js?v=13"
 
 const sessione = await entra()
 if (sessione) {

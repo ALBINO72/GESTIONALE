@@ -13,7 +13,7 @@ body[data-pagina="scadenze"] main {
   display: flex;
   flex-direction: column;
   min-height: 0;
-  margin-bottom: 16px;
+  margin-bottom: 0;
   gap: 12px;
 }
 
@@ -127,6 +127,25 @@ body[data-pagina="scadenze"] main {
   flex: 1;
   min-height: 0;
   overflow: auto;
+}
+
+.piede-videata {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 24px;
+  width: min(1400px, calc(100% - 32px));
+  margin: 12px auto;
+  padding: 12px 16px;
+  background: var(--bianco);
+  border-radius: 16px;
+  box-shadow: var(--ombra);
+  font-weight: 700;
+}
+
+.piede-videata strong {
+  min-width: 8rem;
+  text-align: right;
 }
 
 .elenco td.azioni-riga {
@@ -288,4 +307,9 @@ tr.ritardo td:first-child {
   .riga-rata,
   .riga-rata.con-giorni,
   .riga-unica { grid-template-columns: 1fr; }
+
+  body[data-pagina="scadenze"] main,
+  .piede-videata {
+    width: min(1400px, calc(100% - 20px));
+  }
 }

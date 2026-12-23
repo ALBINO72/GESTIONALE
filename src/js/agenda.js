@@ -2,8 +2,8 @@
 // Ogni appunto è visibile a chi entra in Albino.
 import {
   aggiornaBadgeAgenda, avviso, chiedi, controlla, dataIt, entra, invioNonChiude, oggi, registraProfilo, spiegaErrore, supabase
-} from "./comune.js?v=12"
-import { aggiornaSuGoogle, idGooglePronto, mettiSuGoogle, secretGooglePronto, togliDaGoogle } from "./google-agenda.js?v=2"
+} from "./comune.js?v=21"
+import { aggiornaSuGoogle, idGooglePronto, mettiSuGoogle, secretGooglePronto, togliDaGoogle } from "./google-agenda.js?v=6"
 
 let giorno = oggi()
 let vista = "giorno"

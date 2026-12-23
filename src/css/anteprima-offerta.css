@@ -1,0 +1,99 @@
+/* Pagina di anteprima: si vede il foglio ocra prima di emettere il preventivo. */
+
+body.anteprima-stampa {
+  background: #d9d2c5;
+}
+
+body.anteprima-stampa main {
+  width: min(920px, calc(100% - 32px));
+}
+
+.azioni {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 12px;
+  margin-bottom: 12px;
+}
+
+.azioni .torna-home {
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0;
+}
+
+.azioni .torna-home svg {
+  width: 40px;
+  height: 40px;
+}
+
+.nota-anteprima {
+  margin: 0 0 16px;
+  color: var(--muted);
+}
+
+body.anteprima-stampa .foglio {
+  padding: 12mm;
+  background: #fbf7f0;
+  border: 1px solid #e0d3b8;
+  box-shadow: var(--ombra);
+}
+
+#modale-stampa {
+  width: min(420px, calc(100% - 32px));
+  border: 0;
+  border-radius: 16px;
+  padding: 0;
+  background: var(--bianco);
+  color: var(--inchiostro);
+  box-shadow: var(--ombra);
+}
+
+#modale-stampa::backdrop {
+  background: rgba(27, 40, 48, 0.45);
+}
+
+#modale-stampa form {
+  display: grid;
+  gap: 14px;
+  padding: 28px 26px;
+  max-height: calc(100vh - 48px);
+  overflow: auto;
+}
+
+#modale-stampa h2,
+#modale-stampa p {
+  margin: 0;
+}
+
+#modale-stampa label.casella-stampa {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0;
+  font-weight: 600;
+}
+
+#modale-stampa .casella-stampa input {
+  width: auto;
+  min-height: 0;
+  margin-top: 3px;
+}
+
+#modale-stampa .casella-stampa:has(input:disabled) {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+@media print {
+  body.anteprima-stampa {
+    background: #fbf7f0 !important;
+  }
+
+  body.anteprima-stampa .foglio {
+    padding: 0;
+    border: 0;
+    box-shadow: none;
+  }
+}

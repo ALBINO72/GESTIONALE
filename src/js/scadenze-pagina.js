@@ -1,8 +1,9 @@
 // Elenco delle rate da pagare. Lo vedono tutti gli utenti della ditta.
 import {
-  aggiornaAvvisoOrdini, avviso, cella, chiedi, controlla, dataIt, entra, euro, importoScontato, oggi, quantita, rigaVuota, spiegaErrore, supabase, uno
-} from "./comune.js?v=12"
-import { annullaMovimentiAcquisto, preparaPagamento, registraAcquistiPagati } from "./scadenze.js?v=10"
+  aggiornaAvvisoOrdini, avviso, cella, chiedi, controlla, dataIt, entra, euro, importoScontato, oggi, preventivoRifiutato, quantita, rigaVuota, spiegaErrore, supabase, uno
+} from "./comune.js?v=21"
+import { annullaMovimentiAcquisto, preparaPagamento, registraAcquistiPagati, sincronizzaAvvisoPagato } from "./scadenze.js?v=13"
+import { arrotonda } from "./totali.js"
 
 const ICONA = {
   acquistata: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 7h15l-1.5 8.5H8L6 7zM6 7L5 4H2" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="9" cy="19" r="1.5" fill="currentColor"/><circle cx="17" cy="19" r="1.5" fill="currentColor"/></svg>`,
@@ -13,6 +14,7 @@ const ICONA = {
 const sessione = await entra()
 if (sessione) {
   const corpo = document.querySelector("#righe")
+  const intestazione = document.querySelector("thead tr")
   const cerca = document.querySelector("#cerca")
   const modalePagamento = document.querySelector("#modale-pagamento")
   const salvaPagamentoBottone = document.querySelector("#salva-pagamento")
@@ -106,10 +108,11 @@ if (sessione) {
   }
 
   async function caricaOfferte() {
-    const campi = `
-      id, data_offerta, prezzo, sconto, sconto_1, sconto_2, stato, quantita,
+    let campi = `
+      id, data_offerta, prezzo, sconto, sconto_1, sconto_2, stato, quantita, computazione_riga_id,
       prodotti (id, descrizione, unita_misura, fornitori (nome)),
-      computazioni (titolo, lavori (titolo))
+      computazione_righe (quantita),
+      computazioni (titolo, lavori (titolo, unita (cantieri (clienti (nome)))), offerte (stato))
     `
     const chiediOfferte = (conFattura, conMovimento) => {
       const extra = [
@@ -128,6 +131,23 @@ if (sessione) {
       avviso("Per salvare le rate, esegui di nuovo il file offerte_prodotto_computazione.sql.", "info")
       risposta = await chiediOfferte(false, false)
     }
+    if (risposta.error && /unita|clienti|cantieri/i.test(risposta.error.message || "")) {
+      campi = `
+        id, data_offerta, prezzo, sconto, sconto_1, sconto_2, stato, quantita, computazione_riga_id,
+        prodotti (id, descrizione, unita_misura, fornitori (nome)),
+        computazione_righe (quantita),
+        computazioni (titolo, lavori (titolo), offerte (stato))
+      `
+      risposta = await chiediOfferte(true, true)
+    }
+    if (risposta.error && /computazione_righe|computazione_riga_id/i.test(risposta.error.message || "")) {
+      campi = `
+        id, data_offerta, prezzo, sconto, sconto_1, sconto_2, stato, quantita,
+        prodotti (id, descrizione, unita_misura, fornitori (nome)),
+        computazioni (titolo, lavori (titolo), offerte (stato))
+      `
+      risposta = await chiediOfferte(true, true)
+    }
     if (risposta.error) {
       const testo = String(risposta.error.message || "")
       if (/computazione_id|quantita|schema cache|could not find|does not exist/i.test(testo)) {
@@ -136,7 +156,8 @@ if (sessione) {
       }
       throw risposta.error
     }
-    const righe = risposta.data || []
+    const righe = (risposta.data || []).filter((voce) => voce.stato !== "da_acquistare" || !preventivoRifiutato(voce))
+    await allineaQuantitaDaAcquistare(righe)
     const fatture = await mappaFatture(righe)
     return righe.map((voce) => voceOfferta(voce, fatture.get(voce.fattura_passiva_id)))
   }
@@ -189,7 +210,9 @@ if (sessione) {
     const fornitore = uno(prodotto?.fornitori)
     const computazione = uno(voce.computazioni)
     const lavoro = uno(computazione?.lavori)
-    const pezzi = Number(voce.quantita) > 0 ? Number(voce.quantita) : 1
+    const pezzi = voce.stato === "da_acquistare"
+      ? quantitaDaAcquistare(voce)
+      : (Number(voce.quantita) > 0 ? Number(voce.quantita) : 1)
     const unita = prodotto?.unita_misura || "pz"
     const unitario = importoScontato(voce.prezzo, voce.sconto, voce.sconto_1, voce.sconto_2)
     const dove = computazione
@@ -202,6 +225,10 @@ if (sessione) {
       fornitore: fornitore?.nome || "Senza fornitore",
       prodotto: prodotto?.descrizione || "",
       dettaglio: dove,
+      lavoro: lavoro?.titolo || "",
+      cliente: nomeClienteLavoro(lavoro),
+      computazione: computazione?.titolo || "",
+      quantitaOrdine: `${quantita(pezzi)} ${unita}`,
       rata: `${quantita(pezzi)} ${unita}`,
       importo: Math.round(unitario * pezzi * 100) / 100,
       avviso: "—",
@@ -215,23 +242,65 @@ if (sessione) {
     }
   }
 
+  function quantitaDaAcquistare(voce) {
+    const daComputazione = Number(uno(voce?.computazione_righe)?.quantita)
+    if (daComputazione > 0) return daComputazione
+    const daOfferta = Number(voce?.quantita)
+    return daOfferta > 0 ? daOfferta : 1
+  }
+
+  async function allineaQuantitaDaAcquistare(righe) {
+    for (const voce of righe) {
+      if (voce.stato !== "da_acquistare") continue
+      const giusta = quantitaDaAcquistare(voce)
+      if (!(giusta > 0) || Number(voce.quantita) === giusta) continue
+      const { error } = await supabase.from("offerte_prodotto").update({ quantita: giusta }).eq("id", voce.id)
+      if (!error) voce.quantita = giusta
+    }
+  }
+
+  function nomeClienteLavoro(lavoro) {
+    const unita = uno(lavoro?.unita)
+    const cantiere = uno(unita?.cantieri)
+    const cliente = uno(cantiere?.clienti)
+    return cliente?.nome || ""
+  }
+
+  function vistaAcquistare() {
+    return filtro === "acquistare"
+  }
+
+  function disegnaIntestazione() {
+    const titoli = vistaAcquistare()
+      ? ["Data", "Fornitore", "Prodotto", "Lavoro", "Cliente", "Quantità", "Importo", "Avviso", "Stato", ""]
+      : ["Data", "Fornitore", "Prodotto", "N. fattura", "Data fattura", "Emettitore", "Rata / quantità", "Importo", "Avviso", "Stato", ""]
+    intestazione.replaceChildren()
+    for (const titolo of titoli) {
+      const th = document.createElement("th")
+      th.textContent = titolo
+      intestazione.append(th)
+    }
+  }
+
   function disegna() {
     const ago = cerca.value.trim().toLowerCase()
     const oggiIso = oggi()
+    disegnaIntestazione()
     const visibili = tutte.filter((voce) => {
       if (filtro === "acquistare" && !(voce.tipo === "acquisto" && !voce.acquistata)) return false
       if (filtro === "aperte" && !(voce.tipo === "acquisto" && voce.acquistata)) return false
       if (filtro === "saldate" && (voce.tipo === "acquisto" || !voce.pagata)) return false
       if (!ago) return true
-      return `${voce.fornitore} ${voce.prodotto} ${voce.dettaglio || ""} ${voce.rata} ${dataIt(voce.data)} ${voce.numeroFattura || ""} ${voce.emettitoreFattura || ""}`.toLowerCase().includes(ago)
+      return `${voce.fornitore} ${voce.prodotto} ${voce.dettaglio || ""} ${voce.lavoro || ""} ${voce.cliente || ""} ${voce.rata} ${dataIt(voce.data)} ${voce.numeroFattura || ""} ${voce.emettitoreFattura || ""}`.toLowerCase().includes(ago)
     })
+    disegnaPiede(visibili)
     if (!visibili.length) {
       const testoVuoto = filtro === "acquistare"
         ? "Nessun prodotto da acquistare."
         : (filtro === "aperte"
           ? "Nessun prodotto segnato come acquistato."
           : "Nessuna scadenza corrisponde al filtro.")
-      rigaVuota(corpo, 11, tutte.length
+      rigaVuota(corpo, vistaAcquistare() ? 10 : 11, tutte.length
         ? testoVuoto
         : "Nessuna scadenza. Si creano quando registri un acquisto o un'offerta da acquistare.")
       return
@@ -290,27 +359,48 @@ if (sessione) {
       } else {
         nome.textContent = voce.prodotto
       }
-      if (voce.dettaglio) {
+      const sotto = vistaAcquistare() ? voce.computazione : voce.dettaglio
+      if (sotto) {
         const piccolo = document.createElement("div")
         piccolo.className = "muted"
-        piccolo.textContent = voce.dettaglio
+        piccolo.textContent = sotto
         nome.append(piccolo)
       }
-      tr.append(
-        cella(dataIt(voce.data)),
-        cella(voce.fornitore),
-        nome,
-        cella(voce.numeroFattura || "—"),
-        cella(voce.dataFattura ? dataIt(voce.dataFattura) : "—"),
-        cella(voce.emettitoreFattura || "—"),
-        cella(voce.rata),
-        cella(euro(voce.importo)),
-        cella(voce.avviso),
-        stato,
-        azioni
-      )
+      if (vistaAcquistare()) {
+        tr.append(
+          cella(dataIt(voce.data)),
+          cella(voce.fornitore),
+          nome,
+          cella(voce.lavoro),
+          cella(voce.cliente),
+          cella(voce.quantitaOrdine),
+          cella(euro(voce.importo)),
+          cella(voce.avviso),
+          stato,
+          azioni
+        )
+      } else {
+        tr.append(
+          cella(dataIt(voce.data)),
+          cella(voce.fornitore),
+          nome,
+          cella(voce.numeroFattura || "—"),
+          cella(voce.dataFattura ? dataIt(voce.dataFattura) : "—"),
+          cella(voce.emettitoreFattura || "—"),
+          cella(voce.rata),
+          cella(euro(voce.importo)),
+          cella(voce.avviso),
+          stato,
+          azioni
+        )
+      }
       corpo.append(tr)
     }
+  }
+
+  function disegnaPiede(visibili) {
+    const somma = arrotonda(visibili.reduce((totale, voce) => totale + (Number(voce.importo) || 0), 0))
+    document.querySelector("#piede-importo").textContent = euro(somma)
   }
 
   function azioneIcona(etichetta, svg, alClick, classe = "secondario") {
@@ -344,6 +434,7 @@ if (sessione) {
           await carica()
           return
         }
+        await sincronizzaAvvisoPagato(voce.appunto_id, pagata, voce.data)
       }
       await carica()
     } catch (errore) {

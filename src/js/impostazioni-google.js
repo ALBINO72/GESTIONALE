@@ -1,9 +1,9 @@
 // Scheda Impostazioni: email e collegamento a Google Calendar.
-import { spiegaErrore, supabase } from "./comune.js?v=12"
+import { spiegaErrore, supabase } from "./comune.js?v=21"
 import {
   collegaGoogle, emailGoogleSalvata, googleCollegato, googleNelProgramma,
   idGooglePronto, pulisciEmailGoogle, salvaEmailGoogleLocale, scollegaGoogle, secretGooglePronto
-} from "./google-agenda.js?v=2"
+} from "./google-agenda.js?v=6"
 
 export function creaPannelloGoogle() {
   const pannello = document.createElement("div")

@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#0a4e4b">
+  <title>Richiesta IVA 10% · Albino</title>
+  <link rel="icon" href="LOGO.png?v=2">
+  <link rel="apple-touch-icon" href="LOGO.png?v=2">
+  <link rel="stylesheet" href="css/base.css?v=9">
+  <link rel="stylesheet" href="css/stampa.css">
+  <link rel="stylesheet" href="css/iva-10.css?v=7">
+</head>
+<body class="anteprima-stampa" data-pagina="lavori">
+  <header class="barra">
+    <nav id="menu"></nav>
+    <button id="esci" class="chiaro" type="button">Esci</button>
+  </header>
+  <main id="contenuto">
+    <div class="testata no-stampa">
+      <div>
+        <h1>Richiesta IVA 10%</h1>
+      </div>
+      <div class="azioni-testata">
+        <button id="stampa" class="secondario" type="button">Stampa o salva PDF</button>
+        <button id="esporta-word" class="secondario" type="button">Esporta in Word</button>
+      </div>
+    </div>
+    <p id="avviso" class="avviso no-stampa" hidden></p>
+    <p id="nota-mancanti" class="nota-mancanti no-stampa" hidden></p>
+    <article class="foglio lettera-iva">
+      <h1>Richiesta di applicazione dell’Iva ad aliquota ridotta</h1>
+      <div class="destinatario">
+        <p>Spett.le Ditta</p>
+        <p>Impianti di riscaldamento</p>
+        <p>Idraulica – condizionamento</p>
+        <p>di</p>
+        <p>Pozzoli Albino</p>
+        <p>Via Molino Nuovo, 13</p>
+        <p>20080 Moncucco di Vernate (Mi)</p>
+      </div>
+      <p class="oggetto"><strong>Oggetto:</strong> Ristrutturazioni edilizia – richiesta di applicazione dell’Iva ad aliquota ridotta</p>
+      <p class="testo">
+        Il sottoscritto <span id="iva-nome" class="dato"></span>
+        nato a <span id="iva-nato-a" class="dato"></span>
+        il <span id="iva-nato-il" class="dato"></span>
+        codice fiscale <span id="iva-cf" class="dato"></span>
+        consapevole delle sanzioni penali richiamate dall’art. 76 del
+        D.P.R. 28.12.2000 n.445, in caso di dichiarazioni mendaci e di formazione o uso di atti falsi.
+      </p>
+      <p class="titolo-blocco">DICHIARA</p>
+      <p class="testo">
+        che i lavori eseguiti sull’immobile sito nel comune di <span id="iva-comune" class="dato"></span>
+        via <span id="iva-via" class="dato"></span>
+        <span id="iva-interno" class="dato"></span>
+        <span id="iva-piano" class="dato"></span>
+        rientrano tra gli interventi di “manutenzione ordinaria o straordinaria
+        di cui all’articolo 31, primo comma, della legge 5 agosto 1978, n.457” su immobile a
+        prevalente destinazione abitativa di cui all’articolo 7, comma 1, lettera b) della legge
+        488/99 e pertanto
+      </p>
+      <p class="titolo-blocco">CHIEDE</p>
+      <p class="testo">L’applicazione dell’aliquota del 10% nei limiti ivi previsti.</p>
+      <p class="testo">
+        Il sottoscritto si impegna a comunicare tempestivamente ogni eventuale fatto o circostanza
+        che faccia a venir meno il diritto alla sopra indicata agevolazione, al fine di consentirVi
+        l’emissione della fattura integrativa per la differenza di aliquota, secondo quanto previsto
+        dall’articolo 26, 1°comma del DPR del 26 ottobre 1972, n.633 e successive modificazioni.
+      </p>
+      <p id="iva-luogo-data" class="luogo-data"></p>
+      <p class="saluti">Cordiali Saluti</p>
+      <div class="firma">
+        <p class="firma-etichetta">Firma</p>
+        <p class="firma-riga">___________________________</p>
+      </div>
+    </article>
+  </main>
+  <script type="module" src="js/iva-10.js?v=4"></script>
+</body>
+</html>

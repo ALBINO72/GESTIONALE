@@ -1,0 +1,129 @@
+/* Foglio della richiesta IVA 10%: lettera da stampare o salvare in PDF. */
+
+body.anteprima-stampa {
+  background: #d9d2c5;
+}
+
+body.anteprima-stampa main {
+  width: min(860px, calc(100% - 32px));
+}
+
+.testata {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  margin-bottom: 12px;
+}
+
+.azioni-testata {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px 12px;
+  margin-left: auto;
+}
+
+.nota-mancanti {
+  margin: 0 0 16px;
+  color: var(--muted);
+}
+
+.lettera-iva {
+  padding: 18mm 16mm;
+  background: white;
+  color: #111;
+  font-family: "Times New Roman", Times, serif;
+  font-size: 12.5pt;
+  line-height: 1.45;
+}
+
+.lettera-iva h1 {
+  margin: 0 0 22px;
+  font-size: 14.5pt;
+  font-weight: 700;
+  text-align: center;
+}
+
+.destinatario {
+  width: max-content;
+  max-width: 100%;
+  margin: 0 0 22px auto;
+  text-align: left;
+}
+
+.destinatario p,
+.lettera-iva .testo,
+.lettera-iva .oggetto,
+.lettera-iva .luogo-data,
+.lettera-iva .saluti,
+.lettera-iva .firma-etichetta,
+.lettera-iva .firma-riga {
+  margin: 0;
+}
+
+.destinatario p {
+  line-height: 1.3;
+}
+
+.lettera-iva .oggetto {
+  margin: 0 0 18px;
+}
+
+.lettera-iva .testo {
+  margin: 0 0 14px;
+  text-align: justify;
+}
+
+.titolo-blocco {
+  margin: 16px 0 8px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.dato {
+  font-weight: 700;
+}
+
+.dato.manca {
+  display: inline-block;
+  min-width: 7.5em;
+  border-bottom: 1px solid #111;
+  font-weight: 400;
+}
+
+.luogo-data {
+  margin: 22px 0 18px;
+}
+
+.saluti {
+  margin: 0 0 18px;
+}
+
+.firma {
+  width: max-content;
+  margin: 0 0 0 auto;
+  text-align: left;
+}
+
+.firma-etichetta {
+  margin: 0 0 18px;
+}
+
+.firma-riga {
+  margin: 0;
+}
+
+@media print {
+  body.anteprima-stampa {
+    background: white !important;
+  }
+
+  body.anteprima-stampa .lettera-iva {
+    padding: 0;
+    border: 0;
+    box-shadow: none;
+  }
+}

@@ -3,10 +3,11 @@ import {
   aggiornaAvvisoOrdini, avviso, bottone, cella, chiedi, conRitorno, controlla, DITTA, entra, euro, importoScontato, indirizzo, invioNonChiude, mostraSchedaProdotto, numeroOfferta, oggi, parametro, prezzoApplicato,
   pillola, quantita, riempiSelect, rigaVuota, spiegaErrore,
   STATI_COMPUTAZIONE, supabase, uno, vuoto
-} from "./comune.js?v=12"
-import { scriviTotali } from "./documenti.js?v=10"
+} from "./comune.js?v=22"
+import { gruppiCapitolo, haCapitoli, nomeCapitolo, scriviTotali } from "./documenti.js?v=13"
+import { componiSconto, leggiSconto, tipoDaTesto, valoreDaTesto } from "./stampa-offerta.js?v=5"
 import { eliminaBozza, emettiOfferta } from "./flusso.js"
-import { preparaAcquisto } from "./registra-acquisto.js?v=10"
+import { preparaAcquisto } from "./registra-acquisto.js?v=14"
 import { arrotonda } from "./totali.js"
 
 const sessione = await entra()
@@ -44,6 +45,7 @@ if (sessione && computazioneId) {
   const campoFornitore = document.querySelector("#riga-fornitore")
   const campoProdotto = document.querySelector("#riga-prodotto")
   const schedaProdotto = document.querySelector("#riga-scheda")
+  const campoCapitolo = document.querySelector("#riga-capitolo")
   const campoDescrizione = document.querySelector("#riga-descrizione")
   const campoQuantita = document.querySelector("#riga-quantita")
   const campoACorpo = document.querySelector("#riga-a-corpo")
@@ -56,6 +58,10 @@ if (sessione && computazioneId) {
   let prodottiRiga = []
   let rigaAperta = null
   let acquistoRiga = null
+  let scontoTesto = ""
+  let scontoAperto = false
+  let scontoSalvabile = true
+  let totaleSconto = 0
 
   bottoneTesta.addEventListener("click", () => {
     avvisoTesta("")
@@ -91,7 +97,10 @@ if (sessione && computazioneId) {
     },
     dopoOfferta: aggiungiRigaDaOfferta
   })
-  bottoneProdotto.addEventListener("click", () => acquisto.apri())
+  bottoneProdotto.addEventListener("click", () => {
+    aggiornaElencoCapitoli()
+    acquisto.apri()
+  })
   formRiga.addEventListener("submit", salvaRigaModale)
   invioNonChiude(formRiga)
   document.querySelector("#chiudi-riga").addEventListener("click", () => modaleRiga.close())
@@ -110,6 +119,7 @@ if (sessione && computazioneId) {
   campoAcquisto.addEventListener("input", aggiornaPrezzoApplicato)
   campoMaggiorazione.addEventListener("input", aggiornaPrezzoApplicato)
   document.querySelector("#salva-bozza").addEventListener("click", salvaBozza)
+  document.querySelector("#anteprima").addEventListener("click", apriAnteprima)
   document.querySelector("#emetti").addEventListener("click", emetti)
   document.querySelector("#elimina-bozza").addEventListener("click", annullaBozza)
   bottoneDuplica.addEventListener("click", apriDuplica)
@@ -172,6 +182,8 @@ if (sessione && computazioneId) {
         bottoneAggiungi.hidden = true
         bottoneProdotto.hidden = true
         bottoneDuplica.hidden = true
+        document.querySelector("#anteprima").hidden = true
+        document.querySelector("#blocco-sconto").hidden = true
         return
       }
 
@@ -182,14 +194,18 @@ if (sessione && computazioneId) {
       document.querySelector("#note").value = computazione.note || ""
 
       righe = [...(computazione.computazione_righe || [])].sort((a, b) => a.ordine - b.ordine)
+      aggiornaElencoCapitoli()
       const bozza = computazione.stato === "bozza"
       bottoneTesta.hidden = !bozza
       bottoneAggiungi.hidden = !bozza
       bottoneProdotto.hidden = !bozza
       bottoneDuplica.hidden = false
       document.querySelector("#salva-bozza").hidden = !bozza
+      document.querySelector("#anteprima").hidden = !bozza
       document.querySelector("#emetti").hidden = !bozza
       document.querySelector("#elimina-bozza").hidden = !bozza
+      document.querySelector("#blocco-sconto").hidden = !bozza
+      if (!scontoAperto) scontoTesto = String(computazione.sconto_testo || leggiScontoInMemoria() || "")
       const offerta = uno(computazione.offerte)
       const vai = document.querySelector("#vai-offerta")
       if (offerta) {
@@ -209,54 +225,148 @@ if (sessione && computazioneId) {
     const corpo = document.querySelector("#righe")
     const bozza = computazione?.stato === "bozza"
     if (!righe.length) {
-      rigaVuota(corpo, 7, bozza
+      rigaVuota(corpo, 8, bozza
         ? "Nessun prodotto. Premi Aggiungi per inserirne uno."
         : "Nessun prodotto.")
-      scriviTotali(document.querySelector("#totali"), righe, 0, false)
+      const contoVuoto = scriviTotali(document.querySelector("#totali"), righe, 0, false)
+      preparaSconto(contoVuoto.totale)
       return
     }
     corpo.replaceChildren()
-    for (const riga of righe) {
-      const tr = document.createElement("tr")
-      const nome = document.createElement("td")
-      const fornitore = uno(uno(riga.prodotti)?.fornitori)
-      nome.textContent = riga.descrizione
-      if (uno(riga.prodotti)?.codice) {
-        const piccolo = document.createElement("div")
-        piccolo.className = "muted"
-        piccolo.textContent = uno(riga.prodotti).codice
-        nome.append(piccolo)
-      }
-      const azioni = document.createElement("td")
-      azioni.className = "azioni-riga"
-      if (bozza) {
-        azioni.append(
-          bottone("Modifica", () => apriModifica(riga)),
-          bottone("Togli", () => togli(riga), "pericolo")
-        )
-      }
-      const prezzo = cella(euro(riga.prezzo_unitario))
-      prezzo.title = testoTooltip(riga.prezzo_acquisto, riga.maggiorazione, riga.prezzo_unitario)
-      prezzo.classList.add("con-aiuto")
-      const magg = riga.maggiorazione == null || riga.maggiorazione === ""
-        ? "—"
-        : String(Number(riga.maggiorazione))
-      tr.append(
-        cella(fornitore?.nome),
-        nome,
-        cella(eACorpo(riga) ? "a corpo" : quantita(riga.quantita)),
-        cella(magg),
-        prezzo,
-        cella(euro(arrotonda(Number(riga.quantita) * Number(riga.prezzo_unitario)))),
-        azioni
-      )
-      corpo.append(tr)
+    const gruppi = haCapitoli(righe) ? gruppiCapitolo(righe) : [{ capitolo: "", righe }]
+    for (const gruppo of gruppi) {
+      if (gruppo.capitolo) corpo.append(rigaCapitolo(gruppo))
+      for (const riga of gruppo.righe) corpo.append(rigaComputazione(riga, bozza))
     }
-    scriviTotali(document.querySelector("#totali"), righe, 0, false)
+    const conto = scriviTotali(document.querySelector("#totali"), righe, 0, false)
+    preparaSconto(conto.totale)
+  }
+
+  function rigaCapitolo(gruppo) {
+    const tr = document.createElement("tr")
+    tr.className = "riga-capitolo"
+    const nome = document.createElement("td")
+    nome.colSpan = 6
+    nome.textContent = gruppo.capitolo
+    const importo = document.createElement("td")
+    importo.className = "importo-capitolo"
+    const totale = gruppo.righe.reduce((somma, riga) => {
+      return somma + arrotonda(Number(riga.quantita) * Number(riga.prezzo_unitario))
+    }, 0)
+    importo.textContent = euro(arrotonda(totale))
+    tr.append(nome, importo, document.createElement("td"))
+    return tr
+  }
+
+  function rigaComputazione(riga, bozza) {
+    const tr = document.createElement("tr")
+    const nome = document.createElement("td")
+    const fornitore = uno(uno(riga.prodotti)?.fornitori)
+    nome.textContent = riga.descrizione
+    if (uno(riga.prodotti)?.codice) {
+      const piccolo = document.createElement("div")
+      piccolo.className = "muted"
+      piccolo.textContent = uno(riga.prodotti).codice
+      nome.append(piccolo)
+    }
+    const azioni = document.createElement("td")
+    azioni.className = "azioni-riga"
+    if (bozza) {
+      azioni.append(
+        bottone("Modifica", () => apriModifica(riga)),
+        bottone("Togli", () => togli(riga), "pericolo")
+      )
+    }
+    const prezzo = cella(euro(riga.prezzo_unitario))
+    prezzo.title = testoTooltip(riga.prezzo_acquisto, riga.maggiorazione, riga.prezzo_unitario)
+    prezzo.classList.add("con-aiuto")
+    const magg = riga.maggiorazione == null || riga.maggiorazione === ""
+      ? "—"
+      : String(Number(riga.maggiorazione))
+    tr.append(
+      cella(fornitore?.nome),
+      nome,
+      cella(testoUnita(riga)),
+      cella(quantita(riga.quantita)),
+      cella(magg),
+      prezzo,
+      cella(euro(arrotonda(Number(riga.quantita) * Number(riga.prezzo_unitario)))),
+      azioni
+    )
+    return tr
+  }
+
+  function aggiornaElencoCapitoli() {
+    const elenco = document.querySelector("#elenco-capitoli")
+    if (!elenco) return
+    const visti = new Set()
+    elenco.replaceChildren()
+    for (const riga of righe) {
+      const nome = nomeCapitolo(riga)
+      const chiave = nome.toLocaleLowerCase("it")
+      if (!nome || visti.has(chiave)) continue
+      visti.add(chiave)
+      const opzione = document.createElement("option")
+      opzione.value = nome
+      elenco.append(opzione)
+    }
+  }
+
+  function capitoloScritto(campo) {
+    return nomeCapitolo({ capitolo: campo?.value })
+  }
+
+  function spiegaCapitolo(errore) {
+    const testo = String(errore?.message || "")
+    if (/capitolo/i.test(testo)) {
+      return "Per usare i capitoli, in Supabase esegui una volta il file computazione_capitolo.sql."
+    }
+    return spiegaErrore(errore)
+  }
+
+  function mancaCapitolo(errore) {
+    return /capitolo/i.test(String(errore?.message || ""))
+  }
+
+  function senzaCapitolo(dati) {
+    const copia = { ...dati }
+    delete copia.capitolo
+    return copia
+  }
+
+  async function scriviRiga(dati, id = null, conId = false) {
+    const esegui = async (payload) => {
+      if (id) return controlla(await supabase.from("computazione_righe").update(payload).eq("id", id))
+      const query = supabase.from("computazione_righe").insert(payload)
+      return controlla(conId ? await query.select("id").single() : await query)
+    }
+    try {
+      return await esegui(dati)
+    } catch (errore) {
+      if (mancaCapitolo(errore) && !dati.capitolo) return esegui(senzaCapitolo(dati))
+      throw errore
+    }
+  }
+
+  async function scriviRighe(elenco) {
+    try {
+      controlla(await supabase.from("computazione_righe").insert(elenco))
+    } catch (errore) {
+      if (mancaCapitolo(errore) && elenco.every((riga) => !riga.capitolo)) {
+        controlla(await supabase.from("computazione_righe").insert(elenco.map(senzaCapitolo)))
+        return
+      }
+      throw errore
+    }
   }
 
   function eACorpo(riga) {
     return String(riga?.unita_misura || "").trim().toLowerCase() === "a corpo"
+  }
+
+  function testoUnita(riga) {
+    const misura = String(riga?.unita_misura || "").trim()
+    return misura || "pz"
   }
 
   function aggiornaCampoACorpo() {
@@ -339,6 +449,7 @@ if (sessione && computazioneId) {
     prodottiRiga = []
     campoProdotto.disabled = true
     riempiSelect(campoProdotto, [], () => "")
+    campoCapitolo.value = ""
     campoDescrizione.value = ""
     mostraSchedaProdotto(schedaProdotto, null)
     campoQuantita.value = "1"
@@ -346,6 +457,7 @@ if (sessione && computazioneId) {
     scriviConti("", "", "")
     sbloccaPrezzi()
     aggiornaCampoACorpo()
+    aggiornaElencoCapitoli()
     modaleRiga.showModal()
     campoFornitore.focus()
   }
@@ -360,6 +472,7 @@ if (sessione && computazioneId) {
     acquistoRiga = acquistoSalvato === "" ? null : acquistoSalvato
     const fornitoreId = uno(riga.prodotti)?.fornitore_id || ""
     campoFornitore.value = fornitoreId
+    campoCapitolo.value = riga.capitolo || ""
     campoDescrizione.value = riga.descrizione || ""
     scriviConti(acquistoSalvato, maggSalvata, riga.prezzo_unitario)
     if (!fornitoreId) sbloccaPrezzi()
@@ -374,6 +487,7 @@ if (sessione && computazioneId) {
       mostraSchedaProdotto(schedaProdotto, null)
     }
     aggiornaCampoACorpo()
+    aggiornaElencoCapitoli()
     modaleRiga.showModal()
     campoDescrizione.focus()
   }
@@ -419,43 +533,46 @@ if (sessione && computazioneId) {
       unita_misura: aCorpo
         ? "a corpo"
         : (prodotto?.unita_misura || rigaAperta?.unita_misura || "pz"),
-      maggiorazione
+      maggiorazione,
+      capitolo: capitoloScritto(campoCapitolo) || null
     }
     salvaRiga.disabled = true
     try {
       if (rigaAperta) {
-        controlla(await supabase.from("computazione_righe").update(dati).eq("id", rigaAperta.id))
+        await scriviRiga(dati, rigaAperta.id)
+        await aggiornaQuantitaDaAcquistare(rigaAperta.id, pezzi)
         avviso("Riga aggiornata.")
       } else {
-        controlla(await supabase.from("computazione_righe").insert({
+        await scriviRiga({
           ...dati,
           computazione_id: computazioneId,
           ordine: righe.length
-        }))
+        })
         avviso("Prodotto aggiunto.")
       }
       modaleRiga.close()
       await carica()
     } catch (errore) {
-      avvisoRiga(spiegaErrore(errore))
+      avvisoRiga(spiegaCapitolo(errore))
     } finally {
       salvaRiga.disabled = false
     }
   }
 
-  async function aggiungiRigaDaOfferta({ offerta, prodotto, quantita }) {
+  async function aggiungiRigaDaOfferta({ offerta, prodotto, quantita, capitolo }) {
     const acquisto = importoScontato(offerta.prezzo, offerta.sconto, offerta.sconto_1, offerta.sconto_2)
     return aggiungiRigaProdotto({
       prodotto,
       quantita,
       prezzoAcquisto: acquisto,
       maggiorazione: Number(prodotto?.maggiorazione || 0),
+      capitolo,
       messaggio: "Offerta salvata. Il prodotto è nella computazione e da acquistare per questo preventivo.",
       testoErrore: "L'offerta è in Scadenze, ma la riga non è entrata in computazione."
     })
   }
 
-  async function aggiungiRigaProdotto({ prodotto, quantita, prezzoAcquisto, maggiorazione, messaggio, testoErrore }) {
+  async function aggiungiRigaProdotto({ prodotto, quantita, prezzoAcquisto, maggiorazione, capitolo, messaggio, testoErrore }) {
     if (computazione?.stato !== "bozza") {
       const errore = new Error("Puoi aggiungere prodotti solo mentre il preventivo è una bozza.")
       avviso(errore.message, "errore")
@@ -465,7 +582,7 @@ if (sessione && computazioneId) {
     const acquisto = Number(prezzoAcquisto)
     const percentuale = Number(maggiorazione || 0)
     try {
-      const creata = controlla(await supabase.from("computazione_righe").insert({
+      const creata = await scriviRiga({
         computazione_id: computazioneId,
         prodotto_id: prodotto.id,
         descrizione: (prodotto.descrizione || "Prodotto").trim() || "Prodotto",
@@ -474,15 +591,27 @@ if (sessione && computazioneId) {
         maggiorazione: percentuale,
         prezzo_unitario: prezzoApplicato(acquisto, percentuale),
         unita_misura: prodotto.unita_misura || "pz",
-        ordine: righe.length
-      }).select("id").single())
+        ordine: righe.length,
+        capitolo: nomeCapitolo({ capitolo }) || null
+      }, null, true)
       await carica()
       avviso(messaggio || "Prodotto aggiunto alla computazione.")
       return creata
     } catch (errore) {
-      const dettaglio = spiegaErrore(errore)
+      const dettaglio = spiegaCapitolo(errore)
       avviso(testoErrore ? `${testoErrore} ${dettaglio}` : dettaglio, "errore")
       throw errore
+    }
+  }
+
+  async function aggiornaQuantitaDaAcquistare(rigaId, pezzi) {
+    if (!rigaId || !(pezzi > 0)) return
+    const { error } = await supabase.from("offerte_prodotto")
+      .update({ quantita: pezzi })
+      .eq("computazione_riga_id", rigaId)
+      .eq("stato", "da_acquistare")
+    if (error && !/computazione_riga_id|quantita|schema cache|could not find/i.test(error.message || "")) {
+      avviso("Riga aggiornata, ma la quantità da acquistare non è cambiata.", "info")
     }
   }
 
@@ -644,7 +773,24 @@ if (sessione && computazioneId) {
   async function salvaBozza() {
     try {
       await salvaTestaSilenzioso()
+      if (!await salvaSconto()) return
+      if (!scontoSalvabile && scontoTesto) return
       avviso("Bozza salvata. La ritrovi nell'elenco Preventivi e nei Preventivi del lavoro.")
+    } catch (errore) {
+      avviso(spiegaErrore(errore), "errore")
+    }
+  }
+
+  async function apriAnteprima() {
+    if (!righe.length) {
+      avviso("Aggiungi almeno un prodotto.", "info")
+      return
+    }
+    try {
+      await salvaTestaSilenzioso()
+      if (!await salvaSconto()) return
+      memorizzaSconto()
+      location.href = conRitorno("anteprima-offerta.html", { id: computazioneId })
     } catch (errore) {
       avviso(spiegaErrore(errore), "errore")
     }
@@ -659,6 +805,7 @@ if (sessione && computazioneId) {
     if (!scelta) return
     try {
       await salvaTestaSilenzioso()
+      if (!await salvaSconto()) return
       const offertaId = await emettiOfferta(computazioneId, document.querySelector("#note").value.trim())
       location.href = scelta === "salva"
         ? conRitorno("offerte.html", { salvata: "1" })
@@ -786,6 +933,8 @@ if (sessione && computazioneId) {
       tipo: formCliente.tipo.value,
       codice_fiscale: vuoto(formCliente.codice_fiscale.value),
       partita_iva: vuoto(formCliente.partita_iva.value),
+      nato_a: vuoto(formCliente.nato_a.value),
+      nato_il: vuoto(formCliente.nato_il.value),
       telefono: vuoto(formCliente.telefono.value),
       email: vuoto(formCliente.email.value),
       indirizzo: vuoto(formCliente.indirizzo.value),
@@ -904,16 +1053,24 @@ if (sessione && computazioneId) {
       }
       const revisione = gia.reduce((massimo, voce) => Math.max(massimo, Number(voce.revisione) || 0), -1) + 1
       const titolo = `Copia di ${computazione.titolo || "Computazione"}`.slice(0, 200)
-      creata = controlla(await supabase.from("computazioni").insert({
+      const nuova = {
         lavoro_id: lavoroId,
         revisione,
         titolo,
         note: computazione.note || null,
         stato: "bozza",
-        iva_percentuale: iva
-      }).select("id").single())
+        iva_percentuale: iva,
+        sconto_testo: computazione.sconto_testo || scontoTesto || null
+      }
+      try {
+        creata = controlla(await supabase.from("computazioni").insert(nuova).select("id").single())
+      } catch (errore) {
+        if (!/sconto_testo/i.test(String(errore?.message || ""))) throw errore
+        delete nuova.sconto_testo
+        creata = controlla(await supabase.from("computazioni").insert(nuova).select("id").single())
+      }
       if (righe.length) {
-        controlla(await supabase.from("computazione_righe").insert(righe.map((riga) => ({
+        await scriviRighe(righe.map((riga) => ({
           computazione_id: creata.id,
           prodotto_id: riga.prodotto_id,
           descrizione: riga.descrizione,
@@ -922,10 +1079,11 @@ if (sessione && computazioneId) {
           prezzo_acquisto: riga.prezzo_acquisto,
           maggiorazione: riga.maggiorazione,
           unita_misura: riga.unita_misura || "pz",
-          ordine: riga.ordine
-        }))))
+          ordine: riga.ordine,
+          capitolo: nomeCapitolo(riga) || null
+        })))
       }
-      location.href = indirizzo("computazione.html", { id: creata.id })
+      location.href = conRitorno("computazione.html", { id: creata.id })
     } catch (errore) {
       if (creata?.id) {
         await supabase.from("computazioni").delete().eq("id", creata.id)
@@ -947,5 +1105,119 @@ if (sessione && computazioneId) {
     } catch (errore) {
       avviso(spiegaErrore(errore), "errore")
     }
+  }
+
+  function preparaSconto(totale) {
+    totaleSconto = totale
+    const blocco = document.querySelector("#blocco-sconto")
+    const bozza = computazione?.stato === "bozza"
+    blocco.hidden = !bozza
+    if (!bozza) {
+      aggiornaTotaleScontato(totale)
+      return
+    }
+    const apri = document.querySelector("#apri-sconto")
+    const tipo = document.querySelector("#tipo-sconto")
+    const campo = document.querySelector("#campo-sconto")
+    apri.onclick = () => {
+      scontoAperto = true
+      disegnaSconto(totale, true)
+    }
+    tipo.onchange = () => {
+      aggiornaAspettoSconto()
+      scontoTesto = componiSconto(tipo.value, campo.value)
+      memorizzaSconto()
+      aggiornaTotaleScontato(totale)
+      salvaSconto()
+    }
+    campo.oninput = () => {
+      scontoTesto = componiSconto(tipo.value, campo.value)
+      memorizzaSconto()
+      aggiornaTotaleScontato(totale)
+    }
+    campo.onchange = () => salvaSconto()
+    disegnaSconto(totale, scontoAperto || Boolean(scontoTesto))
+  }
+
+  function disegnaSconto(totale, mostraCasella) {
+    const tipo = document.querySelector("#tipo-sconto")
+    const campo = document.querySelector("#campo-sconto")
+    const unita = document.querySelector("#unita-sconto")
+    tipo.hidden = !mostraCasella
+    campo.hidden = !mostraCasella
+    unita.hidden = !mostraCasella
+    if (scontoTesto) tipo.value = tipoDaTesto(scontoTesto)
+    campo.value = valoreDaTesto(scontoTesto)
+    aggiornaAspettoSconto()
+    if (mostraCasella && scontoAperto) campo.focus()
+    aggiornaTotaleScontato(totale)
+  }
+
+  function aggiornaAspettoSconto() {
+    const percentuale = document.querySelector("#tipo-sconto").value === "percentuale"
+    document.querySelector("#campo-sconto").placeholder = percentuale ? "10" : "780,00"
+    document.querySelector("#unita-sconto").textContent = percentuale ? "%" : "€"
+  }
+
+  function aggiornaTotaleScontato(totale) {
+    const box = document.querySelector("#totali")
+    box.querySelector(".totale-scontato")?.remove()
+    const sconto = leggiSconto(scontoTesto, totale)
+    if (!(sconto?.importo > 0)) return
+    const riga = document.createElement("div")
+    riga.className = "riga-totale totale-scontato"
+    const label = document.createElement("span")
+    label.textContent = "Totale scontato"
+    const cifra = document.createElement("strong")
+    cifra.textContent = euro(sconto.totaleScontato)
+    riga.append(label, cifra)
+    box.append(riga)
+  }
+
+  async function salvaSconto() {
+    const pulito = String(scontoTesto || "").trim()
+    if (pulito && !leggiSconto(pulito, totaleSconto)) {
+      const percentuale = document.querySelector("#tipo-sconto").value === "percentuale"
+      avviso(
+        percentuale
+          ? "Scrivi una percentuale da 1 a 100, per esempio 10."
+          : "Scrivi la cifra finale dell'offerta, più bassa del totale, per esempio 780,00.",
+        "errore"
+      )
+      return false
+    }
+    scontoTesto = pulito
+    memorizzaSconto()
+    if (!scontoSalvabile || computazione?.stato !== "bozza") return true
+    try {
+      controlla(await supabase.from("computazioni").update({
+        sconto_testo: pulito || null
+      }).eq("id", computazioneId))
+      if (computazione) computazione.sconto_testo = pulito || null
+      return true
+    } catch (errore) {
+      const testo = String(errore?.message || "")
+      if (/sconto_testo|schema cache|does not exist|could not find/i.test(testo)) {
+        scontoSalvabile = false
+        avviso("Lo sconto vale per questa anteprima. Per salvarlo, in Supabase esegui una volta il file computazione_sconto.sql.", "info")
+        return true
+      }
+      avviso(spiegaErrore(errore), "errore")
+      return false
+    }
+  }
+
+  function chiaveSconto() {
+    return `albino-sconto-computazione-${computazioneId}`
+  }
+
+  function memorizzaSconto() {
+    const pulito = String(scontoTesto || "").trim()
+    if (pulito) sessionStorage.setItem(chiaveSconto(), pulito)
+    else sessionStorage.removeItem(chiaveSconto())
+  }
+
+  function leggiScontoInMemoria() {
+    return sessionStorage.getItem(chiaveSconto()) || ""
   }
 }

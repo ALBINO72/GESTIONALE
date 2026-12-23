@@ -1,0 +1,349 @@
+AGGIORNAMENTI DEL PROGRAMMA ALBINO
+22 dicembre 2026
+
+Questo foglio spiega, in modo semplice, le novità e le modifiche
+fatte oggi al programma. Serve a chi usa Albino, non a chi lo programma.
+
+
+------------------------------------------------------------
+1. TOTALI IN FONDO ALLE LISTE
+------------------------------------------------------------
+
+In diverse liste, in fondo alla pagina, ora c'è un totale.
+Il totale si aggiorna da solo quando cambi i filtri o la ricerca:
+conta solo le righe che stai vedendo in quel momento.
+
+Preventivi
+- In fondo compare il totale complessivo dei preventivi visibili.
+
+Ordini materiale
+- In fondo compare il totale degli importi visibili.
+
+Fatture attive
+- In fondo ci sono tre totali: Totale, Pagato e Da pagare.
+- Nella tabella è stata aggiunta anche la colonna "Da pagare",
+  così vedi subito quanto manca su ogni fattura.
+
+Storni
+- In fondo compare il totale degli storni visibili.
+
+Fatture passive
+- In fondo ci sono tre totali: Totale, Pagato e Da pagare.
+
+
+------------------------------------------------------------
+2. VIDEATA NOTE (NASCOSTA)
+------------------------------------------------------------
+
+È stata aggiunta una videata chiamata Note.
+Non compare nel menu a destra: resta nascosta.
+
+Come aprirla sul computer
+- Tieni premuti insieme Ctrl e Alt, poi premi N.
+- Si apre la pagina Note.
+
+Cosa puoi fare
+- Vedere l'elenco: Committente, Data, Lavoro, Somma.
+- Cercare per committente o lavoro.
+- Premere Nuovo per aggiungere una nota.
+- Aprire una nota per vederla tutta, comprese le Note extra.
+- Modificare una nota già salvata.
+- In fondo alla pagina c'è il totale delle somme visibili.
+
+------------------------------------------------------------
+3. LAVORI: COLONNA CLIENTE
+------------------------------------------------------------
+
+Nella lista Lavori, tra la colonna Data e la colonna Lavoro,
+ora c'è la colonna Cliente.
+Così vedi subito a chi appartiene ogni lavoro.
+
+
+------------------------------------------------------------
+4. PRODOTTI
+------------------------------------------------------------
+
+Offerte ricevute
+- Su ogni riga prodotto c'è un pulsante Offerte.
+- Si apre una finestra in sola lettura con le offerte
+  ricevute per quel prodotto: data, fornitore, listino,
+  sconti, importo, quantità, stato e computazione collegata.
+- Da quella finestra non si modifica nulla: serve solo a consultare.
+
+Colonna Serie
+- Nella tabella prodotti la colonna Serie non si vede più.
+- La serie resta comunque nel prodotto e si può ancora cercare.
+
+
+------------------------------------------------------------
+5. COMPUTAZIONE: CAPITOLI
+------------------------------------------------------------
+
+Dentro una computazione i prodotti si possono raggruppare
+per capitolo, per esempio CUCINA e BAGNO.
+
+Come si usa
+- Quando aggiungi o modifichi un prodotto, c'è il campo Capitolo.
+- Il capitolo è facoltativo: puoi lasciarlo vuoto.
+- Se scrivi un capitolo nuovo, viene creato in quel momento.
+- Se lo stesso nome è già stato usato, puoi sceglierlo di nuovo.
+
+Cosa vedi
+- Nella computazione i prodotti dello stesso capitolo
+  stanno insieme, con il nome del capitolo e il totale
+  di quel gruppo.
+- I prodotti senza capitolo restano fuori dai gruppi.
+
+Nella stampa e nell'anteprima
+- I capitoli si vedono anche sul foglio del preventivo.
+- Il nome del capitolo è centrato nella riga.
+- Tra un capitolo e il successivo c'è un piccolo spazio,
+  così i gruppi si distinguono meglio.
+
+
+------------------------------------------------------------
+6. ANTEPRIMA DEL PREVENTIVO
+------------------------------------------------------------
+
+Nella computazione, prima di emettere, c'è il pulsante Anteprima.
+Si apre il foglio di stampa così come verrà il preventivo.
+Il numero vero arriva solo quando emetti: in anteprima
+compare "Bozza".
+
+Dall'anteprima puoi:
+- tornare alla computazione
+- cambiare cosa mostrare sul foglio
+- stampare o salvare il PDF
+
+
+------------------------------------------------------------
+7. STAMPA: UNA SOLA FINESTRA CON LE CASELLE
+------------------------------------------------------------
+
+Prima, per stampare, il programma faceva domande una dopo l'altra.
+Ora si apre una sola finestra con le caselle da spuntare:
+
+- Prezzo parziale e importo per ciascun prodotto
+- Totale di ciascun capitolo
+  (questa casella compare solo se nella computazione
+  ci sono capitoli, e solo se hai spuntato anche i prezzi)
+
+Poi premi Continua.
+Vale sia per l'anteprima sia per la stampa del preventivo.
+
+
+------------------------------------------------------------
+8. SCONTO ANCHE IN COMPUTAZIONE
+------------------------------------------------------------
+
+Lo sconto, che prima si poteva mettere solo sul preventivo
+già emesso, ora si può inserire anche mentre prepari
+la computazione.
+
+Come si usa
+- In fondo alla computazione premi SCONTO.
+- Scegli Percentuale oppure Libero.
+- Percentuale: scrivi per esempio 10, cioè il 10%.
+- Libero: scrivi la cifra finale che vuoi far pagare,
+  per esempio 780,00.
+- Sotto il Totale compare Totale scontato.
+
+Dove si vede
+- Nella computazione, in basso.
+- Nell'anteprima e nella stampa: compare
+  "Sconto a Voi riservato" e il totale offerta aggiornato.
+- Quando emetti il preventivo, lo sconto passa anche lì.
+
+Se togli lo sconto, il totale torna quello pieno.
+
+
+------------------------------------------------------------
+9. SEPARATORE DELLE MIGLIAIA
+------------------------------------------------------------
+
+Nelle cifre mostrate dal programma ora c'è il punto
+delle migliaia, come si scrive in Italia.
+
+Esempio
+- Prima: 1549,13 €
+- Ora: 1.549,13 €
+
+Vale per i soldi e anche per le quantità, in tutte le viste:
+liste, totali in fondo, anteprima e stampa.
+
+Nei campi dove scrivi tu, per esempio un prezzo da modificare,
+la cifra resta come prima, senza il punto.
+
+
+------------------------------------------------------------
+10. FRECCIA PER TORNARE AI PREVENTIVI
+------------------------------------------------------------
+
+Se da Preventivi apri una computazione in bozza,
+in alto a sinistra c'è di nuovo la freccia nera.
+Cliccandola torni all'elenco Preventivi.
+
+
+------------------------------------------------------------
+11. PREVENTIVO RIFIUTATO E PRODOTTI DA ACQUISTARE
+------------------------------------------------------------
+
+Se rifiuti un preventivo, i suoi prodotti ancora da acquistare
+non si vedono più tra gli acquisti da fare.
+
+Dove spariscono
+- In Ordini materiale, nella lista Da acquistare.
+- Nella pagina Acquisti, nel blocco Da acquistare.
+- Dal triangolo giallo sul menu, se non resta nient'altro
+  da ordinare.
+
+Cosa resta
+- I prodotti già acquistati restano nello storico:
+  li vedi ancora in Da saldare e in Saldate.
+- I prodotti delle bozze, dei preventivi emessi
+  e di quelli accettati restano come prima.
+
+I prodotti non vengono cancellati: semplicemente
+non compaiono più tra quelli da comprare,
+perché quel lavoro non si farà.
+
+
+------------------------------------------------------------
+12. COMPUTAZIONE: COLONNA UNITÀ DI MISURA
+------------------------------------------------------------
+
+Nella tabella della computazione, prima della quantità,
+ora c'è la colonna U.M., cioè l'unità di misura.
+
+Esempi
+- m per i metri
+- pz per i pezzi
+- a corpo, con quantità 1
+
+Così quantità e unità si leggono in due colonne separate,
+come già succedeva nella stampa del preventivo.
+
+
+------------------------------------------------------------
+13. ORDINI MATERIALE: COLONNA DATA
+------------------------------------------------------------
+
+In Ordini materiale la prima colonna non si chiama più
+Scadenza. Ora si chiama Data.
+Le date nelle righe restano le stesse.
+
+
+------------------------------------------------------------
+14. ORDINI MATERIALE: VISTA DA ACQUISTARE
+------------------------------------------------------------
+
+Nella vista Da acquistare le colonne della fattura
+non servivano, perché il prodotto non è ancora stato comprato.
+Al loro posto ora ci sono:
+
+- Lavoro
+- Cliente
+- Quantità
+
+Sotto il nome del prodotto resta il nome della computazione.
+
+Nelle altre viste, Da saldare, Saldate e Tutte,
+restano le colonne di prima:
+N. fattura, Data fattura, Emettitore e Rata / quantità.
+
+È stato corretto anche un errore sulla quantità.
+Se in computazione avevi messo, per esempio, 10 metri,
+in Ordini materiale poteva comparire 1.
+Ora la quantità da ordinare è quella della computazione.
+Se cambi la quantità in una bozza, si aggiorna anche lì.
+
+
+------------------------------------------------------------
+15. GOOGLE CALENDAR
+------------------------------------------------------------
+
+Ogni persona può collegare il proprio calendario Google
+da Impostazioni, nella scheda Google Calendar.
+
+Come si collega
+- Scrivi l'email del calendario.
+- Premi Collega Google Calendar.
+- Si apre Google: scegli l'account e premi Consenti.
+
+Poi, in agenda, il pulsante Google mette l'appunto
+sul calendario. Se lo modifichi o lo elimini,
+si aggiorna anche lì.
+
+Scadenze
+- Quando registri un pagamento e nasce l'avviso in agenda,
+  lo stesso avviso va anche su Google Calendar,
+  se il calendario è collegato su quel computer.
+- L'evento parte dal giorno dell'avviso e si ripete
+  ogni giorno fino alla data di scadenza.
+- Se segni la rata come pagata, l'evento sparisce da Google.
+- Se annulli il pagamento, l'evento torna.
+- Se Google non è collegato, l'avviso resta comunque in agenda.
+
+Le scadenze già presenti prima di questa modifica
+non vengono copiate da sole. Per quelle puoi ancora
+usare il pulsante Google sull'appunto.
+
+
+------------------------------------------------------------
+16. DICHIARAZIONE IVA 10%
+------------------------------------------------------------
+
+Nella lista Lavori, su ogni riga, c'è il pulsante IVA 10%.
+Si apre la richiesta di applicazione dell'Iva al 10%,
+già compilata con i dati che il programma conosce.
+
+Cosa viene scritto da solo
+- Nome del cliente
+- Luogo e data di nascita, se sono salvati nella scheda
+- Codice fiscale, se è salvato
+- Comune, via, interno e piano dell'immobile
+- Data di oggi
+
+Se manca un dato, sul foglio resta la riga da completare.
+In alto compare anche l'elenco di ciò che manca.
+
+In alto a destra ci sono due pulsanti
+- Stampa o salva PDF
+- Esporta in Word
+
+Il foglio tiene l'intestazione della ditta:
+Spett.le Ditta, Impianti di riscaldamento,
+Idraulica – condizionamento, di Pozzoli Albino,
+Via Molino Nuovo, 13, 20080 Moncucco di Vernate (Mi).
+Questa intestazione sta a destra: le righe partono
+allineate a sinistra e la riga più lunga arriva
+al margine destro.
+Anche la Firma, con la riga sotto, sta a destra.
+
+Dalla freccia nera in alto a sinistra torni a Lavori.
+
+
+------------------------------------------------------------
+17. CLIENTI: NATO A E NATO IL
+------------------------------------------------------------
+
+Nella scheda del cliente ora ci sono due campi nuovi:
+- Nato a
+- Nato il
+
+Li trovi quando crei o modifichi un cliente,
+anche dalle altre videate che aprono il modulo cliente.
+Nella scheda in sola lettura si vedono sotto
+Codice fiscale e Partita IVA.
+
+Servono soprattutto per la dichiarazione IVA 10%:
+se li hai compilati, sul foglio compaiono
+al posto delle righe vuote.
+
+Se salvi un cliente e compare il messaggio
+che mancano i campi di nascita, in Supabase
+va eseguito una volta il file clienti_nascita.sql.
+Poi in Albino premi F5.
+
+
+

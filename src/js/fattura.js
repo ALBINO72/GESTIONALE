@@ -3,9 +3,9 @@ import {
   avviso, bottone, chiedi, controlla, dataIt, entra, euro, indirizzo, invioNonChiude, METODI, mostraSchedaProdotto, numeroFattura,
   numeroOfferta, oggi, parametro, pillola, quantita, riempiSelect, spiegaErrore,
   STATI_FATTURA, supabase, uno, vuoto
-} from "./comune.js?v=12"
-import { disegnaRigheDocumento, scriviCliente, scriviContesto, scriviTotali } from "./documenti.js?v=10"
-import { annullaFattura, stornaFattura, togliStorno } from "./flusso.js?v=6"
+} from "./comune.js?v=21"
+import { disegnaRigheDocumento, scriviCliente, scriviContesto, scriviTotali } from "./documenti.js?v=13"
+import { annullaFattura, stornaFattura, togliStorno } from "./flusso.js?v=8"
 import { arrotonda, importoRiga, totaliDopoStorno } from "./totali.js?v=2"
 
 const sessione = await entra()

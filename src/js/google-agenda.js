@@ -1,7 +1,7 @@
 // Collegamento a Google Calendar.
 // Il pulsante Google crea l'evento e ne salva il numero.
 // Se poi cambi o elimini l'appunto, lo stesso evento viene aggiornato o tolto.
-import { GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET } from "./config.js"
+import { GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET } from "./config.js?v=4"
 
 const CHIAVE = "albino.google.calendar"
 const CHIAVE_EMAIL = "albino.google.email"
@@ -22,6 +22,10 @@ export function googleNelProgramma() {
 export function googleCollegato() {
   const salvato = leggiToken()
   return Boolean(salvato?.access_token || salvato?.refresh_token)
+}
+
+export function googleProntoAutomatico() {
+  return idGooglePronto() && secretGooglePronto() && googleNelProgramma() && googleCollegato()
 }
 
 export function emailGoogleSalvata() {
@@ -60,12 +64,26 @@ export async function mettiSuGoogle(appunto) {
   return creato.id
 }
 
+export async function mettiSuGoogleAutomatico(appunto) {
+  if (!googleProntoAutomatico()) return ""
+  return mettiSuGoogle(appunto)
+}
+
 export async function aggiornaSuGoogle(appunto) {
   if (!appunto.google_event_id) return
   const token = await tokenValido()
   const url = `https://www.googleapis.com/calendar/v3/calendars/primary/events/${encodeURIComponent(appunto.google_event_id)}`
   try {
-    await chiama(token, "PATCH", url, corpoEvento(appunto))
+    const corpo = corpoEvento(appunto)
+    if (!corpo.recurrence) {
+      try {
+        const attuale = await chiama(token, "GET", url)
+        if (attuale.recurrence) corpo.recurrence = attuale.recurrence
+      } catch {
+        // Se non riesco a rileggere l'evento, aggiorno comunque titolo e data.
+      }
+    }
+    await chiama(token, "PATCH", url, corpo)
   } catch (errore) {
     if (errore.mancante) {
       const assente = new Error("Su Google questo evento non c'è più.")
@@ -104,6 +122,10 @@ function corpoEvento(appunto) {
     evento.start = { date: data }
     evento.end = { date: spostaGiorno(data, 1) }
   }
+  const fino = String(appunto.fino_a || "").slice(0, 10)
+  if (appunto.ripeti && /^\d{4}-\d{2}-\d{2}$/.test(fino) && fino >= data) {
+    evento.recurrence = [`RRULE:FREQ=DAILY;UNTIL=${fino.replaceAll("-", "")}`]
+  }
   return evento
 }
 
@@ -116,14 +138,13 @@ function spostaGiorno(iso, giorni) {
 }
 
 async function chiama(token, metodo, url, corpo) {
-  const risposta = await fetch(url, {
-    method: metodo,
-    headers: {
-      Authorization: `Bearer ${token}`,
-      "Content-Type": "application/json"
-    },
-    body: JSON.stringify(corpo)
-  })
+  const headers = { Authorization: `Bearer ${token}` }
+  const richiesta = { method: metodo, headers }
+  if (corpo) {
+    headers["Content-Type"] = "application/json"
+    richiesta.body = JSON.stringify(corpo)
+  }
+  const risposta = await fetch(url, richiesta)
   if (risposta.status === 404 || risposta.status === 410) {
     const errore = new Error("Evento non trovato su Google.")
     errore.mancante = true

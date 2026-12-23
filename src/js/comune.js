@@ -191,6 +191,9 @@ export function spiegaErrore(errore) {
   if (errore?.code === "23505" || /duplicate key|unique/i.test(messaggio)) {
     return "Questo dato esiste già."
   }
+  if (/nato_a|nato_il/i.test(messaggio)) {
+    return "Mancano i campi di nascita. In Supabase esegui una volta il file clienti_nascita.sql."
+  }
   return messaggio
 }
 
@@ -221,9 +224,18 @@ export function indirizzo(pagina, parametri) {
   return `${pagina}?${query}#${query}`
 }
 
+// Il server di prova a volte toglie .html dall'indirizzo: offerte.html diventa offerte.
+function nomePagina(valore) {
+  const testo = String(valore || "").trim().split(/[?#]/)[0]
+  if (!testo || testo.includes("/") || testo.includes("\\") || testo.includes("..")) return ""
+  const base = testo.replace(/\.html$/i, "")
+  if (!/^[a-z0-9._-]+$/i.test(base)) return ""
+  return `${base}.html`
+}
+
 // Indirizzo di questa videata, da rimettere nella freccia indietro.
 export function paginaAttuale() {
-  const pagina = (location.pathname.split("/").pop() || "index.html").split("?")[0]
+  const pagina = nomePagina(location.pathname.split("/").pop()) || "index.html"
   const coda = location.search.length > 1
     ? location.search.slice(1)
     : (location.hash.startsWith("#") ? location.hash.slice(1) : "")
@@ -237,8 +249,12 @@ export function conRitorno(pagina, parametri = {}) {
 function ritornoSicuro(valore) {
   const testo = String(valore || "").trim()
   if (!testo || testo.includes("://") || testo.startsWith("//") || testo.includes("\\") || testo.includes("..")) return ""
-  if (!/^[a-z0-9._-]+\.html([?#].*)?$/i.test(testo)) return ""
-  return testo
+  const taglio = testo.search(/[?#]/)
+  const file = taglio === -1 ? testo : testo.slice(0, taglio)
+  const coda = taglio === -1 ? "" : testo.slice(taglio)
+  const pagina = nomePagina(file)
+  if (!pagina) return ""
+  return `${pagina}${coda}`
 }
 
 export function vuoto(valore) {
@@ -497,7 +513,8 @@ export function dataIt(valore) {
 export function euro(valore) {
   return new Intl.NumberFormat("it-IT", {
     style: "currency",
-    currency: "EUR"
+    currency: "EUR",
+    useGrouping: true
   }).format(Number(valore) || 0)
 }
 
@@ -525,7 +542,8 @@ export function prezzoApplicato(importo, maggiorazione) {
 
 export function quantita(valore) {
   return new Intl.NumberFormat("it-IT", {
-    maximumFractionDigits: 3
+    maximumFractionDigits: 3,
+    useGrouping: true
   }).format(Number(valore) || 0)
 }
 
@@ -543,6 +561,13 @@ export function numeroFattura(numero, anno) {
 export function uno(valore) {
   if (Array.isArray(valore)) return valore[0] || null
   return valore || null
+}
+
+// Se il preventivo è rifiutato, quel prodotto non va più comprato.
+export function preventivoRifiutato(voce) {
+  const computazione = uno(voce?.computazioni)
+  const offerta = uno(computazione?.offerte)
+  return offerta?.stato === "rifiutata"
 }
 
 let risolviConferma = null
@@ -782,6 +807,22 @@ function preparaLogo() {
   barra.insertBefore(link, barra.querySelector("#menu"))
 }
 
+// Ctrl+Alt+N apre la videata Note, che non sta nel menu.
+// Ctrl+Maiusc+N non si usa: il browser lo prende per la finestra anonima.
+function preparaScorciatoiaNote() {
+  if (document.body.dataset.scorciatoiaNote === "1") return
+  document.body.dataset.scorciatoiaNote = "1"
+  document.addEventListener("keydown", (evento) => {
+    if (!evento.ctrlKey || !evento.altKey || evento.shiftKey || evento.metaKey) return
+    if (evento.getModifierState?.("AltGraph")) return
+    if (evento.code !== "KeyN" && evento.key !== "N" && evento.key !== "n") return
+    evento.preventDefault()
+    evento.stopPropagation()
+    if (document.body.dataset.pagina === "note") return
+    location.href = "note.html"
+  }, true)
+}
+
 function preparaBarra(utenteDentro) {
   const menu = document.querySelector("#menu")
   if (!menu) return
@@ -896,11 +937,20 @@ export async function aggiornaAvvisoOrdini() {
   const link = document.querySelector('#menu a[href="scadenze.html"]')
   if (!link || !supabase) return
   togliTriangolo(link)
-  const { count, error } = await supabase
+  const { data, error } = await supabase
     .from("offerte_prodotto")
-    .select("id", { count: "exact", head: true })
+    .select("id, computazioni (offerte (stato))")
     .eq("stato", "da_acquistare")
-  if (error || !count) return
+  if (error) {
+    const semplice = await supabase
+      .from("offerte_prodotto")
+      .select("id", { count: "exact", head: true })
+      .eq("stato", "da_acquistare")
+    if (semplice.error || !semplice.count) return
+    link.append(iconaTriangolo("Ci sono prodotti da ordinare"))
+    return
+  }
+  if (!data?.some((voce) => !preventivoRifiutato(voce))) return
   link.append(iconaTriangolo("Ci sono prodotti da ordinare"))
 }
 
@@ -1070,7 +1120,8 @@ export async function entra() {
   // I dati azienda e il menu Impostazioni arrivano dopo: la tabella non deve aspettarli.
   caricaDatiAzienda()
   preparaBarra(true)
-  import("./impostazioni.js?v=6").then((modulo) => modulo.preparaImpostazioni())
+  preparaScorciatoiaNote()
+  import("./impostazioni.js?v=13").then((modulo) => modulo.preparaImpostazioni())
   registraProfilo(data.session)
   const indietro = ritornoSicuro(parametro("ritorno"))
   if (indietro) mettiFreccia(indietro, "Torna alla videata precedente")

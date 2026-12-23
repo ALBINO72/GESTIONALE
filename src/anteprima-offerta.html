@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#0a4e4b">
+  <title>Anteprima preventivo · Albino</title>
+  <link rel="icon" href="LOGO.png?v=2">
+  <link rel="apple-touch-icon" href="LOGO.png?v=2">
+  <link rel="stylesheet" href="css/base.css?v=9">
+  <link rel="stylesheet" href="css/stampa.css">
+  <link rel="stylesheet" href="css/stampa-offerta.css?v=3">
+  <link rel="stylesheet" href="css/anteprima-offerta.css?v=2">
+</head>
+<body class="anteprima-stampa" data-pagina="offerte">
+  <header class="barra">
+    <nav id="menu"></nav>
+    <button id="esci" class="chiaro" type="button">Esci</button>
+  </header>
+  <main id="contenuto">
+    <p id="avviso" class="avviso no-stampa" hidden></p>
+    <div class="azioni no-stampa">
+      <a id="torna-computazione" class="torna-home" href="lavori.html" title="Torna alla computazione" aria-label="Torna alla computazione">
+        <svg viewBox="0 0 64 64" aria-hidden="true"><polygon points="16,32 50,12 50,52" fill="#111" stroke="#111" stroke-width="14" stroke-linejoin="round"/></svg>
+      </a>
+      <button id="cambia-stampa" class="secondario" type="button">Cambia prezzi e capitoli</button>
+      <button id="stampa" class="secondario" type="button">Stampa o salva PDF</button>
+    </div>
+    <p class="nota-anteprima no-stampa">Questa è l’anteprima di come verrà il preventivo. Il numero vero arriva quando lo emetti.</p>
+    <article class="foglio">
+      <section class="stampa-offerta">
+        <table class="stampa-impaginazione">
+          <thead>
+            <tr><td><div class="stampa-spazio-alto"></div></td></tr>
+          </thead>
+          <tfoot>
+            <tr><td><div class="stampa-spazio-piede"></div></td></tr>
+          </tfoot>
+          <tbody>
+            <tr>
+              <td>
+        <header class="stampa-testa">
+          <div class="stampa-marca">
+            <img class="stampa-logo" src="LOGO-pa-quadrato.png?v=2" alt="">
+            <div class="stampa-scritta">
+              <p class="stampa-nome" id="stampa-nome"></p>
+              <p class="stampa-attivita" id="stampa-attivita"></p>
+            </div>
+          </div>
+          <div class="stampa-dati-offerta">
+            <p class="stampa-etichetta">Dati offerta</p>
+            <p>N°: <strong id="stampa-numero"></strong> · Data: <strong id="stampa-data"></strong></p>
+          </div>
+        </header>
+        <div class="stampa-due">
+          <section>
+            <h2>Dati cantiere</h2>
+            <p id="stampa-cantiere-indirizzo"></p>
+            <p id="stampa-cantiere-luogo"></p>
+          </section>
+          <section>
+            <h2>Dati cliente</h2>
+            <p id="stampa-cliente-nome"></p>
+            <p id="stampa-cliente-luogo"></p>
+          </section>
+        </div>
+        <p class="stampa-oggetto"><span>Oggetto:</span> <strong id="stampa-oggetto"></strong></p>
+        <table class="stampa-tabella" id="stampa-tabella">
+          <thead>
+            <tr id="stampa-intestazione">
+              <th>Contenuto dell'offerta</th>
+              <th>Nr</th>
+            </tr>
+          </thead>
+          <tbody id="stampa-righe"></tbody>
+          <tfoot>
+            <tr>
+              <th id="stampa-etichetta-preventivo">Totale preventivo</th>
+              <td id="stampa-totale-preventivo"></td>
+            </tr>
+            <tr class="stampa-sconto" id="stampa-riga-sconto" hidden>
+              <th id="stampa-etichetta-sconto">Sconto a Voi riservato</th>
+              <td id="stampa-sconto-valore"></td>
+            </tr>
+            <tr class="stampa-totale-offerta">
+              <th id="stampa-etichetta-offerta">Totale offerta</th>
+              <td id="stampa-totale-offerta"></td>
+            </tr>
+          </tfoot>
+        </table>
+        <p id="stampa-note" class="stampa-note" hidden></p>
+        <section class="stampa-esclusi">
+          <p>Dalla presente offerta sono esclusi e quindi sono da considerarsi a Vostro carico:</p>
+          <ul>
+            <li>Aliquota I.V.A. a norma di Legge</li>
+            <li>Fornitura acqua ed energia elettrica per tutta la durata dei lavori</li>
+          </ul>
+        </section>
+        <p class="stampa-chiusura">Ringraziandovi per averci richiesta un’offerta, restiamo a Vostra disposizione per qualsiasi chiarimento in merito.</p>
+        <div class="stampa-firme">
+          <p>Data</p>
+          <p>Firma per accettazione</p>
+        </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+        <footer class="stampa-piede">
+          <div>
+            <p id="stampa-piede-ditta"></p>
+            <p id="stampa-piede-fiscale"></p>
+          </div>
+        </footer>
+      </section>
+    </article>
+  </main>
+  <dialog id="modale-stampa" class="no-stampa">
+    <form id="modulo-stampa" class="modulo">
+      <h2>Anteprima</h2>
+      <p>Spunta quello che vuoi far vedere sul foglio.</p>
+      <label class="casella-stampa">
+        <input id="stampa-con-prezzi" type="checkbox">
+        Prezzo parziale e importo per ciascun prodotto
+      </label>
+      <label class="casella-stampa" id="blocco-stampa-capitoli" hidden>
+        <input id="stampa-con-capitoli" type="checkbox">
+        Totale di ciascun capitolo
+      </label>
+      <div class="azioni">
+        <button id="annulla-stampa" class="secondario" type="button">Annulla</button>
+        <button type="submit">Continua</button>
+      </div>
+    </form>
+  </dialog>
+  <script type="module" src="js/anteprima-offerta.js?v=12"></script>
+</body>
+</html>

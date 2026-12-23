@@ -2,8 +2,8 @@
 import {
   applicaDatiAzienda, avviso, caricaDatiAzienda, controlla, DITTA, invioNonChiude,
   spiegaErrore, supabase, tabellaDatiAziendaMancante, vuoto
-} from "./comune.js?v=12"
-import { creaPannelloGoogle, riempiSchedaGoogle } from "./impostazioni-google.js?v=1"
+} from "./comune.js?v=21"
+import { creaPannelloGoogle, riempiSchedaGoogle } from "./impostazioni-google.js?v=6"
 
 const SCHEDE = [
   { id: "azienda", titolo: "Dati azienda" },

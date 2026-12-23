@@ -36,7 +36,7 @@
       <div class="azioni-testata">
         <button id="nuovo" class="nuovo" type="button">Nuovo</button>
         <label>Cerca
-          <input id="cerca" type="search" placeholder="Lavoro, cantiere o unità">
+          <input id="cerca" type="search" placeholder="Cliente, lavoro, cantiere o unità">
         </label>
       </div>
     </div>
@@ -47,6 +47,7 @@
           <thead>
             <tr>
               <th>Data</th>
+              <th>Cliente</th>
               <th>Lavoro</th>
               <th>Cantiere</th>
               <th>Unità</th>
@@ -126,6 +127,14 @@
         </label>
         <label>Partita IVA
           <input name="partita_iva" maxlength="20" autocomplete="off">
+        </label>
+      </div>
+      <div class="gruppo-stretto">
+        <label>Nato a
+          <input name="nato_a" maxlength="80" autocomplete="off">
+        </label>
+        <label>Nato il
+          <input name="nato_il" type="date">
         </label>
       </div>
       <label>Telefono
@@ -220,6 +229,6 @@
       </div>
     </form>
   </dialog>
-  <script type="module" src="js/lavori.js?v=8"></script>
+  <script type="module" src="js/lavori.js?v=18"></script>
 </body>
 </html>

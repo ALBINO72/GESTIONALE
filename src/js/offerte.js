@@ -1,11 +1,11 @@
 // Elenco di tutti i preventivi, bozze comprese, dalla più recente.
 // Nuovo apre il modale: cliente, cantiere, unità e lavoro, poi la computazione.
 import {
-  agganciaFiltro, avviso, cellaFiltro, cercaCon, conRitorno, contesto, controlla, dataIt, entra, euro, indirizzo, invioNonChiude, numeroOfferta, offertaAccettata, oggi, parametro, riempiSelect, sceltaCon,
+  agganciaFiltro, avviso, cellaFiltro, cercaCon, conRitorno, contesto, controlla, dataIt, entra, euro, invioNonChiude, numeroOfferta, offertaAccettata, oggi, parametro, riempiSelect, sceltaCon,
   pillola, rigaVuota, spiegaErrore, STATI_OFFERTA, statoPreventivo, supabase, uno, vuoto
-} from "./comune.js?v=12"
+} from "./comune.js?v=22"
 import { nuovaComputazione } from "./flusso.js"
-import { totali } from "./totali.js"
+import { arrotonda, totali } from "./totali.js"
 
 const ICONA = {
   apri: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/></svg>`,
@@ -226,6 +226,7 @@ if (sessione) {
       const insieme = [nome, dataIt(offerta.data), pezzi.cantiere, pezzi.cliente, pezzi.lavoro, euro(totaleOfferta(offerta))].join(" ").toLowerCase()
       return insieme.includes(testoCerca)
     })
+    disegnaPiede(righe)
     if (!righe.length) {
       const testo = testoCerca
         ? "Nessun preventivo corrisponde alla ricerca."
@@ -271,6 +272,11 @@ if (sessione) {
       )
       corpo.append(tr)
     }
+  }
+
+  function disegnaPiede(righe) {
+    const somma = arrotonda(righe.reduce((totale, offerta) => totale + totaleOfferta(offerta), 0))
+    document.querySelector("#piede-importo").textContent = euro(somma)
   }
 
   function azioneIcona(etichetta, svg, href) {
@@ -435,6 +441,8 @@ if (sessione) {
       tipo: formCliente.tipo.value,
       codice_fiscale: vuoto(formCliente.codice_fiscale.value),
       partita_iva: vuoto(formCliente.partita_iva.value),
+      nato_a: vuoto(formCliente.nato_a.value),
+      nato_il: vuoto(formCliente.nato_il.value),
       telefono: vuoto(formCliente.telefono.value),
       email: vuoto(formCliente.email.value),
       indirizzo: vuoto(formCliente.indirizzo.value),
@@ -536,7 +544,7 @@ if (sessione) {
     salvaBottone.disabled = true
     try {
       const id = await nuovaComputazione(form.lavoro_id.value)
-      location.href = indirizzo("computazione.html", { id })
+      location.href = conRitorno("computazione.html", { id })
     } catch (errore) {
       const testo = spiegaErrore(errore)
       avvisoModale(testo)

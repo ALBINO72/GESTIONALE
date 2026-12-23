@@ -10,7 +10,8 @@
   <link rel="apple-touch-icon" href="LOGO.png?v=2">
   <link rel="stylesheet" href="css/base.css?v=9">
   <link rel="stylesheet" href="css/stampa.css">
-  <link rel="stylesheet" href="css/offerta.css?v=28">
+  <link rel="stylesheet" href="css/offerta.css?v=31">
+  <link rel="stylesheet" href="css/stampa-offerta.css?v=3">
 </head>
 <body data-pagina="offerte">
   <header class="barra">
@@ -168,12 +169,20 @@
     </article>
   </main>
   <dialog id="modale-stampa" class="no-stampa">
-    <form method="dialog" class="modulo">
+    <form id="modulo-stampa" class="modulo">
       <h2>Stampa PDF</h2>
-      <p>Vuoi inserire anche prezzo parziale e importo per ciascun prodotto?</p>
+      <p>Spunta quello che vuoi far vedere sul foglio.</p>
+      <label class="casella-stampa">
+        <input id="stampa-con-prezzi" type="checkbox">
+        Prezzo parziale e importo per ciascun prodotto
+      </label>
+      <label class="casella-stampa" id="blocco-stampa-capitoli" hidden>
+        <input id="stampa-con-capitoli" type="checkbox">
+        Totale di ciascun capitolo
+      </label>
       <div class="azioni">
-        <button value="no" class="secondario">No</button>
-        <button value="si">Sì</button>
+        <button id="annulla-stampa" class="secondario" type="button">Annulla</button>
+        <button type="submit">Continua</button>
       </div>
     </form>
   </dialog>
@@ -230,6 +239,14 @@
         </label>
         <label>Partita IVA
           <input name="partita_iva" maxlength="20" autocomplete="off">
+        </label>
+      </div>
+      <div class="gruppo-stretto">
+        <label>Nato a
+          <input name="nato_a" maxlength="80" autocomplete="off">
+        </label>
+        <label>Nato il
+          <input name="nato_il" type="date">
         </label>
       </div>
       <label>Telefono
@@ -389,6 +406,6 @@
       </form>
     </div>
   </dialog>
-  <script type="module" src="js/offerta.js?v=26"></script>
+  <script type="module" src="js/offerta.js?v=39"></script>
 </body>
 </html>

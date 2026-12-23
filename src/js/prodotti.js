@@ -1,10 +1,11 @@
 // Catalogo prodotti a tutto schermo. Il prezzo salvato qui è il listino.
 import {
-  avviso, cellaFiltro, cercaCon, chiedi, collegaCategoria, contesto, controlla, entra, euro, importoScontato, invioNonChiude, leggiAnno, leggiPercentuale, parametro, prezzoApplicato,
+  avviso, cellaFiltro, cercaCon, chiedi, collegaCategoria, contesto, controlla, dataIt, entra, euro, importoScontato, invioNonChiude, leggiAnno, leggiPercentuale, parametro, prezzoApplicato, quantita,
   riempiCategorie, riempiSelect, rigaVuota, spiegaErrore, supabase, uno, vuoto
-} from "./comune.js?v=12"
+} from "./comune.js?v=21"
 
 const ICONA = {
+  offerte: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h8l5 5v13H7z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M15 3v5h5M9 13h8M9 17h6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`,
   modifica: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16.5V20h3.5L19 8.5 15.5 5 4 16.5zM16 4.5l3.5 3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>`,
   elimina: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V5h6v2M7 7l1 13h8l1-13M10 11v6M14 11v6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`
 }
@@ -13,7 +14,9 @@ const sessione = await entra()
 if (sessione) {
   const form = document.querySelector("#modulo")
   const modale = document.querySelector("#modale")
+  const modaleOfferte = document.querySelector("#modale-offerte")
   const corpo = document.querySelector("#righe")
+  const corpoOfferte = document.querySelector("#offerte-righe")
   const campoId = document.querySelector("#id")
   const titoloForm = document.querySelector("#titolo-form")
   const titoloPagina = document.querySelector("h1")
@@ -27,8 +30,12 @@ if (sessione) {
   const categoria = collegaCategoria(document.querySelector("#categoria-scelta"))
 
   document.querySelector("#chiudi").addEventListener("click", () => modale.close())
+  document.querySelector("#chiudi-offerte").addEventListener("click", () => modaleOfferte.close())
   modale.addEventListener("click", (evento) => {
     if (evento.target === modale) modale.close()
+  })
+  modaleOfferte.addEventListener("click", (evento) => {
+    if (evento.target === modaleOfferte) modaleOfferte.close()
   })
   modale.addEventListener("close", () => {
     pulisci()
@@ -109,7 +116,7 @@ if (sessione) {
 
   function disegna(righe) {
     if (!righe.length) {
-      rigaVuota(corpo, 14, elenco.length
+      rigaVuota(corpo, 13, elenco.length
         ? "Nessun prodotto corrisponde alla ricerca."
         : "Nessun prodotto ancora. Si aggiungono dal Magazzino.")
       return
@@ -139,6 +146,7 @@ if (sessione) {
       const azioni = document.createElement("td")
       azioni.className = "azioni-riga"
       azioni.append(
+        azioneIcona("Offerte", ICONA.offerte, () => apriOfferte(prodotto)),
         azioneIcona("Modifica", ICONA.modifica, () => compila(prodotto)),
         azioneIcona("Elimina", ICONA.elimina, () => elimina(prodotto), "", "pericolo")
       )
@@ -147,7 +155,6 @@ if (sessione) {
         descrizione,
         cellaFiltro(prodotto.marca, filtraTesto, attivo(prodotto.marca)),
         cellaFiltro(prodotto.categoria, filtraTesto, attivo(prodotto.categoria)),
-        cellaFiltro(prodotto.serie, filtraTesto, attivo(prodotto.serie)),
         cellaFiltro(prodotto.anno, filtraTesto, attivo(prodotto.anno)),
         cellaFiltro(fornitore, filtraTesto, attivo(fornitore)),
         cellaFiltro(prezzo, filtraTesto, attivo(prezzo)),
@@ -160,6 +167,85 @@ if (sessione) {
       )
       corpo.append(tr)
     }
+  }
+
+  async function apriOfferte(prodotto) {
+    document.querySelector("#offerte-titolo").textContent = prodotto.descrizione || "Offerte del prodotto"
+    avvisoOfferte("")
+    rigaVuota(corpoOfferte, 10, "Caricamento offerte...")
+    modaleOfferte.showModal()
+    try {
+      const offerte = await leggiOfferte(prodotto)
+      disegnaOfferte(offerte, prodotto)
+    } catch (errore) {
+      rigaVuota(corpoOfferte, 10, "Non riesco a leggere le offerte.")
+      avvisoOfferte(spiegaTabellaOfferte(errore))
+    }
+  }
+
+  async function leggiOfferte(prodotto) {
+    const completa = await supabase.from("offerte_prodotto").select(`
+      id, data_offerta, prezzo, sconto, sconto_1, sconto_2, stato, quantita,
+      fornitori (nome),
+      computazioni (titolo, lavori (titolo))
+    `).eq("prodotto_id", prodotto.id)
+      .order("data_offerta", { ascending: false })
+      .order("creato_il", { ascending: false })
+    if (!completa.error) return completa.data || []
+    const testo = String(completa.error.message || "")
+    if (!/computazione|quantita|lavori|schema cache|could not find/i.test(testo)) throw completa.error
+    const semplice = await supabase.from("offerte_prodotto").select(`
+      id, data_offerta, prezzo, sconto, sconto_1, sconto_2, stato,
+      fornitori (nome)
+    `).eq("prodotto_id", prodotto.id)
+      .order("data_offerta", { ascending: false })
+      .order("creato_il", { ascending: false })
+    return controlla(semplice) || []
+  }
+
+  function disegnaOfferte(offerte, prodotto) {
+    if (!offerte.length) {
+      rigaVuota(corpoOfferte, 10, "Nessuna offerta ricevuta per questo prodotto.")
+      return
+    }
+    corpoOfferte.replaceChildren()
+    const unita = prodotto.unita_misura || "pz"
+    for (const offerta of offerte) {
+      const tr = document.createElement("tr")
+      const fornitore = uno(offerta.fornitori)?.nome || uno(prodotto.fornitori)?.nome || ""
+      const importo = euro(importoScontato(offerta.prezzo, offerta.sconto, offerta.sconto_1, offerta.sconto_2))
+      const pezzi = offerta.quantita == null ? "" : `${quantita(offerta.quantita)} ${unita}`.trim()
+      const stato = document.createElement("td")
+      const pill = document.createElement("span")
+      pill.className = `pill ${offerta.stato === "da_acquistare" ? "da_fare" : "ultimato"}`
+      pill.textContent = offerta.stato === "da_acquistare" ? "Da acquistare" : "Già acquistata"
+      stato.append(pill)
+      tr.append(
+        cella(dataIt(offerta.data_offerta)),
+        cella(fornitore),
+        cella(euro(offerta.prezzo)),
+        cella(percento(offerta.sconto)),
+        cella(percento(offerta.sconto_1)),
+        cella(percento(offerta.sconto_2)),
+        cella(importo),
+        cella(pezzi),
+        stato,
+        cella(testoComputazione(offerta))
+      )
+      corpoOfferte.append(tr)
+    }
+  }
+
+  function avvisoOfferte(testo) {
+    const elemento = document.querySelector("#avviso-offerte")
+    if (!testo) {
+      elemento.hidden = true
+      elemento.textContent = ""
+      return
+    }
+    elemento.hidden = false
+    elemento.className = "avviso errore"
+    elemento.textContent = testo
   }
 
   function compila(prodotto) {
@@ -308,6 +394,27 @@ if (sessione) {
   }
 }
 
+function cella(testo) {
+  const td = document.createElement("td")
+  td.textContent = testo ?? ""
+  return td
+}
+
+function testoComputazione(offerta) {
+  const computazione = uno(offerta.computazioni)
+  if (!computazione) return ""
+  const lavoro = uno(computazione.lavori)?.titolo
+  return [computazione.titolo, lavoro].filter(Boolean).join(" · ")
+}
+
+function spiegaTabellaOfferte(errore) {
+  const testo = String(errore?.message || "")
+  if (/schema cache|could not find the table|does not exist/i.test(testo)) {
+    return "Le offerte non sono ancora pronte. In Supabase esegui una volta il file offerte_prodotto.sql."
+  }
+  return spiegaErrore(errore)
+}
+
 function importoDi(prodotto) {
   return importoScontato(prodotto.prezzo, prodotto.sconto, prodotto.sconto_1, prodotto.sconto_2)
 }
@@ -317,7 +424,7 @@ function applicatoDi(prodotto) {
 }
 
 function percento(valore) {
-  return `${new Intl.NumberFormat("it-IT", { maximumFractionDigits: 2 }).format(Number(valore) || 0)}%`
+  return `${new Intl.NumberFormat("it-IT", { maximumFractionDigits: 2, useGrouping: true }).format(Number(valore) || 0)}%`
 }
 
 function leggiSconti(form) {

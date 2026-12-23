@@ -3,11 +3,12 @@
 import {
   agganciaFiltro, avviso, cellaFiltro, cercaCon, conRitorno, contesto, controlla, dataIt, entra, indirizzo, invioNonChiude, oggi, parametro,
   pillola, riempiSelect, rigaVuota, spiegaErrore, STATI_LAVORO, supabase, uno, vuoto
-} from "./comune.js?v=12"
+} from "./comune.js?v=22"
 
 const ICONA = {
   modifica: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16.5V20h3.5L19 8.5 15.5 5 4 16.5zM16 4.5l3.5 3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>`,
-  preventivi: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l5 5v13a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM14 3v6h6M8 13h8M8 17h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>`
+  preventivi: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l5 5v13a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM14 3v6h6M8 13h8M8 17h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>`,
+  iva: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l5 5v13a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM14 3v6h6" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><path d="M8.5 16.5 15.5 9.5M9.2 10.2h.1M14.7 15.8h.1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`
 }
 
 const sessione = await entra()
@@ -161,7 +162,7 @@ if (sessione) {
       if (filtroStato && lavoro.stato !== filtroStato) return false
       if (filtroUnita && lavoro.unita_id !== filtroUnita) return false
       if (!ago) return true
-      return `${lavoro.titolo} ${cantiere?.nome || ""} ${voce?.nome || ""} ${dataIt(lavoro.data_richiesta)}`.toLowerCase().includes(ago)
+      return `${nomeCliente(cantiere?.cliente_id)} ${lavoro.titolo} ${cantiere?.nome || ""} ${voce?.nome || ""} ${dataIt(lavoro.data_richiesta)}`.toLowerCase().includes(ago)
     })
   }
 
@@ -170,7 +171,7 @@ if (sessione) {
       const vuotoElenco = filtroUnita || filtroStato
         ? "Nessun lavoro con questo filtro."
         : "Nessun lavoro ancora. Premi Nuovo per aggiungerne uno."
-      rigaVuota(corpo, 6, elenco.length ? "Nessun lavoro corrisponde alla ricerca." : vuotoElenco)
+      rigaVuota(corpo, 7, elenco.length ? "Nessun lavoro corrisponde alla ricerca." : vuotoElenco)
       return
     }
     corpo.replaceChildren()
@@ -184,6 +185,7 @@ if (sessione) {
         return valore !== "" && cerca.value.trim() === valore
       }
       const data = dataIt(lavoro.data_richiesta)
+      const cliente = nomeCliente(cantiere?.cliente_id)
       const stato = document.createElement("td")
       stato.append(pillola(lavoro.stato, STATI_LAVORO))
       agganciaFiltro(stato, () => applicaStato(lavoro.stato), filtroStato === lavoro.stato)
@@ -191,10 +193,12 @@ if (sessione) {
       azioni.className = "azioni-riga"
       azioni.append(
         azioneIcona("Modifica", ICONA.modifica, () => compila(lavoro)),
-        azioneIcona("Preventivi", ICONA.preventivi, null, conRitorno("computazioni.html", { lavoro: lavoro.id }), "")
+        azioneIcona("Preventivi", ICONA.preventivi, null, conRitorno("computazioni.html", { lavoro: lavoro.id }), ""),
+        azioneIcona("IVA 10%", ICONA.iva, null, conRitorno("iva-10.html", { id: lavoro.id }), "")
       )
       tr.append(
         cellaFiltro(data, filtraTesto, attivo(data)),
+        cellaFiltro(cliente, filtraTesto, attivo(cliente)),
         cellaFiltro(lavoro.titolo, filtraTesto, attivo(lavoro.titolo)),
         cellaFiltro(cantiere?.nome, filtraTesto, attivo(cantiere?.nome)),
         cellaFiltro(voce?.nome, filtraTesto, attivo(voce?.nome)),
@@ -313,6 +317,8 @@ if (sessione) {
       tipo: formCliente.tipo.value,
       codice_fiscale: vuoto(formCliente.codice_fiscale.value),
       partita_iva: vuoto(formCliente.partita_iva.value),
+      nato_a: vuoto(formCliente.nato_a.value),
+      nato_il: vuoto(formCliente.nato_il.value),
       telefono: vuoto(formCliente.telefono.value),
       email: vuoto(formCliente.email.value),
       indirizzo: vuoto(formCliente.indirizzo.value),

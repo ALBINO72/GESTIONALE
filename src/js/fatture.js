@@ -2,7 +2,7 @@
 import {
   agganciaFiltro, avviso, cellaFiltro, cercaCon, controlla, dataIt, DITTA, entra, euro, importoScontato, indirizzo, invioNonChiude, numeroFattura,
   oggi, parametro, pillola, prezzoApplicato, riempiSelect, rigaVuota, spiegaErrore, STATI_FATTURA, supabase, uno, vuoto
-} from "./comune.js?v=12"
+} from "./comune.js?v=22"
 import { arrotonda, totaliDopoStorno } from "./totali.js?v=2"
 
 const ICONA = {
@@ -73,12 +73,14 @@ if (sessione) {
         pezzi.lavoro,
         STATI_FATTURA[fattura.stato] || "",
         euro(totaliDopoStorno(fattura.fattura_righe || [], fattura.iva_percentuale, fattura.storni || []).totale),
-        euro(arrotonda((fattura.pagamenti || []).reduce((somma, pagamento) => somma + Number(pagamento.importo), 0)))
+        euro(pagatoFattura(fattura)),
+        euro(daPagareFattura(fattura))
       ].join(" ").toLowerCase()
       return insieme.includes(testoCerca)
     })
+    disegnaPiede(righe)
     if (!righe.length) {
-      rigaVuota(corpo, 8, testoCerca
+      rigaVuota(corpo, 9, testoCerca
         ? "Nessuna fattura corrisponde alla ricerca."
         : "Nessuna fattura in questo elenco.")
       return
@@ -87,7 +89,8 @@ if (sessione) {
     for (const fattura of righe) {
       const pezzi = pezziFattura(fattura)
       const conto = totaliDopoStorno(fattura.fattura_righe || [], fattura.iva_percentuale, fattura.storni || [])
-      const pagato = arrotonda((fattura.pagamenti || []).reduce((somma, pagamento) => somma + Number(pagamento.importo), 0))
+      const pagato = pagatoFattura(fattura)
+      const daPagare = daPagareFattura(fattura)
       const tr = document.createElement("tr")
       const filtraTesto = cercaCon(cerca)
       const attivo = (testo) => {
@@ -98,6 +101,7 @@ if (sessione) {
       const data = dataIt(fattura.data)
       const totale = euro(conto.totale)
       const pagatoTesto = euro(pagato)
+      const daPagareTesto = euro(daPagare)
       const etichettaStato = STATI_FATTURA[fattura.stato] || fattura.stato
       const stato = document.createElement("td")
       stato.append(pillola(fattura.stato, STATI_FATTURA))
@@ -112,11 +116,36 @@ if (sessione) {
         cellaFiltro(pezzi.lavoro, filtraTesto, attivo(pezzi.lavoro)),
         cellaFiltro(totale, filtraTesto, attivo(totale)),
         cellaFiltro(pagatoTesto, filtraTesto, attivo(pagatoTesto)),
+        cellaFiltro(daPagareTesto, filtraTesto, attivo(daPagareTesto)),
         stato,
         azioni
       )
       corpo.append(tr)
     }
+  }
+
+  function pagatoFattura(fattura) {
+    return arrotonda((fattura.pagamenti || []).reduce((somma, pagamento) => somma + Number(pagamento.importo), 0))
+  }
+
+  function daPagareFattura(fattura) {
+    if (fattura.stato === "annullata") return 0
+    const totale = totaliDopoStorno(fattura.fattura_righe || [], fattura.iva_percentuale, fattura.storni || []).totale
+    return Math.max(arrotonda(totale - pagatoFattura(fattura)), 0)
+  }
+
+  function disegnaPiede(righe) {
+    let totale = 0
+    let pagato = 0
+    let daPagare = 0
+    for (const fattura of righe) {
+      totale += totaliDopoStorno(fattura.fattura_righe || [], fattura.iva_percentuale, fattura.storni || []).totale
+      pagato += pagatoFattura(fattura)
+      daPagare += daPagareFattura(fattura)
+    }
+    document.querySelector("#piede-importo").textContent = euro(arrotonda(totale))
+    document.querySelector("#piede-pagato").textContent = euro(arrotonda(pagato))
+    document.querySelector("#piede-da-pagare").textContent = euro(arrotonda(daPagare))
   }
 
   async function leggiFatture() {
@@ -412,6 +441,8 @@ if (sessione) {
         tipo: formCliente.tipo.value,
         codice_fiscale: vuoto(formCliente.codice_fiscale.value),
         partita_iva: vuoto(formCliente.partita_iva.value),
+        nato_a: vuoto(formCliente.nato_a.value),
+        nato_il: vuoto(formCliente.nato_il.value),
         telefono: vuoto(formCliente.telefono.value),
         email: vuoto(formCliente.email.value),
         indirizzo: vuoto(formCliente.indirizzo.value),

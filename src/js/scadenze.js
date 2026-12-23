@@ -1,5 +1,6 @@
 // Pagamento di un acquisto: rata unica o più rate, con avviso in agenda.
-import { controlla, dataIt, euro, oggi, supabase } from "./comune.js?v=12"
+import { avviso, controlla, dataIt, euro, oggi, supabase } from "./comune.js?v=21"
+import { googleProntoAutomatico, mettiSuGoogleAutomatico, togliDaGoogle } from "./google-agenda.js?v=6"
 
 const GIORNI_DEFAULT = 10
 const GIORNI_PRIMA_RATA = 30
@@ -183,7 +184,9 @@ export async function salvaScadenze({ movimentoId, fornitore, prodotto, piano, f
   const autore = String(utente.user_metadata?.nome || utente.email?.split("@")[0] || "Utente").trim()
   const quante = piano.rate.length
   const appuntiCreati = []
+  const eventiGoogle = []
   const oggiIso = oggi()
+  let avvisoGoogle = ""
   try {
     for (let indice = 0; indice < quante; indice += 1) {
       const rata = piano.rate[indice]
@@ -208,9 +211,12 @@ export async function salvaScadenze({ movimentoId, fornitore, prodotto, piano, f
           ordine: numero,
           visibilita: "tutti",
           autore
-        }).select("id").single())
+        }).select("id, data, testo, ripeti").single())
         appuntoId = appunto.id
         appuntiCreati.push(appuntoId)
+        const esitoGoogle = await mettiAvvisoSuGoogle(appunto, scadenza)
+        if (esitoGoogle.evento) eventiGoogle.push(esitoGoogle.evento)
+        if (esitoGoogle.errore) avvisoGoogle = esitoGoogle.errore
       }
       const rigaScadenza = {
         numero,
@@ -224,11 +230,60 @@ export async function salvaScadenze({ movimentoId, fornitore, prodotto, piano, f
       if (fatturaId) rigaScadenza.fattura_passiva_id = fatturaId
       controlla(await supabase.from("scadenze").insert(rigaScadenza))
     }
+    if (avvisoGoogle) {
+      avviso(`L'avviso è in agenda, ma Google Calendar non si è aggiornato. ${avvisoGoogle}`, "info")
+    }
   } catch (errore) {
     if (movimentoId) await supabase.from("scadenze").delete().eq("movimento_id", movimentoId)
     else if (fatturaId) await supabase.from("scadenze").delete().eq("fattura_passiva_id", fatturaId)
     if (appuntiCreati.length) await supabase.from("appunti").delete().in("id", appuntiCreati)
+    await togliEventiGoogle(eventiGoogle)
     throw new Error(messaggioScadenze(errore))
+  }
+}
+
+async function mettiAvvisoSuGoogle(appunto, scadenza) {
+  if (!googleProntoAutomatico()) return {}
+  try {
+    const evento = await mettiSuGoogleAutomatico({
+      ...appunto,
+      fino_a: scadenza
+    })
+    if (!evento) return {}
+    const { error } = await supabase.from("appunti").update({ google_event_id: evento }).eq("id", appunto.id)
+    if (error) return { evento, errore: "Per ricordare il collegamento, esegui supabase/appunti-google.sql." }
+    return { evento }
+  } catch (errore) {
+    return { errore: errore?.message || "Google non ha risposto." }
+  }
+}
+
+async function togliEventiGoogle(ids) {
+  if (!googleProntoAutomatico()) return
+  for (const id of ids.filter(Boolean)) {
+    try {
+      await togliDaGoogle(id)
+    } catch {
+      // L'acquisto o la fattura restano comunque da sistemare.
+    }
+  }
+}
+
+export async function sincronizzaAvvisoPagato(appuntoId, pagata, scadenza) {
+  if (!appuntoId || !googleProntoAutomatico()) return
+  const { data: appunto, error } = await supabase.from("appunti").select("id, data, testo, ripeti, google_event_id").eq("id", appuntoId).maybeSingle()
+  if (error || !appunto) return
+  try {
+    if (pagata) {
+      if (appunto.google_event_id) {
+        await togliDaGoogle(appunto.google_event_id)
+        await supabase.from("appunti").update({ google_event_id: null }).eq("id", appuntoId)
+      }
+      return
+    }
+    if (!appunto.google_event_id) await mettiAvvisoSuGoogle(appunto, scadenza)
+  } catch {
+    // Il pagamento resta salvato anche se Google non risponde.
   }
 }
 
@@ -350,6 +405,15 @@ export async function registraFatturaPassivaLibera({ descrizione, fattura, piano
   }
 }
 
+async function togliAvvisiGoogleDeiMovimenti(ids) {
+  if (!ids?.length || !googleProntoAutomatico()) return
+  const scadenze = await supabase.from("scadenze").select("appunto_id").in("movimento_id", ids)
+  const appuntoIds = [...new Set((scadenze.data || []).map((voce) => voce.appunto_id).filter(Boolean))]
+  if (!appuntoIds.length) return
+  const appunti = await supabase.from("appunti").select("google_event_id").in("id", appuntoIds)
+  await togliEventiGoogle((appunti.data || []).map((voce) => voce.google_event_id))
+}
+
 async function creaFatturaPassiva(fattura, importo, descrizione = "") {
   const riga = {
     numero: fattura.numero,
@@ -384,6 +448,7 @@ export async function annullaMovimentiAcquisto(movimentoId) {
   if (!collegate.error) {
     fatture = [...new Set((collegate.data || []).map((voce) => voce.fattura_passiva_id).filter(Boolean))]
   }
+  await togliAvvisiGoogleDeiMovimenti(ids)
   const ripristino = await supabase.from("offerte_prodotto").update({
     stato: "da_acquistare",
     movimento_id: null,

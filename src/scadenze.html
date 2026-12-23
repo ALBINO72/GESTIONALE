@@ -9,7 +9,7 @@
   <link rel="icon" href="LOGO.png?v=2">
   <link rel="apple-touch-icon" href="LOGO.png?v=2">
   <link rel="stylesheet" href="css/base.css?v=5">
-  <link rel="stylesheet" href="css/scadenze.css?v=6">
+  <link rel="stylesheet" href="css/scadenze.css?v=7">
 </head>
 <body data-pagina="scadenze">
   <header class="barra">
@@ -48,13 +48,12 @@
         <table>
           <thead>
             <tr>
-              <th>Scadenza</th>
+              <th>Data</th>
               <th>Fornitore</th>
               <th>Prodotto</th>
-              <th>N. fattura</th>
-              <th>Data fattura</th>
-              <th>Emettitore</th>
-              <th>Rata / quantità</th>
+              <th>Lavoro</th>
+              <th>Cliente</th>
+              <th>Quantità</th>
               <th>Importo</th>
               <th>Avviso</th>
               <th>Stato</th>
@@ -66,6 +65,10 @@
       </div>
     </section>
   </main>
+  <footer id="piede" class="piede-videata">
+    <span>Totale</span>
+    <strong id="piede-importo">0,00 €</strong>
+  </footer>
   <dialog id="modale-pagamento">
     <form id="modulo-pagamento" class="modulo">
       <h2>Pagamento</h2>
@@ -124,6 +127,6 @@
       </div>
     </form>
   </dialog>
-  <script type="module" src="js/scadenze-pagina.js?v=23"></script>
+  <script type="module" src="js/scadenze-pagina.js?v=35"></script>
 </body>
 </html>

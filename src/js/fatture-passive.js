@@ -1,7 +1,8 @@
 import {
   avviso, cella, controlla, dataIt, entra, euro, importoScontato, oggi, quantita, rigaVuota, spiegaErrore, supabase, uno
-} from "./comune.js?v=12"
-import { preparaPagamento, registraFatturaPassivaLibera } from "./scadenze.js?v=10"
+} from "./comune.js?v=21"
+import { arrotonda } from "./totali.js?v=2"
+import { preparaPagamento, registraFatturaPassivaLibera, sincronizzaAvvisoPagato } from "./scadenze.js?v=13"
 
 const cerca = document.querySelector("#cerca")
 const corpo = document.querySelector("#righe")
@@ -197,9 +198,28 @@ function disegna() {
   }
 }
 
+function pagatoFattura(fattura) {
+  return arrotonda((fattura.rate || []).reduce((somma, rata) => {
+    return somma + (rata.pagata ? Number(rata.importo || 0) : 0)
+  }, 0))
+}
+
+function daPagareFattura(fattura) {
+  return Math.max(arrotonda(Number(fattura.importo || 0) - pagatoFattura(fattura)), 0)
+}
+
 function disegnaPiede(visibili) {
-  const somma = visibili.reduce((totale, fattura) => totale + Number(fattura.importo || 0), 0)
-  document.querySelector("#piede-importo").textContent = euro(somma)
+  let totale = 0
+  let pagato = 0
+  let daPagare = 0
+  for (const fattura of visibili) {
+    totale += Number(fattura.importo || 0)
+    pagato += pagatoFattura(fattura)
+    daPagare += daPagareFattura(fattura)
+  }
+  document.querySelector("#piede-importo").textContent = euro(arrotonda(totale))
+  document.querySelector("#piede-pagato").textContent = euro(arrotonda(pagato))
+  document.querySelector("#piede-da-pagare").textContent = euro(arrotonda(daPagare))
 }
 
 function preparaIntestazione(quanteRate) {
@@ -342,6 +362,7 @@ async function confermaPagamento(evento) {
     if (rataAperta.rata.appunto_id) {
       const { error } = await supabase.from("appunti").update({ fatto: pagata }).eq("id", rataAperta.rata.appunto_id)
       if (error) testo = "L'elenco è aggiornato, ma l'avviso in agenda non è cambiato."
+      else await sincronizzaAvvisoPagato(rataAperta.rata.appunto_id, pagata, rataAperta.rata.data_scadenza)
     }
     document.querySelector("#modale-rata").close()
     await carica()

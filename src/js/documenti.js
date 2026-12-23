@@ -1,5 +1,5 @@
 // Disegna il foglio di offerta e di fattura, quello che si stampa.
-import { DITTA, euro, indirizzoDitta, quantita } from "./comune.js?v=12"
+import { DITTA, euro, indirizzoDitta, quantita } from "./comune.js?v=21"
 import { totali, importoRiga } from "./totali.js"
 
 export function scriviDitta(elemento) {
@@ -70,14 +70,63 @@ function appendiRighe(elemento, elenco) {
   }
 }
 
+export function nomeCapitolo(riga) {
+  return String(riga?.capitolo || "").trim()
+}
+
+export function haCapitoli(righe) {
+  return (righe || []).some((riga) => !riga.extra && nomeCapitolo(riga))
+}
+
+// Raggruppa per capitolo, nell'ordine in cui i capitoli compaiono.
+// Le righe senza capitolo vanno in fondo, poi le opere extra.
+export function gruppiCapitolo(righe) {
+  const elenco = righe || []
+  const extra = elenco.filter((riga) => riga.extra)
+  const previste = elenco.filter((riga) => !riga.extra)
+  if (!haCapitoli(previste)) {
+    const gruppi = [{ capitolo: "", righe: previste }]
+    if (extra.length) gruppi.push({ capitolo: "Opere extra", righe: extra, extra: true })
+    return gruppi
+  }
+  const gruppi = []
+  const mappa = new Map()
+  const senza = []
+  for (const riga of previste) {
+    const nome = nomeCapitolo(riga)
+    if (!nome) {
+      senza.push(riga)
+      continue
+    }
+    const chiave = nome.toLocaleLowerCase("it")
+    if (!mappa.has(chiave)) {
+      const gruppo = { capitolo: nome, righe: [] }
+      mappa.set(chiave, gruppo)
+      gruppi.push(gruppo)
+    }
+    mappa.get(chiave).righe.push(riga)
+  }
+  if (senza.length) gruppi.push({ capitolo: "Senza capitolo", righe: senza, senza: true })
+  if (extra.length) gruppi.push({ capitolo: "Opere extra", righe: extra, extra: true })
+  return gruppi
+}
+
 export function disegnaRigheDocumento(corpo, righe, opzioni = {}) {
   corpo.replaceChildren()
   const conAzione = typeof opzioni.azioneRiga === "function"
   preparaColonnaAzione(corpo, conAzione)
   const previste = righe.filter((riga) => !riga.extra)
   const extra = righe.filter((riga) => riga.extra)
-  const divise = previste.length > 0 && extra.length > 0
   const colonne = conAzione ? 6 : 5
+  if (haCapitoli(previste)) {
+    for (const gruppo of gruppiCapitolo(righe)) {
+      if (!gruppo.righe.length) continue
+      corpo.append(rigaSeparazione(gruppo.capitolo, colonne))
+      for (const riga of gruppo.righe) corpo.append(rigaDocumento(riga, opzioni))
+    }
+    return
+  }
+  const divise = previste.length > 0 && extra.length > 0
   if (divise) corpo.append(rigaSeparazione("Opere previste nel preventivo", colonne))
   for (const riga of previste) corpo.append(rigaDocumento(riga, opzioni))
   if (divise) corpo.append(rigaSeparazione("Opere extra", colonne))

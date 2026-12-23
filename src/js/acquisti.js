@@ -3,9 +3,9 @@
 // Apri mostra i prodotti; da lì puoi correggere una riga digitata male.
 import {
   aggiornaAvvisoOrdini, avviso, bottone, cella, cellaFiltro, cercaCon, chiedi, contesto, controlla, dataIt, entra, euro, importoScontato, indirizzo, invioNonChiude, oggi, parametro,
-  pillola, quantita, rigaVuota, spiegaErrore, STATI_COMPUTAZIONE, supabase, uno, vuoto
-} from "./comune.js?v=12"
-import { preparaPagamento, registraAcquistiPagati } from "./scadenze.js?v=10"
+  pillola, preventivoRifiutato, quantita, rigaVuota, spiegaErrore, STATI_COMPUTAZIONE, supabase, uno, vuoto
+} from "./comune.js?v=21"
+import { preparaPagamento, registraAcquistiPagati } from "./scadenze.js?v=13"
 
 const sessione = await entra()
 if (sessione) {
@@ -99,11 +99,20 @@ if (sessione) {
   }
 
   async function caricaFabbisogno() {
-    const { data, error } = await supabase.from("offerte_prodotto").select(`
-      id, quantita, prezzo, sconto, sconto_1, sconto_2,
+    let risposta = await supabase.from("offerte_prodotto").select(`
+      id, quantita, prezzo, sconto, sconto_1, sconto_2, computazione_riga_id,
       prodotti (id, descrizione, unita_misura, fornitori (nome)),
-      computazioni (id, titolo, stato, lavori (titolo))
+      computazione_righe (quantita),
+      computazioni (id, titolo, stato, lavori (titolo), offerte (stato))
     `).eq("stato", "da_acquistare").order("creato_il", { ascending: true })
+    if (risposta.error && /computazione_righe|computazione_riga_id/i.test(risposta.error.message || "")) {
+      risposta = await supabase.from("offerte_prodotto").select(`
+        id, quantita, prezzo, sconto, sconto_1, sconto_2,
+        prodotti (id, descrizione, unita_misura, fornitori (nome)),
+        computazioni (id, titolo, stato, lavori (titolo), offerte (stato))
+      `).eq("stato", "da_acquistare").order("creato_il", { ascending: true })
+    }
+    const { data, error } = risposta
     if (error) {
       fabbisogni = []
       const testo = String(error.message || "")
@@ -116,11 +125,28 @@ if (sessione) {
       aggiornaBarraCumulativi()
       return
     }
-    fabbisogni = data || []
+    fabbisogni = (data || []).filter((voce) => !preventivoRifiutato(voce))
+    await allineaQuantitaDaAcquistare(fabbisogni)
     const presenti = new Set(fabbisogni.map((voce) => voce.id))
     scelti = new Set([...scelti].filter((id) => presenti.has(id)))
     disegnaFabbisogno()
     aggiornaBarraCumulativi()
+  }
+
+  function quantitaDaAcquistare(voce) {
+    const daComputazione = Number(uno(voce?.computazione_righe)?.quantita)
+    if (daComputazione > 0) return daComputazione
+    const daOfferta = Number(voce?.quantita)
+    return daOfferta > 0 ? daOfferta : 1
+  }
+
+  async function allineaQuantitaDaAcquistare(righe) {
+    for (const voce of righe) {
+      const giusta = quantitaDaAcquistare(voce)
+      if (!(giusta > 0) || Number(voce.quantita) === giusta) continue
+      const { error } = await supabase.from("offerte_prodotto").update({ quantita: giusta }).eq("id", voce.id)
+      if (!error) voce.quantita = giusta
+    }
   }
 
   function disegnaFabbisogno() {
@@ -178,7 +204,7 @@ if (sessione) {
       for (const voce of righe) {
         const prodotto = uno(voce.prodotti)
         const fornitore = uno(prodotto?.fornitori)
-        const pezzi = Number(voce.quantita) > 0 ? Number(voce.quantita) : 1
+        const pezzi = quantitaDaAcquistare(voce)
         const unitario = importoScontato(voce.prezzo, voce.sconto, voce.sconto_1, voce.sconto_2)
         const azioni = document.createElement("td")
         azioni.className = "azioni-riga"
@@ -215,7 +241,7 @@ if (sessione) {
   function voceAcquisto(voce) {
     const prodotto = uno(voce.prodotti)
     const fornitore = uno(prodotto?.fornitori)
-    const pezzi = Number(voce.quantita) > 0 ? Number(voce.quantita) : 1
+    const pezzi = quantitaDaAcquistare(voce)
     const unitario = importoScontato(voce.prezzo, voce.sconto, voce.sconto_1, voce.sconto_2)
     if (!prodotto?.id) return null
     return {

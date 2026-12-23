@@ -1,0 +1,269 @@
+/* Videata nascosta delle note: elenco, totale in basso e modali. */
+
+body[data-pagina="note"] {
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+body[data-pagina="note"] main {
+  width: min(1400px, calc(100% - 32px));
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  margin-bottom: 0;
+  gap: 12px;
+}
+
+.testata {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.testata h1 {
+  margin: 0;
+}
+
+.filtri {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  align-items: center;
+}
+
+.filtri label {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  width: auto;
+  white-space: nowrap;
+}
+
+.filtri input {
+  width: min(320px, 100%);
+}
+
+.filtri .nuovo {
+  white-space: nowrap;
+}
+
+.elenco {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 0;
+}
+
+.elenco .tabella-wrap {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+.elenco td.azioni-riga {
+  flex-wrap: nowrap;
+  gap: 6px;
+}
+
+.elenco .azioni-riga button {
+  width: 40px;
+  min-width: 40px;
+  height: 40px;
+  min-height: 40px;
+  padding: 0;
+  border-radius: 12px;
+  box-shadow: none;
+}
+
+.elenco .azioni-riga svg {
+  width: 18px;
+  height: 18px;
+  display: block;
+}
+
+.con-tooltip {
+  position: relative;
+}
+
+.con-tooltip::after {
+  content: attr(data-tooltip);
+  position: absolute;
+  left: 50%;
+  top: calc(100% + 6px);
+  transform: translateX(-50%);
+  padding: 4px 8px;
+  border-radius: 8px;
+  background: #1b2830;
+  color: white;
+  font-size: 0.75rem;
+  font-weight: 650;
+  letter-spacing: 0;
+  text-transform: none;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  z-index: 5;
+}
+
+.con-tooltip:hover::after,
+.con-tooltip:focus-visible::after {
+  opacity: 1;
+}
+
+.elenco .azioni-riga .con-tooltip:last-child::after {
+  left: auto;
+  right: 0;
+  transform: none;
+}
+
+.piede-videata {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 24px;
+  width: min(1400px, calc(100% - 32px));
+  margin: 12px auto;
+  padding: 12px 16px;
+  background: var(--bianco);
+  border-radius: 16px;
+  box-shadow: var(--ombra);
+  font-weight: 700;
+}
+
+.piede-videata strong {
+  min-width: 8rem;
+  text-align: right;
+}
+
+#modale {
+  width: min(560px, calc(100% - 24px));
+  border: 0;
+  border-radius: 16px;
+  padding: 0;
+  background: var(--bianco);
+  color: var(--inchiostro);
+  box-shadow: var(--ombra);
+}
+
+#modale::backdrop {
+  background: rgba(27, 40, 48, 0.45);
+}
+
+#modale form {
+  padding: 20px;
+  max-height: calc(100vh - 48px);
+  overflow: auto;
+}
+
+#scheda {
+  width: min(520px, calc(100% - 24px));
+  border: 0;
+  border-radius: 16px;
+  padding: 0;
+  background: var(--bianco);
+  color: var(--inchiostro);
+  box-shadow: var(--ombra);
+}
+
+#scheda::backdrop {
+  background: rgba(27, 40, 48, 0.45);
+}
+
+#scheda .corpo {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px 16px 14px;
+  max-height: calc(100vh - 32px);
+}
+
+#scheda h2 {
+  margin: 0;
+  color: var(--acqua-scura);
+}
+
+#scheda dl {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  overflow: auto;
+  min-height: 0;
+}
+
+#scheda .coppia {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+#scheda dt {
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+#scheda dd {
+  margin: 0;
+  word-break: break-word;
+  white-space: pre-wrap;
+}
+
+#scheda .azioni-icone {
+  display: flex;
+  flex-wrap: nowrap;
+  justify-content: center;
+  gap: 10px;
+  margin: 0;
+  padding-top: 12px;
+  border-top: 1px solid rgba(14, 107, 103, 0.12);
+}
+
+#scheda .azioni-icone button {
+  width: 42px;
+  min-width: 42px;
+  height: 42px;
+  min-height: 42px;
+  padding: 0;
+  border-radius: 12px;
+  box-shadow: none;
+}
+
+#scheda .azioni-icone svg {
+  width: 18px;
+  height: 18px;
+  display: block;
+}
+
+#scheda .azioni {
+  margin: 0;
+}
+
+@media (min-width: 861px) {
+  #scheda dl {
+    display: grid;
+    grid-template-columns: 140px 1fr;
+    gap: 8px 12px;
+  }
+
+  #scheda .coppia {
+    display: contents;
+  }
+}
+
+@media (max-width: 860px) {
+  body[data-pagina="note"] main,
+  .piede-videata {
+    width: min(1400px, calc(100% - 20px));
+  }
+}

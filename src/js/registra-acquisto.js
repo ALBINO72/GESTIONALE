@@ -2,9 +2,13 @@
 import {
   collegaCategoria, collegaMarca, controlla, euro, importoScontato, invioNonChiude, leggiAnno, leggiPercentuale, oggi, prezzoApplicato,
   quantita, riempiCategorie, riempiMarche, riempiSelect, spiegaErrore, supabase, vuoto
-} from "./comune.js?v=12"
-import { preparaOffertaProdotto } from "./offerte-prodotto.js?v=9"
-import { preparaPagamento, salvaScadenze } from "./scadenze.js?v=10"
+} from "./comune.js?v=21"
+import { preparaOffertaProdotto } from "./offerte-prodotto.js?v=11"
+
+function capitoloDelModulo(form) {
+  return String(form?.capitolo?.value || "").trim()
+}
+import { preparaPagamento, salvaScadenze } from "./scadenze.js?v=13"
 
 export function preparaAcquisto({
   dopoSalvataggio,
@@ -55,7 +59,8 @@ export function preparaAcquisto({
         const riga = await dopoOfferta({
           offerta,
           prodotto,
-          quantita: Number(form.quantita.value) || 1
+          quantita: Number(form.quantita.value) || 1,
+          capitolo: capitoloDelModulo(form)
         })
         modale.close()
         return riga
@@ -438,7 +443,8 @@ export function preparaAcquisto({
           listino,
           sconto,
           sconto1,
-          sconto2
+          sconto2,
+          capitolo: capitoloDelModulo(form)
         })
       }
       if (registraMovimento) {
