@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#0a4e4b">
+  <title>Anteprima ricevuta · Albino</title>
+  <link rel="icon" href="LOGO.png?v=2">
+  <link rel="apple-touch-icon" href="LOGO.png?v=2">
+  <link rel="stylesheet" href="css/base.css?v=9">
+  <link rel="stylesheet" href="css/stampa.css">
+  <link rel="stylesheet" href="css/anteprima-nota.css?v=4">
+</head>
+<body class="anteprima-stampa" data-pagina="note">
+  <header class="barra">
+    <nav id="menu"></nav>
+    <button id="esci" class="chiaro" type="button">Esci</button>
+  </header>
+  <main id="contenuto">
+    <div class="testata no-stampa">
+      <div>
+        <h1>Anteprima ricevuta</h1>
+      </div>
+      <div class="azioni-testata">
+        <button id="esporta-pdf" class="secondario" type="button">Esporta PDF</button>
+        <button id="esporta-word" class="secondario" type="button">Esporta in Word</button>
+      </div>
+    </div>
+    <p id="avviso" class="avviso no-stampa" hidden></p>
+    <article class="foglio ricevuta-nota">
+      <div class="alto-ricevuta">
+        <p id="nota-data" class="data-ricevuta"></p>
+        <header class="cliente-ricevuta">
+          <p id="cliente-nome" class="cliente-nome"></p>
+          <p id="cliente-indirizzo" hidden></p>
+          <p id="cliente-luogo" hidden></p>
+          <p id="cliente-cf" hidden></p>
+          <p id="cliente-piva" hidden></p>
+          <p id="cliente-telefono" hidden></p>
+          <p id="cliente-email" hidden></p>
+        </header>
+      </div>
+      <h1>Ricevuta</h1>
+      <p class="opere-ricevuta"><strong>Opere eseguite per vostro conto :</strong> <span id="nota-lavoro"></span></p>
+      <section id="blocco-note" class="blocco-note" hidden>
+        <p class="etichetta-note">Note aggiuntive :</p>
+        <p id="nota-extra"></p>
+      </section>
+      <p class="importo-ricevuta"><span>Totale a saldo di ogni avere</span> <strong id="nota-somma"></strong></p>
+    </article>
+  </main>
+  <script type="module" src="js/anteprima-nota.js?v=4"></script>
+</body>
+</html>

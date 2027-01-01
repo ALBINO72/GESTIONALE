@@ -43,7 +43,7 @@
 }
 
 .stampa-spazio-piede {
-  height: 28mm;
+  height: 30mm;
 }
 
 .stampa-testa {
@@ -191,8 +191,15 @@
   white-space: nowrap;
 }
 
-.stampa-tabella.stampa-con-prezzi thead th:nth-child(n+2),
-.stampa-tabella.stampa-con-prezzi tbody td:nth-child(n+2) {
+.stampa-tabella thead th:nth-child(2),
+.stampa-tabella tbody td:nth-child(2) {
+  width: 18mm;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.stampa-tabella.stampa-con-prezzi thead th:nth-child(n+3),
+.stampa-tabella.stampa-con-prezzi tbody td:nth-child(n+3) {
   width: 24mm;
   text-align: right;
   white-space: nowrap;
@@ -301,18 +308,25 @@
 
 .stampa-piede {
   display: flex;
-  justify-content: space-between;
-  gap: 12px;
+  justify-content: center;
   margin: 18px 0 0;
   padding-top: 8px;
   border-top: 1px solid #c4a574;
   background: #fbf7f0;
   color: #5c5346;
-  font-size: 8pt;
+  font-size: 8.5pt;
+  line-height: 1.4;
+  text-align: center;
+}
+
+.stampa-piede > div {
+  width: 100%;
+  text-align: center;
 }
 
 .stampa-piede p {
   margin: 0;
+  text-align: center;
 }
 
 @media print {

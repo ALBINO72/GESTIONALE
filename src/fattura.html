@@ -10,7 +10,7 @@
   <link rel="apple-touch-icon" href="LOGO.png?v=2">
   <link rel="stylesheet" href="css/base.css?v=7">
   <link rel="stylesheet" href="css/stampa.css">
-  <link rel="stylesheet" href="css/fattura.css?v=3">
+  <link rel="stylesheet" href="css/fattura.css?v=5">
 </head>
 <body data-pagina="fatture">
   <header class="barra">
@@ -79,6 +79,7 @@
     <div id="scheda-pagamenti" class="scheda-pannello no-stampa" role="tabpanel" hidden>
       <section id="blocco-pagamenti" class="scheda stack">
         <h2>Pagamenti</h2>
+        <div id="elenco-rate-fattura" class="stack" hidden></div>
         <div id="elenco-pagamenti" class="stack"></div>
         <form id="modulo-pagamento" class="modulo">
           <div class="gruppo-stretto">
@@ -165,6 +166,39 @@
       </div>
     </form>
   </dialog>
-  <script type="module" src="js/fattura.js?v=21"></script>
+  <dialog id="modale-incasso" class="no-stampa">
+    <form id="modulo-incasso" class="modulo">
+      <h2 id="incasso-titolo">Incasso rata</h2>
+      <p id="incasso-testo"></p>
+      <div class="scelta-incasso">
+        <label><input type="radio" name="tipo_incasso" value="tutto" checked> Pagata del tutto</label>
+        <label><input type="radio" name="tipo_incasso" value="acconto"> Acconto</label>
+      </div>
+      <label id="incasso-importo-campo" hidden>Importo acconto €
+        <input id="incasso-importo" type="number" min="0.01" step="0.01">
+      </label>
+      <label id="incasso-data-campo">Data
+        <input id="incasso-data" type="date" required>
+      </label>
+      <label id="incasso-metodo-campo">Metodo
+        <select id="incasso-metodo">
+          <option value="bonifico">Bonifico</option>
+          <option value="contanti">Contanti</option>
+          <option value="assegno">Assegno</option>
+          <option value="carta">Carta</option>
+          <option value="altro">Altro</option>
+        </select>
+      </label>
+      <label id="incasso-note-campo">Note
+        <input id="incasso-note" maxlength="300">
+      </label>
+      <p id="avviso-incasso" class="avviso" hidden></p>
+      <div class="azioni">
+        <button id="salva-incasso" type="submit">Segna incassata</button>
+        <button id="chiudi-incasso" class="secondario" type="button">Chiudi</button>
+      </div>
+    </form>
+  </dialog>
+  <script type="module" src="js/fattura.js?v=24"></script>
 </body>
 </html>

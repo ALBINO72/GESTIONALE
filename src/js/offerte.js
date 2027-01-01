@@ -19,6 +19,7 @@ if (sessione) {
   const corpo = document.querySelector("#righe")
   let extraPerOfferta = new Map()
   const filtroCliente = parametro("cliente")
+  const filtroAnno = /^\d{4}$/.test(parametro("anno")) ? parametro("anno") : ""
   const form = document.querySelector("#modulo")
   const modale = document.querySelector("#modale")
   const salvaBottone = form.querySelector("button[type=submit]")
@@ -89,6 +90,8 @@ if (sessione) {
   // Le liste servono solo al pulsante Nuovo: la tabella non deve aspettarle.
   const listePronte = preparaListe()
   if (filtroCliente) mostraTitoloCliente()
+  else if (filtroAnno && parametro("stato")) contesto("Elenco filtrato", "offerte.html")
+  else if (filtroAnno) contesto(`Solo i preventivi del ${filtroAnno}`, "offerte.html")
   await carica()
 
   async function preparaListe() {
@@ -215,6 +218,7 @@ if (sessione) {
     const testoCerca = cerca.value.trim().toLowerCase()
     const righe = elenco.filter((offerta) => {
       const stato = statoPreventivo(offerta)
+      if (filtroAnno && String(offerta.data || "").slice(0, 4) !== filtroAnno) return false
       if (filtro.value === "accettate") {
         if (!offertaAccettata(stato)) return false
       } else if (filtro.value && stato !== filtro.value) {

@@ -68,6 +68,25 @@ body[data-pagina="note"] main {
   overflow: auto;
 }
 
+.elenco th:nth-child(5),
+.elenco td.cella-archivia {
+  width: 7.5rem;
+  text-align: center;
+}
+
+.elenco td.cella-archivia input {
+  width: 18px;
+  height: 18px;
+  min-height: 0;
+  margin: 0;
+  accent-color: var(--acqua);
+  cursor: pointer;
+}
+
+.elenco tr.is-archiviata td {
+  color: var(--muted);
+}
+
 .elenco td.azioni-riga {
   flex-wrap: nowrap;
   gap: 6px;
@@ -247,6 +266,35 @@ body[data-pagina="note"] main {
 
 #scheda .azioni {
   margin: 0;
+}
+
+#modale-anteprima {
+  width: min(460px, calc(100% - 24px));
+  border: 0;
+  border-radius: 16px;
+  padding: 0;
+  background: var(--bianco);
+  color: var(--inchiostro);
+  box-shadow: var(--ombra);
+}
+
+#modale-anteprima::backdrop {
+  background: rgba(27, 40, 48, 0.45);
+}
+
+#modale-anteprima form {
+  display: grid;
+  gap: 14px;
+  padding: 20px;
+}
+
+#modale-anteprima h2,
+#modale-anteprima p {
+  margin: 0;
+}
+
+#modale-anteprima .azioni {
+  justify-content: flex-end;
 }
 
 @media (min-width: 861px) {

@@ -24,6 +24,7 @@ if (sessione) {
   const salvaBottone = form.querySelector("button[type=submit]")
   const filtroCliente = parametro("cliente")
   let filtroStato = parametro("stato")
+  const filtroAnno = /^\d{4}$/.test(parametro("anno")) ? parametro("anno") : ""
   let elenco = []
   let clienti = []
 
@@ -85,11 +86,13 @@ if (sessione) {
         : (pezzoStato ? `Cantieri${pezzoStato}` : "Cantieri del cliente")
       document.title = `${titoloPagina.textContent} · Albino`
     }
-    if (!filtroCliente && !filtroStato && !ricerca) {
+    if (!filtroCliente && !filtroStato && !ricerca && !filtroAnno) {
       contesto("")
       return
     }
-    contesto("Elenco filtrato", "cantieri.html")
+    contesto(filtroAnno && !filtroCliente && !filtroStato && !ricerca
+      ? `Solo i cantieri del ${filtroAnno}`
+      : "Elenco filtrato", "cantieri.html")
   }
 
   async function carica() {
@@ -121,6 +124,7 @@ if (sessione) {
     const ago = testo.trim().toLowerCase()
     return elenco.filter((cantiere) => {
       const cliente = uno(cantiere.clienti)
+      if (filtroAnno && String(cantiere.creato_il || "").slice(0, 4) !== filtroAnno) return false
       if (!statoVisibile(cantiere.stato)) return false
       if (!ago) return true
       return `${cantiere.nome} ${cliente?.nome || ""} ${cantiere.citta || ""} ${cantiere.indirizzo || ""}`.toLowerCase().includes(ago)

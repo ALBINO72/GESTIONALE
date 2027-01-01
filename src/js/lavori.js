@@ -32,6 +32,7 @@ if (sessione) {
   const filtroUnita = parametro("unita")
   let filtroStato = parametro("stato")
   if (!STATI_LAVORO[filtroStato]) filtroStato = ""
+  const filtroAnno = /^\d{4}$/.test(parametro("anno")) ? parametro("anno") : ""
   let elenco = []
   let clienti = []
   let cantieri = []
@@ -147,11 +148,13 @@ if (sessione) {
       titoloPagina.textContent = nomeStato ? `Lavori ${nomeStato}` : "Lavori"
       document.title = `${titoloPagina.textContent} · Albino`
     }
-    if (!filtroUnita && !filtroStato && !ricerca) {
+    if (!filtroUnita && !filtroStato && !ricerca && !filtroAnno) {
       contesto("")
       return
     }
-    contesto("Elenco filtrato", "lavori.html")
+    contesto(filtroAnno && !filtroUnita && !filtroStato && !ricerca
+      ? `Solo i lavori del ${filtroAnno}`
+      : "Elenco filtrato", "lavori.html")
   }
 
   function filtra(testo) {
@@ -159,6 +162,7 @@ if (sessione) {
     return elenco.filter((lavoro) => {
       const voce = uno(lavoro.unita)
       const cantiere = uno(voce?.cantieri)
+      if (filtroAnno && String(lavoro.data_richiesta || "").slice(0, 4) !== filtroAnno) return false
       if (filtroStato && lavoro.stato !== filtroStato) return false
       if (filtroUnita && lavoro.unita_id !== filtroUnita) return false
       if (!ago) return true

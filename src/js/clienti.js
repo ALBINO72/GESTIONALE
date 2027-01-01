@@ -24,6 +24,7 @@ if (sessione) {
   const salvaBottone = form.querySelector("button[type=submit]")
   let filtroTipo = parametro("tipo")
   if (filtroTipo !== "privato" && filtroTipo !== "azienda") filtroTipo = ""
+  const filtroAnno = /^\d{4}$/.test(parametro("anno")) ? parametro("anno") : ""
   const pulsantiTipo = [...document.querySelectorAll(".filtri-tipo button")]
   const schermoStretto = window.matchMedia("(max-width: 860px)")
   let elenco = []
@@ -86,8 +87,12 @@ if (sessione) {
   }
 
   function aggiornaContesto() {
-    if (cerca.value.trim()) {
+    if (cerca.value.trim() || (filtroAnno && filtroTipo)) {
       contesto("Elenco filtrato", "clienti.html")
+      return
+    }
+    if (filtroAnno) {
+      contesto(`Solo i clienti del ${filtroAnno}`, "clienti.html")
       return
     }
     if (filtroTipo === "azienda") {
@@ -104,6 +109,7 @@ if (sessione) {
   function filtra(testo) {
     const ago = testo.trim().toLowerCase()
     return elenco.filter((cliente) => {
+      if (filtroAnno && String(cliente.creato_il || "").slice(0, 4) !== filtroAnno) return false
       if (filtroTipo === "azienda" && cliente.tipo !== "azienda") return false
       if (filtroTipo === "privato" && cliente.tipo === "azienda") return false
       if (!ago) return true

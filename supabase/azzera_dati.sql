@@ -16,6 +16,7 @@ declare
     'scadenze',
     'fatture_passive',
     'offerte_prodotto',
+    'fattura_rate',
     'pagamenti',
     'fattura_righe',
     'fatture',
@@ -36,11 +37,17 @@ declare
   nome text;
   elenco text;
 begin
-  -- Gli avvisi di pagamento in agenda sono legati alle scadenze: si tolgono solo quelli.
+  -- Gli avvisi di pagamento in agenda sono legati alle scadenze e alle rate: si tolgono solo quelli.
   if to_regclass('public.scadenze') is not null then
     delete from appunti
     where id in (
       select appunto_id from scadenze where appunto_id is not null
+    );
+  end if;
+  if to_regclass('public.fattura_rate') is not null then
+    delete from appunti
+    where id in (
+      select appunto_id from fattura_rate where appunto_id is not null
     );
   end if;
 

@@ -70,6 +70,7 @@ body.anteprima-stampa main {
 
 .lettera-iva .oggetto {
   margin: 0 0 18px;
+  font-weight: 700;
 }
 
 .lettera-iva .testo {
@@ -108,8 +109,8 @@ body.anteprima-stampa main {
   text-align: left;
 }
 
-.firma-etichetta {
-  margin: 0 0 18px;
+.lettera-iva .firma-etichetta {
+  margin: 0 0 42px;
 }
 
 .firma-riga {
@@ -117,12 +118,23 @@ body.anteprima-stampa main {
 }
 
 @media print {
+  /* Margine a zero: il browser non ha spazio per data, ora, titolo e indirizzo. */
+  @page {
+    size: A4;
+    margin: 0;
+  }
+
   body.anteprima-stampa {
     background: white !important;
+    padding: 0 !important;
+  }
+
+  body.anteprima-stampa main {
+    width: auto;
   }
 
   body.anteprima-stampa .lettera-iva {
-    padding: 0;
+    padding: 18mm 16mm;
     border: 0;
     box-shadow: none;
   }

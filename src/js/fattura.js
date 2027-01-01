@@ -7,6 +7,10 @@ import {
 import { disegnaRigheDocumento, scriviCliente, scriviContesto, scriviTotali } from "./documenti.js?v=13"
 import { annullaFattura, stornaFattura, togliStorno } from "./flusso.js?v=8"
 import { arrotonda, importoRiga, totaliDopoStorno } from "./totali.js?v=2"
+import {
+  annullaIncassoRata, incassaRata, leggiRateFattura, messaggioAcconto, pagatoDellaRata,
+  ricalcolaRata, restaDellaRata
+} from "./rate-fattura.js"
 
 const sessione = await entra()
 const fatturaId = parametro("id")
@@ -35,6 +39,16 @@ if (sessione && fatturaId) {
   })
   document.querySelector("#modulo-storno").addEventListener("submit", registraStorno)
   invioNonChiude(document.querySelector("#modulo-storno"))
+  const modaleIncasso = document.querySelector("#modale-incasso")
+  document.querySelector("#chiudi-incasso").addEventListener("click", () => modaleIncasso.close())
+  modaleIncasso.addEventListener("click", (evento) => {
+    if (evento.target === modaleIncasso) modaleIncasso.close()
+  })
+  document.querySelector("#modulo-incasso").addEventListener("submit", confermaIncasso)
+  invioNonChiude(document.querySelector("#modulo-incasso"))
+  for (const scelta of document.querySelectorAll('input[name="tipo_incasso"]')) {
+    scelta.addEventListener("change", aggiornaTipoIncasso)
+  }
   document.querySelector("#fornitore").addEventListener("change", caricaProdotti)
   document.querySelector("#prodotto").addEventListener("change", compilaProdotto)
   for (const tab of document.querySelectorAll(".scheda-tab")) {
@@ -46,6 +60,9 @@ if (sessione && fatturaId) {
   let storni = []
   let tabellaStornoMancante = false
   let stornoTotale = false
+  let rate = []
+  let tabellaRateMancante = false
+  let rataAperta = null
 
   await prepara()
 
@@ -104,6 +121,9 @@ if (sessione && fatturaId) {
     const caricati = await leggiStorni()
     storni = caricati.storni
     tabellaStornoMancante = caricati.mancante
+    const caricateRate = await leggiRateFattura(fatturaId)
+    rate = caricateRate.rate
+    tabellaRateMancante = caricateRate.mancante
     const chiusa = fattura.stato === "annullata"
     const netto = totaliDopoStorno(righe, fattura.iva_percentuale, storni)
 
@@ -131,10 +151,17 @@ if (sessione && fatturaId) {
 
     // La fattura nasce già numerata: non si aggiungono più extra, solo i pagamenti.
     document.querySelector("#blocco-extra").hidden = true
-    document.querySelector("#modulo-pagamento").hidden = chiusa || resta <= 0.009
+    const conRate = rate.length > 0
+    document.querySelector("#modulo-pagamento").hidden = conRate || chiusa || resta <= 0.009
     document.querySelector("#annulla").hidden = chiusa || pagamenti.length > 0 || storni.length > 0
+    disegnaRate(chiusa, resta)
     disegnaPagamenti(pagamenti, chiusa)
     disegnaStorni(righe, chiusa)
+    const avvisoRate = sessionStorage.getItem("albinoAvvisoRate")
+    if (avvisoRate) {
+      sessionStorage.removeItem("albinoAvvisoRate")
+      avviso(avvisoRate, /fattura_rate\.sql/i.test(avvisoRate) ? "errore" : "info")
+    }
   }
 
   function testoResta(chiusa, pagato, resta) {
@@ -158,21 +185,176 @@ if (sessione && fatturaId) {
     disegnaRigheDocumento(document.querySelector("#righe"), righe)
   }
 
+  function disegnaRate(chiusa, resta) {
+    const box = document.querySelector("#elenco-rate-fattura")
+    box.replaceChildren()
+    if (tabellaRateMancante || !rate.length) {
+      box.hidden = true
+      return
+    }
+    box.hidden = false
+    const titolo = document.createElement("p")
+    titolo.className = "muted"
+    titolo.textContent = rate.length === 1
+      ? "Questa fattura si incassa in rata unica."
+      : `Questa fattura si incassa in ${rate.length} rate.`
+    box.append(titolo)
+    const pagamentiFattura = fattura.pagamenti || []
+    for (const rata of rate) {
+      const pagatoRata = pagatoDellaRata(rata, pagamentiFattura)
+      const restaRata = restaDellaRata(rata, pagamentiFattura)
+      const completa = rata.pagata || restaRata <= 0.009
+      const conAcconto = !completa && pagatoRata > 0.009
+      const riga = document.createElement("div")
+      riga.className = completa ? "rata-fattura gia-incassata" : (conAcconto ? "rata-fattura con-acconto" : "rata-fattura")
+      const testo = document.createElement("p")
+      const nome = rate.length === 1 ? "Rata unica" : `Rata ${rata.numero} di ${rate.length}`
+      let stato = `Scade il ${dataIt(rata.data_scadenza)}`
+      if (completa) stato = `Incassata il ${dataIt(rata.data_pagamento || rata.data_scadenza)}`
+      else if (conAcconto) stato = `Acconto ${euro(pagatoRata)} · Resta ${euro(restaRata)} · Scade il ${dataIt(rata.data_scadenza)}`
+      testo.innerHTML = `<strong>${nome}</strong> · ${euro(rata.importo)}<span class="muted">${stato}</span>`
+      riga.append(testo)
+      if (!chiusa) {
+        const azioni = document.createElement("div")
+        azioni.className = "azioni-rata"
+        if (completa || conAcconto) {
+          azioni.append(bottone(completa ? "Togli incasso" : "Togli acconti", () => togliIncasso(rata), "pericolo"))
+        }
+        if (!completa && resta > 0.009) {
+          azioni.append(bottone("Pagata", () => apriIncasso(rata, "tutto")))
+          azioni.append(bottone("Acconto", () => apriIncasso(rata, "acconto"), "secondario"))
+        }
+        if (azioni.children.length) riga.append(azioni)
+      }
+      box.append(riga)
+    }
+  }
+
+  function apriIncasso(rata, tipo = "tutto") {
+    rataAperta = rata
+    const quante = rate.length
+    const restaRata = restaDellaRata(rata, fattura.pagamenti || [])
+    document.querySelector("#incasso-titolo").textContent = quante === 1 ? "Incasso rata unica" : `Incasso rata ${rata.numero} di ${quante}`
+    document.querySelector("#incasso-testo").textContent = `${euro(rata.importo)} · resta ${euro(restaRata)} · scade il ${dataIt(rata.data_scadenza)}`
+    const scelta = document.querySelector(`input[name="tipo_incasso"][value="${tipo}"]`)
+    if (scelta) scelta.checked = true
+    document.querySelector("#incasso-importo").value = tipo === "acconto" ? importoAccontoProposto() : ""
+    document.querySelector("#incasso-importo").max = restaRata.toFixed(2)
+    document.querySelector("#incasso-data").value = oggi()
+    document.querySelector("#incasso-metodo").value = "bonifico"
+    document.querySelector("#incasso-note").value = ""
+    aggiornaTipoIncasso()
+    avvisoIncasso("")
+    modaleIncasso.showModal()
+  }
+
+  function importoAccontoProposto() {
+    if (!rataAperta) return ""
+    const pagamenti = fattura?.pagamenti || []
+    const giaPagato = pagatoDellaRata(rataAperta, pagamenti)
+    const restaRata = restaDellaRata(rataAperta, pagamenti)
+    if (giaPagato > 0.009 && restaRata > 0.009) return restaRata.toFixed(2)
+    return ""
+  }
+
+  function aggiornaTipoIncasso() {
+    const acconto = document.querySelector('input[name="tipo_incasso"]:checked')?.value === "acconto"
+    const campo = document.querySelector("#incasso-importo")
+    document.querySelector("#incasso-importo-campo").hidden = !acconto
+    campo.required = acconto
+    document.querySelector("#salva-incasso").textContent = acconto ? "Registra acconto" : "Segna pagata"
+    if (acconto && !campo.value) campo.value = importoAccontoProposto()
+  }
+
+  function avvisoIncasso(testo) {
+    const elemento = document.querySelector("#avviso-incasso")
+    if (!testo) {
+      elemento.hidden = true
+      elemento.textContent = ""
+      return
+    }
+    elemento.hidden = false
+    elemento.className = "avviso errore"
+    elemento.textContent = testo
+  }
+
+  async function confermaIncasso(evento) {
+    evento.preventDefault()
+    if (!rataAperta) return
+    const data = document.querySelector("#incasso-data").value
+    if (!data) {
+      avvisoIncasso("Indica la data dell'incasso.")
+      return
+    }
+    const restaRata = restaDellaRata(rataAperta, fattura.pagamenti || [])
+    const acconto = document.querySelector('input[name="tipo_incasso"]:checked')?.value === "acconto"
+    const importo = acconto ? arrotonda(Number(document.querySelector("#incasso-importo").value)) : restaRata
+    if (acconto && !(importo > 0)) {
+      avvisoIncasso("Indica l'importo dell'acconto.")
+      return
+    }
+    if (acconto && importo > restaRata + 0.009) {
+      avvisoIncasso(`L'acconto non può superare il resto della rata (${euro(restaRata)}).`)
+      return
+    }
+    const pagato = arrotonda((fattura.pagamenti || []).reduce((somma, pagamento) => somma + Number(pagamento.importo), 0))
+    const resta = arrotonda((conto?.totale || 0) - pagato)
+    if (importo > resta + 0.009 && !await chiedi(`L'importo è maggiore del resto (${euro(resta)}). Registrarlo lo stesso?`)) return
+    const bottoneSalva = document.querySelector("#salva-incasso")
+    bottoneSalva.disabled = true
+    try {
+      await incassaRata(rataAperta, {
+        data,
+        importo,
+        metodo: document.querySelector("#incasso-metodo").value,
+        note: vuoto(document.querySelector("#incasso-note").value)
+      })
+      const chiusaRata = !acconto || importo + 0.009 >= restaRata
+      avviso(chiusaRata
+        ? "Incasso registrato. Se c'era un avviso in agenda, si ferma."
+        : "Acconto registrato. La rata resta aperta per il resto.")
+      modaleIncasso.close()
+      await carica()
+    } catch (errore) {
+      const testo = spiegaErrore(errore)
+      avvisoIncasso(/rata_id/i.test(String(errore?.message || "")) ? messaggioAcconto() : testo)
+    } finally {
+      bottoneSalva.disabled = false
+    }
+  }
+
+  async function togliIncasso(rata) {
+    if (!await chiedi(rata.pagata ? "Togliere questo incasso?" : "Togliere gli acconti di questa rata?")) return
+    try {
+      await annullaIncassoRata(rata)
+      await carica()
+    } catch (errore) {
+      avviso(spiegaErrore(errore), "errore")
+    }
+  }
+
   function disegnaPagamenti(pagamenti, chiusa) {
     const box = document.querySelector("#elenco-pagamenti")
     box.replaceChildren()
     if (!pagamenti.length) {
+      box.hidden = rate.length > 0
+      if (rate.length) return
       const vuotoElenco = document.createElement("p")
       vuotoElenco.className = "muted"
       vuotoElenco.textContent = "Nessun pagamento registrato."
       box.append(vuotoElenco)
       return
     }
+    box.hidden = false
     for (const pagamento of pagamenti) {
       const riga = document.createElement("div")
       riga.className = "azioni-riga"
       const testo = document.createElement("span")
-      testo.textContent = `${dataIt(pagamento.data)} · ${euro(pagamento.importo)} · ${METODI[pagamento.metodo] || pagamento.metodo}`
+      const rata = rate.find((voce) => voce.id === pagamento.rata_id || voce.pagamento_id === pagamento.id)
+      const nomeRata = rata
+        ? (rate.length === 1 ? " · Rata unica" : ` · Rata ${rata.numero}`)
+        : ""
+      testo.textContent = `${dataIt(pagamento.data)} · ${euro(pagamento.importo)} · ${METODI[pagamento.metodo] || pagamento.metodo}${nomeRata}`
       riga.append(testo)
       if (!chiusa) riga.append(bottone("Togli", () => togliPagamento(pagamento), "pericolo"))
       box.append(riga)
@@ -309,7 +491,9 @@ if (sessione && fatturaId) {
   async function togliPagamento(pagamento) {
     if (!await chiedi("Togliere questo pagamento?")) return
     try {
+      const rataId = pagamento.rata_id || rate.find((rata) => rata.pagamento_id === pagamento.id)?.id
       controlla(await supabase.from("pagamenti").delete().eq("id", pagamento.id))
+      if (rataId) await ricalcolaRata(rataId)
       await carica()
     } catch (errore) {
       avviso(spiegaErrore(errore), "errore")

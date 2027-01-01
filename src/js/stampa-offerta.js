@@ -82,7 +82,7 @@ export function scriviStampaOfferta({ offerta, cliente, cantiere, lavoro, righe,
   scriviColonneStampa(conPrezzi)
   const corpo = document.querySelector("#stampa-righe")
   corpo.replaceChildren()
-  const colonne = conPrezzi ? 4 : 2
+  const colonne = conPrezzi ? 5 : 3
   const gruppi = haCapitoli(righe) ? gruppiCapitolo(righe) : [{ capitolo: "", righe }]
   let capitoloGiaScritto = false
   for (const gruppo of gruppi) {
@@ -197,6 +197,9 @@ function scriviColonneStampa(conPrezzi) {
   const descrizione = document.createElement("th")
   descrizione.textContent = "Contenuto dell'offerta"
   testa.append(descrizione)
+  const unita = document.createElement("th")
+  unita.textContent = "U.M."
+  testa.append(unita)
   if (conPrezzi) {
     for (const nome of ["Qtà", "Prezzo", "Importo"]) {
       const th = document.createElement("th")
@@ -208,7 +211,7 @@ function scriviColonneStampa(conPrezzi) {
     nr.textContent = "Nr"
     testa.append(nr)
   }
-  const span = conPrezzi ? 3 : 1
+  const span = conPrezzi ? 4 : 2
   document.querySelector("#stampa-etichetta-preventivo").colSpan = span
   document.querySelector("#stampa-etichetta-sconto").colSpan = span
   document.querySelector("#stampa-etichetta-offerta").colSpan = span
@@ -249,9 +252,11 @@ function rigaStampaProdotto(riga, conPrezzi) {
   const tr = document.createElement("tr")
   const descrizione = document.createElement("td")
   descrizione.textContent = riga.descrizione || ""
+  const unita = document.createElement("td")
+  unita.textContent = String(riga.unita_misura || "").trim()
   const nr = document.createElement("td")
   nr.textContent = testoNr(riga)
-  tr.append(descrizione, nr)
+  tr.append(descrizione, unita, nr)
   if (conPrezzi) {
     const prezzo = document.createElement("td")
     prezzo.textContent = euro(riga.prezzo_unitario)

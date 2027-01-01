@@ -9,7 +9,7 @@
   <link rel="icon" href="LOGO.png?v=2">
   <link rel="apple-touch-icon" href="LOGO.png?v=2">
   <link rel="stylesheet" href="css/base.css?v=6">
-  <link rel="stylesheet" href="css/fatture.css?v=8">
+  <link rel="stylesheet" href="css/fatture.css?v=9">
 </head>
 <body data-pagina="fatture">
   <header class="barra">
@@ -81,10 +81,11 @@
   <dialog id="modale-fattura" class="modale">
     <form id="modulo-fattura" class="modulo">
       <h2>Nuova fattura</h2>
-      <p class="cliente-scelto">Senza preventivo. Prima i dati, poi i prodotti.</p>
+      <p class="cliente-scelto">Senza preventivo. Prima i dati, poi i prodotti, poi come viene pagata.</p>
       <div class="raccoglitore" role="tablist">
         <button type="button" class="scheda-tab attivo" role="tab" aria-selected="true" data-scheda="dati">Dati fattura</button>
         <button type="button" class="scheda-tab" role="tab" aria-selected="false" data-scheda="prodotti">Prodotti</button>
+        <button type="button" class="scheda-tab" role="tab" aria-selected="false" data-scheda="pagamento">Pagamento</button>
       </div>
       <div id="scheda-dati" class="scheda-pannello">
         <div class="scelta-con-nuovo">
@@ -113,7 +114,7 @@
         </div>
         <div class="gruppo-stretto">
           <label>Data fattura
-            <input name="data" type="date" required>
+            <input id="fattura-data" name="data" type="date" required>
           </label>
           <label>IVA %
             <input name="iva" type="number" min="0" max="100" step="0.01" required>
@@ -128,6 +129,36 @@
           </div>
           <div id="righe-prodotto"></div>
         </div>
+      </div>
+      <div id="scheda-pagamento" class="scheda-pannello" hidden>
+        <fieldset id="pagamento" class="pagamento">
+          <legend>Come viene pagata</legend>
+          <div class="scelta-pagamento">
+            <label><input type="radio" name="modalita_pagamento" value="unica" checked> Rata unica</label>
+            <label><input type="radio" name="modalita_pagamento" value="rate"> Più rate</label>
+          </div>
+          <label class="avviso-giorni">Avviso (giorni prima)
+            <input name="avviso_giorni" type="number" min="0" max="365" step="1" value="10">
+          </label>
+          <p class="importo-nota">L'agenda avvisa questi giorni prima di ogni scadenza. Di base sono 10 e puoi cambiarli. Lo vedono tutti.</p>
+          <div class="rata-unica">
+            <p class="conto-totale">Conto da incassare: <strong data-conto>0,00 €</strong></p>
+            <div class="riga-unica">
+              <p class="conto-totale">Importo rata: <strong data-importo-unica>0,00 €</strong></p>
+              <label class="giorni-pagamento">Incasso a giorni
+                <input name="giorni_pagamento" type="number" min="0" max="9999" step="1" value="30">
+              </label>
+            </div>
+            <label>Scadenza
+              <input name="scadenza" type="date">
+            </label>
+          </div>
+          <div class="rate" hidden>
+            <p class="conto-totale">Conto da incassare: <strong data-conto>0,00 €</strong> · Somma rate: <strong data-somma>0,00 €</strong></p>
+            <div class="elenco-rate"></div>
+            <button type="button" class="secondario aggiungi-rata">Aggiungi rata</button>
+          </div>
+        </fieldset>
       </div>
       <p id="avviso-fattura" class="avviso" hidden></p>
       <div class="azioni">
@@ -287,6 +318,6 @@
       </div>
     </form>
   </dialog>
-  <script type="module" src="js/fatture.js?v=25"></script>
+  <script type="module" src="js/fatture.js?v=26"></script>
 </body>
 </html>

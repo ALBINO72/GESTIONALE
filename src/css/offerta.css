@@ -18,6 +18,116 @@
 
 #blocco-fattura { max-width: 220px; }
 
+#modale-emetti {
+  width: min(640px, calc(100% - 24px));
+}
+
+#modale-emetti form {
+  padding: 20px;
+  max-height: calc(100vh - 48px);
+  overflow: auto;
+}
+
+#modale-emetti h2,
+#modale-emetti .muted {
+  margin: 0;
+}
+
+.pagamento {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 12px;
+  border: 1px solid var(--linea);
+  border-radius: 12px;
+  background: rgba(14, 107, 103, 0.05);
+}
+
+.pagamento legend {
+  padding: 0 6px;
+  font-weight: 700;
+  color: var(--acqua-scura);
+}
+
+.scelta-pagamento {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+}
+
+.scelta-pagamento label {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  width: auto;
+}
+
+.scelta-pagamento input {
+  width: auto;
+  min-height: 0;
+}
+
+.avviso-giorni {
+  max-width: 180px;
+}
+
+.conto-totale,
+.importo-nota {
+  margin: 0;
+}
+
+.importo-nota {
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+
+.riga-unica {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px 16px;
+  align-items: center;
+}
+
+.giorni-pagamento {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.giorni-pagamento input {
+  width: 76px;
+}
+
+.elenco-rate {
+  display: grid;
+  gap: 8px;
+}
+
+.riga-rata {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  gap: 8px;
+  align-items: end;
+}
+
+.riga-rata.con-giorni {
+  grid-template-columns: minmax(0, 1fr) 78px minmax(0, 1fr) auto;
+}
+
+.conto-totale .scarto {
+  color: var(--errore);
+}
+
+@media (max-width: 700px) {
+  .riga-rata,
+  .riga-rata.con-giorni,
+  .riga-unica { grid-template-columns: 1fr; }
+}
+
 #nota-non-eseguito {
   margin: 0 0 12px;
 }

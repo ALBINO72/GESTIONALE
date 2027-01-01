@@ -8,8 +8,8 @@
   <title>Note · Albino</title>
   <link rel="icon" href="LOGO.png?v=2">
   <link rel="apple-touch-icon" href="LOGO.png?v=2">
-  <link rel="stylesheet" href="css/base.css?v=7">
-  <link rel="stylesheet" href="css/note.css?v=2">
+  <link rel="stylesheet" href="css/base.css?v=9">
+  <link rel="stylesheet" href="css/note.css?v=4">
 </head>
 <body data-pagina="note">
   <header class="barra">
@@ -39,6 +39,7 @@
               <th>Data</th>
               <th>Lavoro</th>
               <th>Somma</th>
+              <th>Archivia</th>
               <th></th>
             </tr>
           </thead>
@@ -87,6 +88,17 @@
       </div>
     </div>
   </dialog>
-  <script type="module" src="js/note.js?v=10"></script>
+  <dialog id="modale-anteprima">
+    <form method="dialog" class="modulo">
+      <h2>Anteprima</h2>
+      <p>Vuoi mostrare anche il contenuto del campo Note extra?</p>
+      <div class="azioni">
+        <button value="si" type="submit">Sì</button>
+        <button value="no" class="secondario" type="submit">No</button>
+        <button value="annulla" class="secondario" type="submit">Annulla</button>
+      </div>
+    </form>
+  </dialog>
+  <script type="module" src="js/note.js?v=13"></script>
 </body>
 </html>

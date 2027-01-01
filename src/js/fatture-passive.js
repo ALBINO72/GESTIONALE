@@ -1,11 +1,12 @@
 import {
-  avviso, cella, controlla, dataIt, entra, euro, importoScontato, oggi, quantita, rigaVuota, spiegaErrore, supabase, uno
+  avviso, cella, contesto, controlla, dataIt, entra, euro, importoScontato, oggi, parametro, quantita, rigaVuota, spiegaErrore, supabase, uno
 } from "./comune.js?v=21"
 import { arrotonda } from "./totali.js?v=2"
 import { preparaPagamento, registraFatturaPassivaLibera, sincronizzaAvvisoPagato } from "./scadenze.js?v=13"
 
 const cerca = document.querySelector("#cerca")
 const corpo = document.querySelector("#righe")
+const filtroAnno = /^\d{4}$/.test(parametro("anno")) ? parametro("anno") : ""
 let tutte = []
 let rataAperta = null
 
@@ -16,6 +17,7 @@ const pagamento = preparaPagamento(document.querySelector("#pagamento"), () => N
 
 const sessione = await entra()
 if (sessione) {
+  if (filtroAnno) contesto(`Solo le fatture del ${filtroAnno}`, "fatture-passive.html")
   cerca.addEventListener("input", disegna)
   document.querySelector("#aggiungi").addEventListener("click", apriModale)
   document.querySelector("#chiudi-fattura").addEventListener("click", () => modale.close())
@@ -160,6 +162,7 @@ async function caricaRate(ids) {
 function disegna() {
   const ago = cerca.value.trim().toLowerCase()
   const visibili = tutte.filter((fattura) => {
+    if (filtroAnno && String(fattura.data_fattura || "").slice(0, 4) !== filtroAnno) return false
     if (!ago) return true
     return `${fattura.numero} ${fattura.emettitore} ${fattura.metodo} ${fattura.descrizione || ""} ${prodottiDi(fattura)}`.toLowerCase().includes(ago)
   })
@@ -172,7 +175,7 @@ function disegna() {
   disegnaPiede(visibili)
   if (!visibili.length) {
     rigaVuota(corpo, colonne, tutte.length
-      ? "Nessuna fattura corrisponde alla ricerca."
+      ? (ago ? "Nessuna fattura corrisponde alla ricerca." : "Nessuna fattura in questo elenco.")
       : "Nessuna fattura passiva. Si crea quando in Scadenze segni un prodotto come acquistato.")
     return
   }

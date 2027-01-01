@@ -51,7 +51,7 @@ function riempi(cliente, cantiere, unita) {
   const via = viaImmobile(cantiere?.indirizzo) || testo(cantiere?.nome)
   const interno = testoInterno(unita?.nome)
   const piano = testoPiano(unita?.piano)
-  const luogoData = [testo(cantiere?.citta), dataPunti(oggi())].filter(Boolean).join(" ")
+  const luogoData = [testo(cantiere?.citta), dataEstesa(oggi())].filter(Boolean).join(" ")
 
   scrivi("iva-nome", nome)
   scrivi("iva-nato-a", natoA)
@@ -60,8 +60,9 @@ function riempi(cliente, cantiere, unita) {
   scrivi("iva-comune", comune)
   scrivi("iva-via", via)
   scrivi("iva-interno", interno)
+  nascondiSeVuoto("iva-interno", interno)
   scrivi("iva-piano", piano)
-  document.querySelector("#iva-luogo-data").textContent = luogoData || dataPunti(oggi())
+  document.querySelector("#iva-luogo-data").textContent = luogoData || dataEstesa(oggi())
 
   const mancanti = []
   if (!nome) mancanti.push("nome del cliente")
@@ -81,12 +82,21 @@ function scrivi(id, valore) {
   const elemento = document.querySelector(`#${id}`)
   if (!elemento) return
   if (valore) {
+    elemento.hidden = false
     elemento.textContent = valore
     elemento.classList.remove("manca")
     return
   }
   elemento.textContent = ""
   elemento.classList.add("manca")
+}
+
+// Se Interno è vuoto, nella dichiarazione non compare né la parola né la riga da completare.
+function nascondiSeVuoto(id, valore) {
+  const elemento = document.querySelector(`#${id}`)
+  if (!elemento) return
+  elemento.hidden = !valore
+  if (!valore) elemento.classList.remove("manca")
 }
 
 function mostraMancanti(mancanti) {
@@ -144,6 +154,15 @@ function dataPunti(valore) {
   return `${giorno}.${mese}.${anno}`
 }
 
+// Data in fondo alla dichiarazione, con il mese scritto per esteso: 1 gennaio 2027.
+function dataEstesa(valore) {
+  const [anno, mese, giorno] = String(valore || "").slice(0, 10).split("-")
+  const mesi = ["gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio", "agosto", "settembre", "ottobre", "novembre", "dicembre"]
+  const nomeMese = mesi[Number(mese) - 1]
+  if (!giorno || !nomeMese) return ""
+  return `${Number(giorno)} ${nomeMese} ${anno}`
+}
+
 function testo(valore) {
   return String(valore ?? "").trim()
 }
@@ -166,7 +185,7 @@ function corpoWord() {
   const codiceFiscale = datoWord("iva-cf")
   const comune = datoWord("iva-comune")
   const via = datoWord("iva-via")
-  const interno = datoWord("iva-interno")
+  const interno = testo(document.querySelector("#iva-interno")?.textContent)
   const piano = datoWord("iva-piano")
   const luogoData = testo(document.querySelector("#iva-luogo-data")?.textContent)
 
@@ -183,10 +202,7 @@ function corpoWord() {
       "20080 Moncucco di Vernate (Mi)"
     ]),
     paragrafoWord(""),
-    paragrafoMisto([
-      { testo: "Oggetto: ", bold: true },
-      { testo: "Ristrutturazioni edilizia – richiesta di applicazione dell’Iva ad aliquota ridotta" }
-    ]),
+    paragrafoWord("Oggetto: Ristrutturazioni edilizia – richiesta di applicazione dell’Iva ad aliquota ridotta", { bold: true }),
     paragrafoWord(""),
     paragrafoMisto([
       { testo: "Il sottoscritto " },
@@ -205,8 +221,7 @@ function corpoWord() {
       { testo: comune, bold: true },
       { testo: " via " },
       { testo: via, bold: true },
-      { testo: " " },
-      { testo: interno, bold: true },
+      ...(interno ? [{ testo: " " }, { testo: interno, bold: true }] : []),
       { testo: " " },
       { testo: piano, bold: true },
       { testo: " rientrano tra gli interventi di “manutenzione ordinaria o straordinaria di cui all’articolo 31, primo comma, della legge 5 agosto 1978, n.457” su immobile a prevalente destinazione abitativa di cui all’articolo 7, comma 1, lettera b) della legge 488/99 e pertanto" }
@@ -218,7 +233,7 @@ function corpoWord() {
     paragrafoWord(luogoData),
     paragrafoWord("Cordiali Saluti"),
     paragrafoWord(""),
-    tabellaDestra(["Firma", "", "___________________________"])
+    tabellaDestra(["Firma", "", "", "___________________________"])
   ].join("")
 }
 

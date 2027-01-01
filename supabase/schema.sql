@@ -362,6 +362,47 @@ create index on fatture (lavoro_id);
 create index on fattura_righe (fattura_id);
 create index on pagamenti (fattura_id);
 
+-- Rate di una fattura attiva: quanto il cliente deve pagare e quando.
+create table fattura_rate (
+  id uuid primary key default gen_random_uuid(),
+  fattura_id uuid not null references fatture (id) on delete cascade,
+  numero integer not null check (numero > 0),
+  importo numeric(12, 2) not null check (importo > 0),
+  data_scadenza date not null,
+  avviso_giorni integer not null default 10 check (avviso_giorni >= 0 and avviso_giorni <= 365),
+  pagata boolean not null default false,
+  data_pagamento date,
+  pagamento_id uuid references pagamenti (id) on delete set null,
+  appunto_id uuid,
+  creato_il timestamptz not null default now(),
+  unique (fattura_id, numero)
+);
+
+create index on fattura_rate (fattura_id);
+
+alter table pagamenti
+  add column rata_id uuid references fattura_rate (id) on delete set null;
+
+create index on pagamenti (rata_id);
+
+create or replace function public.fattura_rate_dopo_cancellazione()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if old.appunto_id is not null then
+    delete from appunti where id = old.appunto_id;
+  end if;
+  return null;
+end;
+$$;
+
+create trigger fattura_rate_pulisci_appunto
+after delete on fattura_rate
+for each row execute function public.fattura_rate_dopo_cancellazione();
+
 -- ---------------------------------------------------------------------------
 -- Funzioni: il numero viene assegnato qui, così due persone non prendono
 -- lo stesso numero anche se premono il pulsante nello stesso momento.
@@ -1267,7 +1308,7 @@ declare
 begin
   foreach tabella in array array[
     'clienti', 'cantieri', 'unita', 'lavori', 'fornitori', 'referenti', 'dati_azienda', 'prodotti', 'movimenti_magazzino',
-    'computazioni', 'computazione_righe', 'fattura_righe', 'pagamenti', 'fatture_passive', 'scadenze', 'offerte_prodotto'
+    'computazioni', 'computazione_righe', 'fattura_righe', 'pagamenti', 'fattura_rate', 'fatture_passive', 'scadenze', 'offerte_prodotto'
   ]
   loop
     execute format('alter table %I enable row level security', tabella);

@@ -1,0 +1,260 @@
+AGGIORNAMENTI DEL PROGRAMMA ALBINO
+1 gennaio 2027
+
+Questo foglio spiega, in modo semplice, le novità e le modifiche
+fatte oggi al programma. Serve a chi usa Albino, non a chi lo programma.
+
+
+------------------------------------------------------------
+1. DICHIARAZIONE IVA 10%
+------------------------------------------------------------
+
+Sul foglio della richiesta IVA 10% sono state fatte alcune
+sistemazioni, così la dichiarazione e il PDF escono più puliti.
+
+Interno vuoto
+- Se l'interno dell'immobile non c'è, sul foglio non compare
+  più la parola "interno" e non resta nemmeno la riga vuota.
+- Il testo passa direttamente dalla via al piano.
+- Se l'interno c'è, resta scritto come prima, per esempio
+  "interno 11".
+
+Data in fondo
+- La data in fondo alla dichiarazione ora ha il mese
+  scritto per esteso.
+- Esempio: prima era 01.01.2027, ora è 1 gennaio 2027.
+- La data di nascita resta con i numeri, come prima.
+
+Riga Oggetto
+- Tutta la riga Oggetto ora è in grassetto,
+  non solo la parola "Oggetto:".
+
+Firma
+- Tra la scritta Firma e la riga sotto c'è più spazio,
+  così si può firmare con più comodità.
+
+PDF
+- Quando premi Stampa o salva PDF, in alto non compaiono
+  più data, ora e nome del file.
+- In basso non compaiono più indirizzo e numero di pagina.
+- Quelle righe le aggiungeva il browser: ora il foglio
+  usa lo spazio della pagina e restano fuori.
+
+
+------------------------------------------------------------
+2. NOTE: ANTEPRIMA DELLA RICEVUTA
+------------------------------------------------------------
+
+Nella pagina Note, su ogni riga, c'è il pulsante Anteprima.
+Lo trovi anche quando apri una nota con Visualizza.
+
+Prima di aprire l'anteprima
+- Compare una domanda: vuoi mostrare anche il contenuto
+  del campo Note extra?
+- Puoi rispondere Sì, No oppure Annulla.
+- Se premi Annulla, resti sull'elenco e l'anteprima non si apre.
+
+Cosa vedi sulla ricevuta
+- In alto a sinistra c'è la data.
+- In alto a destra ci sono i dati del cliente,
+  senza intestazione della ditta.
+- Se il committente è già salvato in Clienti, possono comparire
+  anche indirizzo, codice fiscale, telefono e gli altri dati presenti.
+- Al centro c'è la scritta Ricevuta.
+- Sotto: "Opere eseguite per vostro conto :" e poi il lavoro.
+- Se hai scelto di mostrare le note, compare
+  "Note aggiuntive :" e poi il testo delle Note extra.
+- In fondo: "Totale a saldo di ogni avere" e l'importo.
+- Non c'è più la firma in fondo al foglio.
+
+In alto a destra ci sono due pulsanti
+- Esporta PDF: si apre la finestra di stampa,
+  da lì puoi salvare il PDF.
+- Esporta in Word: scarica il file Word.
+
+Anche nel PDF della ricevuta non compaiono data, ora,
+nome del file, indirizzo e numero di pagina del browser.
+
+Dalla freccia nera in alto a sinistra torni a Note.
+
+
+------------------------------------------------------------
+3. NOTE: ARCHIVIA
+------------------------------------------------------------
+
+Nella pagina Note ora c'è la colonna Archivia,
+con una casella da spuntare su ogni riga.
+
+Come si usa
+- Se spunti Archivia, la nota sparisce dall'elenco.
+- La nota non viene cancellata: resta salvata in Supabase.
+- In fondo alla pagina il totale conta solo le note visibili.
+
+Per rivedere le note archiviate
+- Tieni premuti insieme Ctrl e Alt, poi premi M.
+- Compaiono anche le note archiviate, un po' più chiare.
+- In alto compare il messaggio che le note archiviate
+  sono visibili.
+- Se premi di nuovo Ctrl+Alt+M, le note archiviate
+  si nascondono di nuovo.
+
+Quando le note archiviate sono visibili, puoi togliere
+la spunta da Archivia: la nota torna nell'elenco normale.
+
+Prima di usare Archivia, una volta sola
+- Apri Supabase.
+- Vai in SQL Editor.
+- Incolla ed esegui il file supabase/note_archivia.sql.
+- Poi in Albino ricarica la pagina Note.
+
+Senza questo passaggio il campo Archivia non esiste
+nel database e la casella non può salvare la scelta.
+
+
+------------------------------------------------------------
+4. NOTE: ELIMINA
+------------------------------------------------------------
+
+Nella pagina Note, su ogni riga, c'è anche il pulsante
+con l'icona del cestino: Elimina.
+Lo trovi anche quando apri una nota con Visualizza.
+
+Come si usa
+- Premi Elimina.
+- Si apre una finestra di conferma.
+- Se premi Elimina, la nota viene cancellata da Supabase.
+- Se premi No, la nota resta com'era.
+
+Differenza da Archivia
+- Archivia nasconde la nota, ma la tiene salvata.
+- Elimina la toglie davvero e non si può annullare.
+
+
+------------------------------------------------------------
+5. FATTURE ATTIVE: RATE
+------------------------------------------------------------
+
+Quando emetti una fattura, ora puoi decidere in quante
+rate il cliente deve pagare, come già si faceva
+per le fatture passive.
+
+Come si usa
+- Premi Emetti fattura.
+- Scegli la data.
+- Scegli Rata unica oppure Più rate.
+- Se scegli Più rate, il programma divide l'importo
+  in parti uguali. Puoi aggiungere o togliere rate
+  e cambiare date e importi.
+- L'agenda avvisa qualche giorno prima di ogni scadenza.
+  Di base sono 10 giorni, e puoi cambiarli.
+
+Sulla fattura, nella scheda Pagamenti
+- Vedi l'elenco delle rate, con importo e scadenza.
+- Per ogni rata ci sono i pulsanti Pagata e Acconto.
+
+Prima di usare le rate, una volta sola
+- Apri Supabase.
+- Vai in SQL Editor.
+- Incolla ed esegui il file supabase/fattura_rate.sql.
+- Poi, sempre una volta sola, esegui anche
+  supabase/fattura_rate_acconto.sql.
+- In Albino ricarica la pagina.
+
+Senza questi passaggi le rate non si possono salvare
+nel database.
+
+
+------------------------------------------------------------
+6. FATTURE ATTIVE: PAGATA O ACCONTO
+------------------------------------------------------------
+
+Su ogni rata della fattura puoi registrare
+il pagamento intero oppure solo un acconto.
+
+Pagata
+- Premi Pagata.
+- Scegli "Pagata del tutto".
+- Indica data, metodo e, se vuoi, una nota.
+- La rata risulta incassata.
+
+Acconto
+- Premi Acconto.
+- Scrivi quanto ha pagato il cliente.
+- L'acconto non può superare quello che resta
+  da pagare su quella rata.
+- La rata resta aperta: vedi l'acconto e il resto.
+
+Secondo acconto
+- Se sulla stessa rata registri un altro acconto,
+  il programma propone già la cifra che manca
+  per chiudere la rata.
+- Puoi lasciare quella cifra, oppure cambiarla.
+
+Se hai sbagliato
+- Sulla rata incassata c'è Togli incasso.
+- Sulla rata con acconti c'è Togli acconti.
+- Prima compare una domanda di conferma.
+
+
+------------------------------------------------------------
+7. RIEPILOGO GESTIONE: FILTRO ANNO
+------------------------------------------------------------
+
+Nella pagina Riepilogo gestione, in alto, puoi scegliere
+l'anno oppure Tutti.
+
+Cosa è stato sistemato
+- Scegliendo 2027, i totali delle fatture attive
+  risultavano 0, anche se le fatture c'erano.
+- Ora i totali delle fatture attive usano l'anno
+  della fattura, non quello del preventivo.
+
+Cosa segue l'anno scelto
+- Clienti: quelli creati in quell'anno.
+- Cantieri: quelli creati in quell'anno.
+- Lavori: quelli con data richiesta in quell'anno.
+- Preventivi: quelli con data in quell'anno.
+- Fatture attive: quelle dell'anno della fattura.
+- Fatture passive: quelle con data fattura in quell'anno.
+
+Se clicchi una scheda, per esempio Clienti privati,
+si apre l'elenco già filtrato per quell'anno.
+In alto compare "Mostra tutti": cliccandolo
+rivedi di nuovo tutto l'elenco.
+
+Magazzino
+- Il magazzino non segue il filtro anno.
+- Mostra sempre la giacenza di adesso, perché
+  la scorta è quella attuale, non quella di un anno passato.
+
+
+------------------------------------------------------------
+8. STAMPA PREVENTIVO: COLONNA U.M.
+------------------------------------------------------------
+
+Nella stampa del preventivo, e anche nell'anteprima,
+prima della quantità ora c'è la colonna U.M.,
+cioè l'unità di misura.
+
+Esempi
+- m per i metri
+- pz per i pezzi
+- a corpo
+
+Vale sia se stampi senza prezzi, con la colonna Nr,
+sia se spunti i prezzi parziali e gli importi.
+
+
+------------------------------------------------------------
+9. STAMPA PREVENTIVO: SCRITTA IN FONDO
+------------------------------------------------------------
+
+In fondo al foglio del preventivo ci sono due righe
+con i dati della ditta: indirizzo, telefono, email,
+partita IVA e codice fiscale.
+
+Cosa è cambiato
+- Le due righe ora sono al centro, non più di lato.
+- Il carattere è un pochino più grande,
+  così si leggono meglio.
+- Restano sempre su due righe.

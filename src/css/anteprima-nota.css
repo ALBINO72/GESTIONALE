@@ -1,0 +1,134 @@
+/* Anteprima della ricevuta di una nota: foglio da vedere, stampare o esportare. */
+
+body.anteprima-stampa {
+  background: #d9d2c5;
+}
+
+body.anteprima-stampa main {
+  width: min(760px, calc(100% - 32px));
+}
+
+.testata {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  margin-bottom: 12px;
+}
+
+.azioni-testata {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px 12px;
+  margin-left: auto;
+}
+
+.ricevuta-nota {
+  padding: 18mm 16mm;
+  background: white;
+  color: #111;
+  font-family: "Times New Roman", Times, serif;
+  font-size: 12.5pt;
+  line-height: 1.45;
+}
+
+.alto-ricevuta {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  margin: 0 0 22px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid #111;
+}
+
+.data-ricevuta {
+  margin: 0;
+  font-weight: 700;
+}
+
+.cliente-ricevuta {
+  margin: 0 0 0 auto;
+  text-align: right;
+}
+
+.cliente-ricevuta p {
+  margin: 0;
+  line-height: 1.35;
+}
+
+.cliente-nome {
+  font-size: 14pt;
+  font-weight: 700;
+}
+
+.ricevuta-nota h1 {
+  margin: 0 0 22px;
+  font-size: 16pt;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.opere-ricevuta {
+  margin: 0 0 16px;
+}
+
+.opere-ricevuta span {
+  font-weight: 700;
+}
+
+.importo-ricevuta {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 18px 0 0;
+  padding-top: 12px;
+  border-top: 1px solid #111;
+  font-size: 14pt;
+}
+
+.importo-ricevuta span {
+  font-weight: 700;
+}
+
+.blocco-note {
+  margin: 0 0 16px;
+}
+
+.etichetta-note {
+  margin: 0 0 6px;
+  font-weight: 700;
+}
+
+#nota-extra {
+  margin: 0;
+  white-space: pre-wrap;
+}
+
+@media print {
+  /* Margine a zero: il browser non ha spazio per data, ora, titolo e indirizzo. */
+  @page {
+    size: A4;
+    margin: 0;
+  }
+
+  body.anteprima-stampa {
+    background: white !important;
+    padding: 0 !important;
+  }
+
+  body.anteprima-stampa main {
+    width: auto;
+  }
+
+  body.anteprima-stampa .ricevuta-nota {
+    padding: 18mm 16mm;
+    border: 0;
+    box-shadow: none;
+  }
+}

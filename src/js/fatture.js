@@ -3,7 +3,9 @@ import {
   agganciaFiltro, avviso, cellaFiltro, cercaCon, controlla, dataIt, DITTA, entra, euro, importoScontato, indirizzo, invioNonChiude, numeroFattura,
   oggi, parametro, pillola, prezzoApplicato, riempiSelect, rigaVuota, spiegaErrore, STATI_FATTURA, supabase, uno, vuoto
 } from "./comune.js?v=22"
-import { arrotonda, totaliDopoStorno } from "./totali.js?v=2"
+import { arrotonda, totali, totaliDopoStorno } from "./totali.js?v=2"
+import { preparaPagamento } from "./scadenze.js?v=13"
+import { salvaRateFattura } from "./rate-fattura.js"
 
 const ICONA = {
   apri: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/></svg>`
@@ -198,6 +200,10 @@ if (sessione) {
     let unita = []
     let lavori = []
     let prodotti = []
+    const pagamento = preparaPagamento(form.querySelector("#pagamento"), totaleFatturaLibera, {
+      dividiRate: true,
+      giorniPagamento: true
+    })
 
     document.querySelector("#aggiungi").addEventListener("click", apriFattura)
     document.querySelector("#chiudi-fattura").addEventListener("click", () => modale.close())
@@ -217,6 +223,8 @@ if (sessione) {
     form.cantiere_id.addEventListener("change", () => aggiornaUnita(""))
     form.unita_id.addEventListener("change", () => aggiornaLavori(""))
     form.addEventListener("submit", salvaFattura)
+    form.iva.addEventListener("input", () => pagamento.aggiorna())
+    elencoRighe.addEventListener("input", () => pagamento.aggiorna())
     formCliente.addEventListener("submit", salvaCliente)
     formCantiere.addEventListener("submit", salvaCantiere)
     formUnita.addEventListener("submit", salvaUnita)
@@ -234,11 +242,13 @@ if (sessione) {
       form.data.value = oggi()
       form.iva.value = DITTA.iva
       elencoRighe.replaceChildren()
+      pagamento.resetta()
       try {
         await caricaScelte()
         riempiSelect(form.cliente_id, clienti, (cliente) => cliente.nome)
         aggiornaCantieri("")
         aggiungiRiga()
+        pagamento.aggiorna()
         mostraScheda("dati")
         modale.showModal()
         form.cliente_id.focus()
@@ -285,9 +295,11 @@ if (sessione) {
         if (elencoRighe.children.length <= 1) return
         riga.remove()
         aggiornaTogli()
+        pagamento.aggiorna()
       })
       elencoRighe.append(riga)
       aggiornaTogli()
+      pagamento.aggiorna()
     }
 
     function aggiornaTogli() {
@@ -302,6 +314,18 @@ if (sessione) {
       riga.querySelector('[name="descrizione"]').value = prodotto.descrizione
       riga.querySelector('[name="unita_misura"]').value = prodotto.unita_misura || "pz"
       riga.querySelector('[name="prezzo"]').value = prezzoApplicato(acquisto, prodotto.maggiorazione).toFixed(2)
+      pagamento.aggiorna()
+    }
+
+    function totaleFatturaLibera() {
+      const righe = []
+      for (const riga of elencoRighe.querySelectorAll(".riga-prodotto")) {
+        const quantita = Number(riga.querySelector('[name="quantita"]').value)
+        const prezzo = Number(riga.querySelector('[name="prezzo"]').value)
+        if (!(quantita > 0) || !(prezzo >= 0)) continue
+        righe.push({ quantita, prezzo_unitario: prezzo })
+      }
+      return totali(righe, Number(form.iva.value) || 0).totale
     }
 
     function leggiRighe() {
@@ -337,6 +361,13 @@ if (sessione) {
         avvisoModale(piano.errore)
         return
       }
+      pagamento.aggiorna()
+      const pianoRate = pagamento.leggi()
+      if (pianoRate.errore) {
+        mostraScheda("pagamento")
+        avvisoModale(pianoRate.errore)
+        return
+      }
       const bottone = document.querySelector("#salva-fattura")
       bottone.disabled = true
       try {
@@ -346,6 +377,19 @@ if (sessione) {
           p_iva: Number(form.iva.value),
           p_righe: piano.righe
         }))
+        try {
+          const avvisoGoogle = await salvaRateFattura({
+            fatturaId: id,
+            cliente: nomeCliente(form.cliente_id.value),
+            lavoro: lavori.find((lavoro) => lavoro.id === form.lavoro_id.value)?.titolo || "",
+            piano: pianoRate
+          })
+          if (avvisoGoogle) {
+            sessionStorage.setItem("albinoAvvisoRate", `La fattura è emessa e le rate sono salvate. Google Calendar non si è aggiornato. ${avvisoGoogle}`)
+          }
+        } catch (erroreRate) {
+          sessionStorage.setItem("albinoAvvisoRate", spiegaErrore(erroreRate))
+        }
         location.href = indirizzo("fattura.html", { id })
       } catch (errore) {
         avvisoModale(spiegaErrore(errore))
@@ -362,6 +406,8 @@ if (sessione) {
       }
       document.querySelector("#scheda-dati").hidden = nome !== "dati"
       document.querySelector("#scheda-prodotti").hidden = nome !== "prodotti"
+      document.querySelector("#scheda-pagamento").hidden = nome !== "pagamento"
+      if (nome === "pagamento") pagamento.aggiorna()
     }
 
     function aggiornaCantieri(selezionato = "") {

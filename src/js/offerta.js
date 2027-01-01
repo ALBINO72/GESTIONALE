@@ -4,12 +4,14 @@ import {
   pillola, riempiSelect, spiegaErrore, STATI_OFFERTA, statoPreventivo, supabase, uno, vuoto
 } from "./comune.js?v=22"
 import { disegnaRigheDocumento, scriviCliente, scriviContesto, scriviDitta, scriviTotali } from "./documenti.js?v=13"
-import { aggiornaStampaSconto, chiediStampa, componiSconto, leggiSconto, scriviStampaOfferta, tipoDaTesto, valoreDaTesto } from "./stampa-offerta.js?v=5"
+import { aggiornaStampaSconto, chiediStampa, componiSconto, leggiSconto, scriviStampaOfferta, tipoDaTesto, valoreDaTesto } from "./stampa-offerta.js?v=6"
 import { totali } from "./totali.js?v=2"
 import {
   accettaOfferta, annullaAccettazione, emettiFattura,
   nuovaRevisione, rifiutaOfferta
 } from "./flusso.js"
+import { preparaPagamento } from "./scadenze.js?v=13"
+import { salvaRateFattura } from "./rate-fattura.js"
 
 const sessione = await entra()
 const offertaId = parametro("id")
@@ -67,6 +69,18 @@ if (sessione && offertaId) {
   let datiStampaOfferta = null
   const modaleExtra = document.querySelector("#modale-extra")
   const formExtra = document.querySelector("#modulo-extra")
+  const modaleEmetti = document.querySelector("#modale-emetti")
+  const formEmetti = document.querySelector("#modulo-emetti")
+  const pagamento = preparaPagamento(formEmetti.querySelector("#pagamento"), totaleFatturaDaPreventivo, {
+    dividiRate: true,
+    giorniPagamento: true
+  })
+  document.querySelector("#chiudi-emetti").addEventListener("click", () => modaleEmetti.close())
+  formEmetti.addEventListener("submit", salvaEmissione)
+  invioNonChiude(formEmetti)
+  modaleEmetti.addEventListener("click", (evento) => {
+    if (evento.target === modaleEmetti) modaleEmetti.close()
+  })
   document.querySelector("#apri-extra").addEventListener("click", apriExtra)
   document.querySelector("#chiudi-extra").addEventListener("click", () => modaleExtra.close())
   modaleExtra.addEventListener("click", (evento) => {
@@ -250,9 +264,66 @@ if (sessione && offertaId) {
       avviso("Non resta niente da fatturare. Rimetti almeno una riga.", "errore")
       return
     }
-    if (!await chiedi("Emettere la fattura da questo preventivo?")) return
+    avvisoEmetti("")
+    formEmetti.querySelector("#fattura-data").value = document.querySelector("#data-fattura").value || oggi()
+    pagamento.resetta()
+    pagamento.aggiorna()
+    modaleEmetti.showModal()
+  }
+
+  function totaleFatturaDaPreventivo() {
+    const computazione = uno(scheda?.computazioni)
+    const righeBase = [...(computazione?.computazione_righe || [])]
+    const segnateId = new Set(esclusioni.map((voce) => voce.computazione_riga_id))
+    const righe = [
+      ...righeBase.filter((riga) => !segnateId.has(riga.id)),
+      ...extraRighe
+    ]
+    const iva = Number(scheda?.iva_percentuale ?? DITTA.iva) || 0
+    return totali(righe, iva).totale
+  }
+
+  function avvisoEmetti(testo) {
+    const elemento = document.querySelector("#avviso-emetti")
+    if (!testo) {
+      elemento.hidden = true
+      elemento.textContent = ""
+      return
+    }
+    elemento.hidden = false
+    elemento.className = "avviso errore"
+    elemento.textContent = testo
+  }
+
+  async function salvaEmissione(evento) {
+    evento.preventDefault()
+    pagamento.aggiorna()
+    const pianoRate = pagamento.leggi()
+    if (pianoRate.errore) {
+      avvisoEmetti(pianoRate.errore)
+      return
+    }
+    const bottone = document.querySelector("#salva-emetti")
+    bottone.disabled = true
     try {
-      const id = await emettiFattura(offertaId, document.querySelector("#data-fattura").value || oggi())
+      const dataFattura = formEmetti.querySelector("#fattura-data").value || oggi()
+      const id = await emettiFattura(offertaId, dataFattura)
+      const computazione = uno(scheda?.computazioni)
+      const lavoro = uno(computazione?.lavori)
+      const cliente = uno(uno(uno(lavoro?.unita)?.cantieri)?.clienti)
+      try {
+        const avvisoGoogle = await salvaRateFattura({
+          fatturaId: id,
+          cliente: cliente?.nome || "",
+          lavoro: lavoro?.titolo || "",
+          piano: pianoRate
+        })
+        if (avvisoGoogle) {
+          sessionStorage.setItem("albinoAvvisoRate", `La fattura è emessa e le rate sono salvate. Google Calendar non si è aggiornato. ${avvisoGoogle}`)
+        }
+      } catch (erroreRate) {
+        sessionStorage.setItem("albinoAvvisoRate", spiegaErrore(erroreRate))
+      }
       location.href = indirizzo("fattura.html", { id })
     } catch (errore) {
       const messaggio = spiegaErrore(errore)
@@ -263,7 +334,9 @@ if (sessione && offertaId) {
           return
         }
       }
-      avviso(messaggio, "errore")
+      avvisoEmetti(messaggio)
+    } finally {
+      bottone.disabled = false
     }
   }
 

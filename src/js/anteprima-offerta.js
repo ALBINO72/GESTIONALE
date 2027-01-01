@@ -2,7 +2,7 @@
 import {
   avviso, caricaDatiAzienda, entra, oggi, parametro, spiegaErrore, supabase, uno
 } from "./comune.js?v=21"
-import { chiediStampa, scriviStampaOfferta } from "./stampa-offerta.js?v=5"
+import { chiediStampa, scriviStampaOfferta } from "./stampa-offerta.js?v=6"
 
 const sessione = await entra()
 const computazioneId = parametro("id")

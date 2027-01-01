@@ -204,8 +204,63 @@ tbody tr.separazione-opere:hover td {
   text-transform: uppercase;
 }
 
+.rata-fattura {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 12px;
+  border: 1px solid var(--linea);
+  border-radius: 12px;
+  background: var(--bianco);
+}
+
+.rata-fattura.gia-incassata {
+  background: #e5f4ea;
+}
+
+.rata-fattura.con-acconto {
+  background: #fff6e8;
+}
+
+.rata-fattura .azioni-rata {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.scelta-incasso {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+}
+
+.scelta-incasso label {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  width: auto;
+}
+
+.scelta-incasso input {
+  width: auto;
+  min-height: 0;
+}
+
+.rata-fattura p {
+  margin: 0;
+}
+
+.rata-fattura .muted {
+  display: block;
+  margin-top: 2px;
+}
+
 #modale-extra,
-#modale-storno {
+#modale-storno,
+#modale-incasso {
   width: min(560px, calc(100% - 24px));
   border: 0;
   border-radius: 16px;
@@ -216,19 +271,22 @@ tbody tr.separazione-opere:hover td {
 }
 
 #modale-extra::backdrop,
-#modale-storno::backdrop {
+#modale-storno::backdrop,
+#modale-incasso::backdrop {
   background: rgba(27, 40, 48, 0.45);
 }
 
 #modale-extra form,
-#modale-storno form {
+#modale-storno form,
+#modale-incasso form {
   padding: 20px;
   max-height: calc(100vh - 48px);
   overflow: auto;
 }
 
 #modale-extra .azioni,
-#modale-storno .azioni {
+#modale-storno .azioni,
+#modale-incasso .azioni {
   margin-top: 0;
   margin-bottom: 0;
 }
